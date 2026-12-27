@@ -148,7 +148,13 @@ export const EXTRAS = [
   { g: "آيس كريم", n: "بولة على الوافل", p: 15 }, { g: "آيس كريم", n: "بولة في كوب", p: 20 }, { g: "آيس كريم", n: "٢ بولة في كوب", p: 25 }
 ];
 
+/* One branch is orderable. The fallback used to list both, so on a cold load
+   the page could promise two branches and an open shop before Firestore
+   answered - the same class of bug as the phantom offer. The fallback now says
+   only what the shop actually does: one branch, and its real hours. */
 export const BRANCHES = [
-  { id: "first", ar: "التجمع الأول", en: "First Settlement", phone: "01066403999" },
   { id: "fifth", ar: "التجمع الخامس", en: "5th Settlement", phone: "01080802914" }
 ];
+/* The shop's hours as they stand, so the first paint reads closed until
+   vitwar_settings answers; the live setting replaces this when it lands. */
+export const HOURS_FALLBACK = { hours: "يوميًا ٤ العصر — ٣ الفجر", hoursFrom: "16:00", hoursTo: "03:00" };

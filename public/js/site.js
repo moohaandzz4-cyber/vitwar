@@ -1,6 +1,6 @@
 // Vitwar — customer site
 import * as FB from "./fb.js";
-import { CATEGORIES, ITEMS, EXTRAS, BRANCHES } from "./menu-data.js";
+import { CATEGORIES, ITEMS, EXTRAS, BRANCHES, HOURS_FALLBACK } from "./menu-data.js";
 import { delivSentence, delivSentenceEn } from "./branchcopy.js";
 
 /* The add-ons are documents now (vitwar_extras) so the owner can add one or
@@ -101,7 +101,7 @@ const state = {
   cats: CATEGORIES,
   items: ITEMS,
   branches: BRANCHES,
-  settings: {},
+  settings: { ...HOURS_FALLBACK },
   offers: [],
   cart: [],
   uid: null,
@@ -141,7 +141,9 @@ async function init() {
 
   FB.loadSettings().then(({ settings, branches }) => {
     try { applyHeroBackground(settings); } catch (e) {}
-    if (settings) { state.settings = settings; applyStyleSetting(); }
+    /* merge, and ignore an empty answer: a failed or empty read must not wipe
+       the fallback hours and leave the bar claiming the shop is open */
+    if (settings && Object.keys(settings).length) { state.settings = { ...state.settings, ...settings }; applyStyleSetting(); }
     if (branches?.length) { state.branches = branches; renderBranches(branches); showQuickFab(); }
     renderStatus();
     if (state.settings.instapay) state.instapay = state.settings.instapay;
