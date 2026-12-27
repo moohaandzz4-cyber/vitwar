@@ -382,6 +382,21 @@ async function boot() {
   state.branches = branches?.length ? branches : [{ id: "first", ar: "التجمع الأول", phone: "01066403999" }, { id: "fifth", ar: "التجمع الخامس", phone: "01080802914" }];
 
   paintBranchSelect();
+  /* A branch's own record may be hidden from the site, and the published
+     settings carry only the visible branches. So a branch account reads its
+     own branch straight from the collection: otherwise its select has no
+     options, its status buttons are dead, and every order is filtered away. */
+  if (ownBranchId()) {
+    FB.getDoc(FB.doc(FB.db, "vitwar_branches", ownBranchId())).then((snap) => {
+      if (!snap || !snap.exists()) return;
+      const d = { id: snap.id, ...snap.data() };
+      state.branchesAll = (state.branchesAll || []).filter(b => b.id !== d.id).concat([d]);
+      state.branches = (state.branches || []).filter(b => b.id !== d.id).concat([d]);
+      paintBranchSelect();
+      renderBranchState();
+      renderOrders();
+    }).catch(() => {});
+  }
 
   $$(".tabs button").forEach(b => b.onclick = () => {
     /* leaving the chats tab must drop the thread subscription: a listener that
@@ -576,7 +591,12 @@ function paintBranchSelect() {
   const sel = $("#branchSel");
   if (!sel) return;
   const own = ownBranchId();
-  const shown = own ? state.branches.filter(b => b.id === own) : state.branches;
+  /* A branch account gets its own branch even when that branch is hidden from
+     the site: hidden is a storefront decision, not a reason for the counter to
+     lose its own branch. Read from the full list, not the visible one, or the
+     select comes up with no options and every order is filtered away. */
+  const pool = own ? ((state.branchesAll && state.branchesAll.length) ? state.branchesAll : state.branches) : state.branches;
+  const shown = own ? pool.filter(b => b.id === own && !b.deleted) : pool;
   const was = sel.value;
   sel.innerHTML = (own ? "" : `<option value="all">كل الفروع</option>`) + shown.map(b => `<option value="${esc(b.id)}">${esc(b.ar)}</option>`).join("");
   if (own) sel.value = own;
@@ -604,7 +624,9 @@ const BSTATE = {
 function currentBranchDoc() {
   const id = $("#branchSel") ? $("#branchSel").value : "all";
   if (id === "all") return null;
-  return (state.branches || []).find(b => b.id === id) || null;
+  return (state.branches || []).find(b => b.id === id)
+    || (state.branchesAll || []).find(b => b.id === id)
+    || null;
 }
 
 function renderBranchState() {
@@ -1108,7 +1130,7 @@ function watchOrders() {
        accepted it stops. Only this branch counts: the query reads every order,
        so an unanswered order at the other branch used to keep this counter
        ringing - a siren that never stops is worse than no siren. */
-    const sel = $("#branchSel") ? $("#branchSel").value : "all";
+    const sel = ($("#branchSel") && $("#branchSel").value) || "all";
     const mine = sel === "all" ? list : list.filter(o => o.branchId === sel);
     const waiting = mine.filter(o => o.status === "new");
     if (waiting.length) startOrderAlert(waiting[0].type); else stopOrderAlert();
@@ -1133,7 +1155,8 @@ function watchOrders() {
 }
 
 function visibleOrders() {
-  const b = $("#branchSel").value;
+  /* an empty select means "no branch filter", never "an empty branch" */
+  const b = ($("#branchSel") && $("#branchSel").value) || "all";
   const filter = ($("#ordFilter input:checked") || {}).value || "active";
   return state.orders.filter(o => {
     if (b !== "all" && o.branchId !== b) return false;
@@ -1219,6 +1242,10 @@ function openOrderDetail(id) {
 function renderOrders() {
   const list = visibleOrders();
   const box = $("#ordersBox");
+  /* The chips are wired before the empty case returns. Bound below it, an empty
+     list left them dead: a branch whose orders were all finished sat on
+     «الشغّالة» showing nothing, and pressing «الكل» did nothing at all. */
+  $$("#ordFilter input").forEach(r => r.onchange = renderOrders);
   if (!list.length) {
     box.innerHTML = `<div class="empty"><b>مفيش طلبات هنا</b>الطلبات بتظهر لوحدها أول ما تنزل.</div>`;
     return;
@@ -1280,7 +1307,6 @@ function renderOrders() {
     el.onclick = (e) => { if (e.target.closest("button, a, input, label, textarea")) return; openOrderDetail(el.dataset.open); };
     el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openOrderDetail(el.dataset.open); } };
   });
-  $$("#ordFilter input").forEach(r => r.onchange = renderOrders);
   $$("#ordersBox [data-pay]").forEach(b => b.onclick = () => {
     const o = state.orders.find(x => x.id === b.dataset.pay);
     if (o) setPayment(o, b.dataset.payv);
