@@ -1945,3 +1945,94 @@ html[data-style="dark"] .note--busy{background:rgba(217,150,42,.14);color:#EBC98
 #menu .card{border-radius:20px;box-shadow:0 18px 34px -26px rgba(var(--chrome-rgb),.55)}
 #menu .card:hover{box-shadow:0 24px 44px -24px rgba(var(--chrome-rgb),.65)}
 #menu .card__media{border-radius:20px 20px 0 0}
+
+/* ============================================================
+   Craft pass — the owner picked this from the stills (direction 1).
+   Same palette, same identity: type scale, spacing rhythm, card treatment,
+   section structure. Not one colour value is set here.
+   ============================================================ */
+:root{ --radius:16px; }
+body{ -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
+.hdr{ box-shadow:0 1px 0 rgba(var(--brand-rgb),.13), 0 18px 30px -28px rgba(23,17,20,.7); }
+.hdr .wrap, .hdr__in{ padding-inline:18px; }
+
+.hero{ min-height:548px; }
+.hero__in{ padding:92px 0 34px; }
+.hero__eyebrow{ background:transparent; border:0; padding:0; font-size:10.5px; letter-spacing:.24em; color:rgba(var(--on-chrome-rgb),.72); margin-bottom:14px; }
+.hero__eyebrow::before{ width:20px; opacity:.55; }
+.hero__h1{ font-size:clamp(37px,11.2vw,45px); line-height:.93; letter-spacing:-.038em; max-width:18ch; }
+.hero__sub{ margin-top:14px; font-size:15.5px; line-height:1.62; letter-spacing:0; color:rgba(var(--on-chrome-rgb),.8); }
+.hero__deliv{ margin-top:10px; font-size:11.5px; letter-spacing:.05em; color:rgba(var(--on-chrome-rgb),.6); }
+.hero__cta{ display:grid; grid-template-columns:1fr; gap:9px; margin-top:22px; }
+.hero__cta .btn{ width:100%; justify-content:center; height:50px; border-radius:14px; font-size:15.5px; letter-spacing:0; }
+.hero__cta .btn--ghost{ height:44px; border-color:rgba(var(--on-chrome-rgb),.24); color:rgba(var(--on-chrome-rgb),.92); background:transparent; }
+.hero__marks{ margin-top:24px; padding-top:16px; border-top:1px solid rgba(var(--on-chrome-rgb),.15); display:grid; grid-template-columns:repeat(3,1fr); gap:0; }
+.hero__marks > div{ text-align:center; border-inline-start:1px solid rgba(var(--on-chrome-rgb),.13); padding-inline:6px; }
+.hero__marks > div:first-child{ border-inline-start:0; }
+.hero__marks b{ font-size:21px; letter-spacing:-.02em; display:block; }
+.hero__marks span{ display:block; margin-top:3px; font-size:10.5px; letter-spacing:.01em; opacity:.62; }
+.scroll-hint{ display:none; }
+
+.statusbar{ height:auto; padding:9px 16px; gap:7px; background:var(--cream-2); border-block:1px solid rgba(var(--brand-rgb),.10); font-size:11.5px; }
+.statusbar b{ font-size:12px; }
+.statusbar span:last-child{ font-size:11px; opacity:.72; }
+
+.sec{ padding-block:42px; }
+.sec__head{ margin-bottom:20px; padding-top:16px; border-top:1px solid rgba(var(--brand-rgb),.16); align-items:flex-end; gap:12px; }
+.sec__kicker{ font-size:9.5px; letter-spacing:.26em; text-transform:uppercase; color:var(--accent); margin-bottom:6px; }
+.sec__title{ font-size:28px; line-height:1.12; letter-spacing:-.022em; }
+.sec__title span{ font-weight:500; color:var(--accent); }
+.sec__head p{ font-size:12px; line-height:1.65; max-width:24ch; }
+
+.grid{ gap:11px; }
+.card{ border-radius:15px; background:var(--card); border:1px solid rgba(var(--brand-rgb),.10); box-shadow:0 14px 26px -24px rgba(23,17,20,.85); overflow:hidden; }
+.card__price{ top:9px; bottom:auto; inset-inline-start:9px; inset-inline-end:auto; padding:4px 8px; font-size:11px; border-radius:7px; background:rgba(255,255,255,.95); color:var(--accent-deep); font-weight:700; letter-spacing:0; }
+.card__tag{ top:9px; inset-inline-end:9px; inset-inline-start:auto; font-size:9.5px; padding:4px 7px; border-radius:7px; letter-spacing:0; }
+.card__fav{ bottom:7px; inset-inline-end:7px; }
+.card__body{ padding:10px 11px 11px; }
+.card__name{ font-size:14px; line-height:1.4; letter-spacing:-.005em; }
+.card__desc{ font-size:10.5px; line-height:1.6; opacity:.6; margin-top:3px; }
+.card__add{ margin-top:9px; height:33px; border-radius:9px; font-size:12px; letter-spacing:0; }
+
+#story h2{ font-size:26px; line-height:1.22; letter-spacing:-.02em; }
+#story p{ font-size:14px; line-height:1.75; opacity:.82; }
+.story__list li{ font-size:13px; line-height:1.7; }
+.branch{ border-radius:15px; }
+.branch h3{ font-size:18px; letter-spacing:-.01em; }
+.ftr{ padding-top:36px; }
+
+/* ============================================================
+   The three home blocks the owner picked from the stills (direction 2's
+   additions). Same palette. Each block only states something the site can
+   already do.
+   ============================================================ */
+.homeadds{ background:var(--paper); }
+.trust3{ display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:rgba(var(--brand-rgb),.12); border-block:1px solid rgba(var(--brand-rgb),.12); }
+.trust3 > div{ background:var(--paper); padding:12px 8px; text-align:center; }
+.trust3 b{ display:block; font-size:11.5px; line-height:1.35; color:var(--ink); letter-spacing:0; font-weight:700; }
+.trust3 span{ display:block; margin-top:3px; font-size:10px; line-height:1.4; color:var(--muted); }
+.trust3 i{ display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:999px; background:rgba(var(--brand-rgb),.10); color:var(--accent); font-style:normal; margin-bottom:6px; }
+.trust3 i svg{ width:13px; height:13px; }
+
+.againcard{ margin:18px 16px 0; border:1px solid rgba(var(--brand-rgb),.14); border-radius:16px; background:var(--card); padding:14px; display:flex; align-items:center; gap:12px; }
+.againcard__pic{ width:58px; height:58px; border-radius:12px; background:var(--cream-3); flex:none; display:flex; align-items:center; justify-content:center; color:var(--accent); }
+.againcard__pic svg{ width:28px; height:28px; }
+.againcard__body{ flex:1; min-width:0; }
+.againcard__k{ font-size:9.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--accent); }
+.againcard__t{ font-size:14px; font-weight:700; margin-top:3px; letter-spacing:-.01em; }
+.againcard__s{ font-size:11.5px; color:var(--muted); margin-top:2px; line-height:1.5; }
+.againcard__btn{ flex:none; height:38px; padding:0 14px; border-radius:11px; background:var(--accent); color:#fff; font-size:12.5px; font-weight:700; border:0; cursor:pointer; }
+.againcard__btn:active{ transform:scale(.97); }
+
+.extrasrail{ margin-top:22px; padding-top:16px; border-top:1px solid rgba(var(--brand-rgb),.14); }
+.extrasrail__head{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:0 16px; }
+.extrasrail__head b{ font-size:16px; letter-spacing:-.01em; }
+.extrasrail__head span{ font-size:10.5px; color:var(--muted); }
+.extrasrail__chips{ display:flex; flex-wrap:wrap; gap:8px; padding:12px 16px 4px; }
+.xchip{ display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 12px; border-radius:10px; background:var(--card); border:1px solid rgba(var(--brand-rgb),.16); font-size:12px; color:var(--ink); white-space:nowrap; }
+.xchip b{ color:var(--accent); font-size:11px; }
+.extrasrail__note{ padding:6px 16px 18px; font-size:10.5px; color:var(--muted); line-height:1.6; margin:0; }
+@media (min-width:760px){
+  .againcard{ max-width:560px; margin-inline:auto; }
+  .extrasrail__head, .extrasrail__chips, .extrasrail__note{ max-width:760px; margin-inline:auto; }
+}

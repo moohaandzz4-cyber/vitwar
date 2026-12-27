@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="vitwar-version" content="v3.4">
+<meta name="vitwar-version" content="v6.156">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vitwar - Taste the joy, live the sweetness!</title>
 <meta name="description" content="فيتوار: وافل وميني بان كيك وبراونيز وتشيز كيك وكنافة، بتتعمل ساعة الطلب. اطلب أونلاين من التجمع الخامس، توصيل أو استلام.">
@@ -115,6 +115,33 @@
 </div>
 
 
+    <!-- The three home blocks the owner picked from the stills: what the shop
+         promises, a way back to the customer's own last order, and the add-ons
+         with the shop's real prices. Nothing here invents a fact: the trust
+         line repeats what the site already says, the again card reads the order
+         this device already placed, and the rail reads the same extras list the
+         item sheet reads. -->
+    <div class="homeadds">
+      <div class="trust3">
+        <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></i><b>بنعملها ساعة الطلب</b><span>مفيش حاجة جاهزة</span></div>
+        <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.4V12l3.2 2"/></svg></i><b>توصيل 30 دقيقة</b><span>داخل التجمع الخامس</span></div>
+        <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="2.8" y="6" width="18.4" height="12" rx="2.4"/><path d="M2.8 10.4h18.4"/></svg></i><b>كاش أو إنستاباي</b><span>زي ما تحب</span></div>
+      </div>
+      <div class="againcard" id="againCard">
+        <div class="againcard__pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5V10h-5.5"/></svg></div>
+        <div class="againcard__body">
+          <div class="againcard__k">اطلب تاني</div>
+          <div class="againcard__t" id="againTitle">اطلب اللي طلبته قبل كده</div>
+          <div class="againcard__s" id="againSub">أول ما تطلب، طلبك يتحفظ هنا وتقدر تكرره</div>
+        </div>
+        <button class="againcard__btn" type="button" id="againBtn">شوف المنيو</button>
+      </div>
+      <div class="extrasrail">
+        <div class="extrasrail__head"><b>زوّد إضافات على أي صنف</b><span>أسعارها زي ما هي في المنيو</span></div>
+        <div class="extrasrail__chips" id="extrasChips"></div>
+        <p class="extrasrail__note">الإضافة بتتختار جوه الصنف نفسه، والسعر بيتحسب قبل ما تحطه في السلة.</p>
+      </div>
+    </div>
 <!-- menu -->
 <section class="sec sec--tint" id="menu">
   <div class="wrap">

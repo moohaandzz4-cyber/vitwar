@@ -3518,9 +3518,95 @@ function renderQuick(order) {
    bottom instead. */
 
 
+/* ---------------- the three home blocks ----------------
+   Painted once at boot. Everything here reads state the site already keeps:
+   the add-ons come from the same list the item sheet reads, and the again card
+   reads the order this device placed last (localStorage "vitwar_last_order",
+   written by submitOrder). A re-order rebuilds the lines at TODAY's menu
+   prices - never the stored ones - and opens the cart, so the customer sees
+   what it costs before they confirm anything. */
+const AGAIN_PICKS = ["صوص فستق", "فيريرو روشيه", "ميكس مكسرات", "صوص كيندر", "بولة على الوافل", "مارشميلو", "ميكس فاكهة"];
+
+function againLine(line) {
+  const it = state.items.find((i) => i.id === line.id);
+  if (!it || !Array.isArray(it.sizes) || !it.sizes.length) return null;
+  /* sizes is a list of {k, label, price}; the cart stores the size KEY */
+  const s = it.sizes.find((x) => x.k === line.size) || it.sizes[0];
+  const parts = String(line.choices || "").split(" · ").filter(Boolean);
+  let choiceSum = 0;
+  parts.forEach((p) => {
+    const hit = (it.choices || []).map((c) => (c.options || []).find((o) => optName(o) === p)).find(Boolean);
+    choiceSum += optPrice(hit);
+  });
+  const extraNames = String(line.extras || "").split(" · ").filter(Boolean);
+  let extraSum = 0;
+  const missing = [];
+  extraNames.forEach((n) => {
+    const e = extrasLive.find((x) => x.n === n);
+    if (e) extraSum += Number(e.p) || 0; else missing.push(n);
+  });
+  const unit = (Number(s.price) || 0) + choiceSum + extraSum;
+  const choiceTxt = parts.join(" · ");
+  const extraTxt = extraNames.filter((n) => !missing.includes(n)).join(" · ");
+  return { it, s, unit, choiceTxt, extraTxt, missing, qty: Math.max(1, Number(line.qty) || 1) };
+}
+
+function reorderLast() {
+  let last = null;
+  try { last = JSON.parse(localStorage.getItem("vitwar_last_order") || "null"); } catch (e) {}
+  if (!last || !Array.isArray(last.items) || !last.items.length) { goMenu(); return; }
+  let added = 0, dropped = 0;
+  last.items.forEach((line) => {
+    const r = againLine(line);
+    if (!r) { dropped++; return; }
+    const key = [r.it.id, r.s.k, r.choiceTxt, r.extraTxt].join("|");
+    const found = state.cart.find((c) => c.key === key);
+    if (found) found.qty += r.qty;
+    else state.cart.push({ key, id: r.it.id, name: r.it.ar, cat: r.it.cat, size: r.s.k, sizeLabel: r.s.label || r.s.k,
+      choices: r.choiceTxt, extras: r.extraTxt, unit: r.unit, qty: r.qty,
+      img: r.it.img || imgFor(state.cats.find((c) => c.id === r.it.cat) || { id: r.it.cat }) });
+    added++;
+  });
+  saveCart(); renderCart(); popCount();
+  if (!added) { toast("الأصناف اللي طلبتها قبل كده مش متاحة دلوقتي — اختار من المنيو"); goMenu(); return; }
+  toast(dropped ? `اتضاف ${added} صنف للسلة — ${dropped} مش متاح دلوقتي` : `اتضاف ${added} صنف للسلة`);
+  setTimeout(openCart, 240);
+}
+
+function goMenu() {
+  const m = document.getElementById("menu");
+  if (m) m.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function paintHomeAdds() {
+  const rail = document.getElementById("extrasChips");
+  if (rail) {
+    rail.innerHTML = AGAIN_PICKS.map((n) => extrasLive.find((e) => e.n === n)).filter(Boolean)
+      .map((e) => `<span class="xchip">${esc(e.n)} <b>+${e.p}</b></span>`).join("");
+  }
+  const title = document.getElementById("againTitle");
+  const sub = document.getElementById("againSub");
+  const btn = document.getElementById("againBtn");
+  if (!title || !btn) return;
+  let last = null;
+  try { last = JSON.parse(localStorage.getItem("vitwar_last_order") || "null"); } catch (e) {}
+  const lines = last && Array.isArray(last.items) ? last.items.length : 0;
+  if (last && lines) {
+    title.textContent = `آخر طلب ليك · #${last.num}`;
+    sub.textContent = `${lines} صنف · ${egp(Number(last.total) || 0)} — دوس كرّره وبنفس الأصناف`;
+    btn.textContent = "كرّره";
+    btn.onclick = reorderLast;
+  } else {
+    title.textContent = "اطلب اللي طلبته قبل كده";
+    sub.textContent = "أول ما تطلب، طلبك يتحفظ هنا وتقدر تكرره";
+    btn.textContent = "شوف المنيو";
+    btn.onclick = goMenu;
+  }
+}
+
 /* boot last: every top-level const above is initialised by now */
 applyLang();
-init().then(openDeepLinkedItem).catch(() => {});
+init().then(openDeepLinkedItem).then(() => { try { paintHomeAdds(); } catch (e) { console.warn("home blocks", e); } }).catch(() => {});
 
 /* ---------------- account ---------------- */
 initAccount({ toast, openSheet, closeAll, showTracking, state });
