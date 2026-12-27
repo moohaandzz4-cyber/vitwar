@@ -469,6 +469,11 @@ html:not([data-style="dark"]) .ftr__bottom{border-top-color:rgba(var(--brand-rgb
 /* item sheet */
 .isheet__hero{position:relative;margin:0 -20px 18px;border-radius:0 0 var(--r-l) var(--r-l);overflow:hidden}
 .isheet__hero img{width:100%;aspect-ratio:16/10;object-fit:cover}
+/* The item sheet is not a scroll reveal: the customer has already tapped and is
+   looking straight at the photo, so it paints the moment it is available. The
+   motion layer's photo settle is neutralised here, on the sheet only - it was
+   leaving an empty box for about 380ms after the sheet opened. */
+.isheet__hero img{opacity:1 !important;filter:none !important;transform:none !important;transition:none !important}
 .isheet__hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--cream),transparent 45%)}
 .isheet__title{font-size:26px;color:var(--maroon-ink)}
 .isheet__sub{color:var(--muted);font-size:13.5px;margin-top:4px}

@@ -6,8 +6,8 @@ const SHELL_CACHE = CACHE;
    every local module is here, not only the ones index.html names. */
 const CORE = [
   "/", "/index.html",
-  "/css/app.css", "/css/controls.css", "/css/pages.css", "/css/motion.css", "/css/motion.css",
-  "/js/site.js", "/js/fb.js", "/js/menu-data.js", "/js/menu-live.js", "/js/motion.js", "/js/motion.js",
+  "/css/app.css", "/css/controls.css", "/css/pages.css", "/css/motion.css",
+  "/js/site.js", "/js/fb.js", "/js/menu-data.js", "/js/menu-live.js", "/js/motion.js",
   "/js/account.js", "/js/badges.js", "/js/events.js", "/js/i18n.js",
   "/js/upd.js", "/js/receipt.js", "/js/zones.js",
   "/assets/hero.webp", "/assets/logo.png", "/assets/logo-cream.png", "/assets/fonts/emoji7.woff2",
