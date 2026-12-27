@@ -290,7 +290,10 @@ service cloud.firestore {
              'closeReportFor',
              'deliveryEnabled', 'deliveryEnabledAt',
              'cafeEnabled', 'cafeEnabledAt',
-             'pickupEnabled', 'pickupEnabledAt'
+             'pickupEnabled', 'pickupEnabledAt',
+             /* a save stamps the document; the branch's own save was being
+                refused for that one field, so it is allowed here and nowhere else */
+             'updatedAt'
            ]));
 
       /* A branch's own report markers. Claiming one of these documents is what
@@ -326,7 +329,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.customerUid == request.auth.uid
         && request.resource.data.status == 'new'
-        && request.resource.data.keys().hasOnly(['num', 'branchId', 'branchName', 'type', 'pickupIn', 'zone', 'geo', 'customer', 'items', 'subtotal', 'total', 'payment', 'payRef', 'proof', 'orderNote', 'status', 'seen', 'customerUid', 'createdAt', 'updatedAt', 'history']);
+        && request.resource.data.keys().hasOnly(['num', 'branchId', 'branchName', 'type', 'pickupIn', 'zone', 'geo', 'customer', 'items', 'subtotal', 'total', 'payment', 'payRef', 'proof', 'orderNote', 'status', 'seen', 'customerUid', 'createdAt', 'updatedAt', 'history', 'methodName', 'methodField', 'queued']);
       allow update: if vitwarOwner()
         || (vitwarStaff() && resource.data.branchId == vitwarStaffBranch())
         || (signedIn() && resource.data.customerUid == request.auth.uid
