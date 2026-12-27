@@ -1147,6 +1147,75 @@ function visibleOrders() {
   });
 }
 
+
+/* ---------- one order, opened ----------
+ * The card answers the counter's one question - what do I do with this next -
+ * and keeps two controls: the state action and اطبع. Everything else lives
+ * here: the phone, the two prints, the money, the fee and the delete. A card
+ * with eight buttons makes the counter read before it can act.
+ */
+function openOrderDetail(id) {
+  const o = state.orders.find((x) => x.id === id);
+  if (!o) return;
+  const st = FB.STATUS[o.status] || FB.STATUS.new;
+  const nextStatus = { new: "accepted", accepted: "preparing", preparing: "ready", ready: o.type === "delivery" ? "on_way" : "done", on_way: "done" }[o.status];
+  const h = pSheetHost();
+  h.innerHTML = `
+    <div class="psheet__back" data-x></div>
+    <div class="psheet__card psheet__card--wide" role="dialog" aria-modal="true" aria-label="الطلب #${o.num}">
+      <div class="odt__top">
+        <span class="odt__num">#${o.num}</span>
+        <span class="pill" style="background:${st.color}">${st.ar}</span>
+        <button class="odt__x" type="button" data-x aria-label="اقفل">✕</button>
+      </div>
+      <div class="odt__meta">${time(o.createdAt)} · ${o.type === "delivery" ? "توصيل" : o.type === "pickup" ? "استلام" : "كافيه"} · ${esc(o.branchName || "")}</div>
+      <div class="odt__cust">${esc(o.customer?.name || "")} · <span dir="ltr">${esc(o.customer?.phone || "")}</span></div>
+      ${o.customer?.address ? `<div class="odt__line">${esc(o.customer.address)}</div>` : ""}
+      ${o.orderNote ? `<div class="odt__line">🗒 ${esc(o.orderNote)}</div>` : ""}
+      ${o.customer?.note ? `<div class="odt__line">📝 ${esc(o.customer.note)}</div>` : ""}
+      <div class="ord__items odt__items">
+        ${(o.items || []).map(i => `<div><span>${i.qty}× ${esc(i.name)} ${i.sizeLabel ? `<small style="color:var(--muted)">(${esc(i.sizeLabel)})</small>` : ""}${i.choices ? `<small style="color:var(--muted)"> · ${esc(i.choices)}</small>` : ""}${i.extras ? `<small style="color:var(--muted)"> + ${esc(i.extras)}</small>` : ""}</span><span>${egp(i.line)}</span></div>`).join("")}
+      </div>
+      ${feeRow(o)}
+      ${payRow(o)}
+      ${proofRow(o)}
+      <div class="ord__tot"><b>${egp(o.total)}</b><span class="ord__meta">${o.payment === "cash" ? "طريقة الدفع: كاش" : "طريقة الدفع: إنستاباي"}</span></div>
+      <div class="odt__acts">
+        <a class="btn btn--line btn--sm" href="tel:${esc(o.customer?.phone || "")}">اتصل</a>
+        <button class="btn btn--line btn--sm" type="button" data-dprint="kitchen">المطبخ</button>
+        <button class="btn btn--line btn--sm" type="button" data-dprint="customer">العميل</button>
+        <button class="btn btn--line btn--sm" type="button" data-dprint="both">الاتنين</button>
+        ${o.status === "new" ? `<button class="btn btn--line btn--sm" type="button" data-drefuse>رفض</button>` : ""}
+        ${nextStatus && o.status !== "deleted" ? `<button class="btn btn--gold btn--sm" type="button" data-dnext="${nextStatus}">${FB.STATUS[nextStatus].ar}</button>` : ""}
+        ${o.status === "deleted"
+          ? `<button class="btn btn--line btn--sm" type="button" data-drestore>رجّعه</button>`
+          : `<button class="btn btn--line btn--sm" type="button" data-ddel>امسح</button>`}
+      </div>
+    </div>`;
+  const off = pOpen(h, close);
+  function close() { off(); h.classList.remove("on"); setTimeout(() => { h.hidden = true; h.innerHTML = ""; }, 200); }
+  h.querySelectorAll("[data-x]").forEach((b) => { b.onclick = close; });
+  h.querySelectorAll("[data-dprint]").forEach((b) => { b.onclick = () => act("print", o.id, null, b.dataset.dprint); });
+  const nx = h.querySelector("[data-dnext]");
+  if (nx) nx.onclick = async () => { close(); act("next", o.id, nx.dataset.dnext); };
+  const rf = h.querySelector("[data-drefuse]");
+  if (rf) rf.onclick = async () => { close(); act("reject", o.id); };
+  const rs = h.querySelector("[data-drestore]");
+  if (rs) rs.onclick = async () => { close(); act("restore", o.id); };
+  const dl = h.querySelector("[data-ddel]");
+  if (dl) dl.onclick = async () => { close(); act("del", o.id); };
+  const fs = h.querySelector("[data-feesave]");
+  if (fs) fs.onclick = () => { const inp = h.querySelector(`[data-feein="${o.id}"]`); if (inp) saveFee(o, inp); };
+  const fi = h.querySelector("[data-feein]");
+  if (fi) fi.oninput = () => {
+    const sub = Number(fi.dataset.sub) || 0;
+    const fee = Math.max(0, Math.round(Number(fi.value) || 0));
+    const sum = h.querySelector(`[data-feesum="${fi.dataset.feein}"]`);
+    if (sum) sum.innerHTML = `${egp(sub)} + ${egp(fee)} = <b>${egp(sub + fee)}</b>`;
+  };
+  h.querySelectorAll("[data-pay]").forEach((b) => { b.onclick = () => { setPayment(o, b.dataset.payv); }; });
+}
+
 function renderOrders() {
   const list = visibleOrders();
   const box = $("#ordersBox");
@@ -1164,7 +1233,7 @@ function renderOrders() {
     const st = FB.STATUS[o.status] || FB.STATUS.new;
     const nextStatus = { new: "accepted", accepted: "preparing", preparing: "ready", ready: o.type === "delivery" ? "on_way" : "done", on_way: "done" }[o.status];
     return `
-    <article class="ord s-${o.status}" data-ord="${esc(o.id)}" style="border-inline-start-color:${st.color}">
+    <article class="ord ord--open s-${o.status}" data-ord="${esc(o.id)}" data-open="${esc(o.id)}" style="border-inline-start-color:${st.color}" tabindex="0" role="button" aria-label="افتح الطلب #${o.num}">
       <div class="ord__top">
         <span class="ord__num">#${o.num}</span>
         <span class="ord__meta">${time(o.createdAt)}</span>
@@ -1182,24 +1251,15 @@ function renderOrders() {
       <div class="ord__items">
         ${(o.items || []).map(i => `<div><span>${i.qty}× ${esc(i.name)} ${i.sizeLabel ? `<small style="color:var(--muted)">(${esc(i.sizeLabel)})</small>` : ""}${i.choices ? `<small style="color:var(--muted)"> · ${esc(i.choices)}</small>` : ""}</span><span>${egp(i.line)}</span></div>`).join("")}
       </div>
-      ${feeRow(o)}
-      ${payRow(o)}
-      ${proofRow(o)}
       <div class="ord__tot">
         <b>${egp(o.total)}</b>
         <span class="ord__meta">${o.payment === "cash" ? "طريقة الدفع: كاش" : "طريقة الدفع: إنستاباي"}${o.queued ? " · اتحفظ والفرع كان مشغول" : ""}</span>
       </div>
       <div class="ord__acts">
-        ${o.status === "new" ? `<button class="btn btn--maroon btn--sm" data-act="accept" data-id="${o.id}">قبول</button>
-          <button class="btn btn--line btn--sm" data-act="reject" data-id="${o.id}">رفض</button>` : ""}
-        ${nextStatus && o.status !== "new" ? `<button class="btn btn--gold btn--sm" data-act="next" data-id="${o.id}" data-next="${nextStatus}">${FB.STATUS[nextStatus].ar}</button>` : ""}
-        <a class="btn btn--line btn--sm" href="tel:${esc(o.customer?.phone || "")}">اتصل</a>
-        <button class="btn btn--line btn--sm" data-act="print" data-what="kitchen" data-id="${o.id}">المطبخ</button>
-        <button class="btn btn--line btn--sm" data-act="print" data-what="customer" data-id="${o.id}">العميل</button>
-        <button class="btn btn--line btn--sm" data-act="print" data-what="both" data-id="${o.id}">الاتنين</button>
-        ${o.status === "deleted"
-          ? `<button class="btn btn--line btn--sm" data-act="restore" data-id="${o.id}">رجّعه</button>`
-          : `<button class="btn btn--line btn--sm" data-act="del" data-id="${o.id}">امسح</button>`}
+        ${o.status === "new" ? `<button class="btn btn--maroon btn--sm" data-act="accept" data-id="${o.id}">قبول</button>` : ""}
+        ${nextStatus && o.status !== "new" && o.status !== "deleted" ? `<button class="btn btn--gold btn--sm" data-act="next" data-id="${o.id}" data-next="${nextStatus}">${FB.STATUS[nextStatus].ar}</button>` : ""}
+        ${o.status === "deleted" ? `<button class="btn btn--line btn--sm" data-act="restore" data-id="${o.id}">رجّعه</button>` : ""}
+        <button class="btn btn--line btn--sm" data-act="print" data-what="kitchen" data-id="${o.id}">اطبع</button>
       </div>
     </article>`;
   };
@@ -1214,6 +1274,12 @@ function renderOrders() {
   </div>`;
 
   $$("#ordersBox [data-act]").forEach(b => b.onclick = () => act(b.dataset.act, b.dataset.id, b.dataset.next, b.dataset.what));
+  /* the card is the third target: it opens the order, and a tap on a control
+     inside it still belongs to that control */
+  $$("#ordersBox [data-open]").forEach(el => {
+    el.onclick = (e) => { if (e.target.closest("button, a, input, label, textarea")) return; openOrderDetail(el.dataset.open); };
+    el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openOrderDetail(el.dataset.open); } };
+  });
   $$("#ordFilter input").forEach(r => r.onchange = renderOrders);
   $$("#ordersBox [data-pay]").forEach(b => b.onclick = () => {
     const o = state.orders.find(x => x.id === b.dataset.pay);
