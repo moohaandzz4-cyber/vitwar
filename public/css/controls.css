@@ -1,0 +1,146 @@
+/* ============================================================
+   Vitwar — the controls the browser draws for itself.
+
+   A radio, a checkbox, a select and a file picker arrive in the browser's own
+   clothes: system fonts, a green or blue selected dot, a grey chevron. Inside
+   a shop's site that reads as someone else's interface. These rules give every
+   native control the site's material — the brand pink, the site's radii and
+   type, a focus ring that is visible in both themes — while leaving the control
+   itself real, so the keyboard, screen readers and the phone's own
+   accessibility all keep working.
+   ============================================================ */
+
+:root{ accent-color: var(--accent-fill, #98204D); }
+
+input, select, textarea{ font: inherit; color: inherit; }
+
+/* ---------- checkbox ---------- */
+input[type="checkbox"]{
+  -webkit-appearance:none; appearance:none;
+  width:20px; height:20px; flex:none; margin:0;
+  border:1.5px solid rgba(var(--accent-rgb, 152,32,77),.35);
+  border-radius:6px; background:var(--card, #fff);
+  display:inline-grid; place-content:center; cursor:pointer; vertical-align:-4px;
+  transition:background-color .16s var(--ease, cubic-bezier(.22,1,.36,1)), border-color .16s var(--ease, cubic-bezier(.22,1,.36,1));
+}
+input[type="checkbox"]::after{
+  content:""; width:10px; height:5px; margin-top:-3px;
+  border:solid #fff; border-width:0 0 2px 2px;
+  transform:rotate(-45deg) scale(0); transition:transform .16s var(--ease, cubic-bezier(.22,1,.36,1));
+}
+input[type="checkbox"]:checked{ background:var(--accent-fill, #98204D); border-color:var(--accent-fill, #98204D); }
+input[type="checkbox"]:checked::after{ transform:rotate(-45deg) scale(1); }
+input[type="checkbox"]:disabled{ opacity:.45; cursor:not-allowed; }
+
+/* ---------- radio ---------- */
+input[type="radio"]{
+  -webkit-appearance:none; appearance:none;
+  width:20px; height:20px; flex:none; margin:0; border-radius:50%;
+  border:1.5px solid rgba(var(--accent-rgb, 152,32,77),.35);
+  background:var(--card, #fff);
+  display:inline-grid; place-content:center; cursor:pointer; vertical-align:-4px;
+  transition:border-color .16s var(--ease, cubic-bezier(.22,1,.36,1));
+}
+input[type="radio"]::after{
+  content:""; width:10px; height:10px; border-radius:50%;
+  background:var(--accent-fill, #98204D);
+  transform:scale(0); transition:transform .16s var(--ease, cubic-bezier(.22,1,.36,1));
+}
+input[type="radio"]:checked{ border-color:var(--accent-fill, #98204D); }
+input[type="radio"]:checked::after{ transform:scale(1); }
+input[type="radio"]:disabled{ opacity:.45; cursor:not-allowed; }
+
+/* ---------- select ---------- */
+select{
+  -webkit-appearance:none; appearance:none;
+  padding:10px 14px; padding-inline-end:36px;
+  border:1.5px solid rgba(var(--accent-rgb, 152,32,77),.18);
+  border-radius:12px;
+  background-color:var(--card, #fff);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2398204D' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:left 12px center;
+  background-size:15px 15px;
+  color:var(--ink, #171114);
+  cursor:pointer;
+}
+[dir="ltr"] select{ background-position:right 12px center; }
+select:disabled{ opacity:.5; cursor:not-allowed; }
+
+/* ---------- file picker ---------- */
+input[type="file"]{
+  border:1.5px dashed rgba(var(--accent-rgb, 152,32,77),.28);
+  border-radius:12px; padding:10px;
+  background:rgba(var(--accent-rgb, 152,32,77),.03);
+  color:var(--muted, #7B6C72); font-size:13px; cursor:pointer;
+}
+input[type="file"]::file-selector-button{
+  font:700 13px var(--f-body, system-ui);
+  color:#fff; background:var(--accent-fill, #98204D);
+  border:0; border-radius:999px; padding:8px 14px;
+  margin-inline-end:10px; cursor:pointer;
+}
+
+/* ---------- number and date: our spinners, our theme ---------- */
+input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"]{ color-scheme:light; }
+html[data-style="dark"] input[type="date"],
+html[data-style="dark"] input[type="time"],
+html[data-style="dark"] input[type="datetime-local"],
+html[data-style="dark"] input[type="month"]{ color-scheme:dark; }
+
+/* ---------- range ---------- */
+input[type="range"]{
+  -webkit-appearance:none; appearance:none; height:6px; border-radius:999px;
+  background:rgba(var(--accent-rgb, 152,32,77),.18); cursor:pointer;
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:20px; height:20px; border-radius:50%;
+  background:var(--accent-fill, #98204D); border:3px solid var(--card, #fff);
+  box-shadow:0 2px 8px rgba(23,17,20,.25);
+}
+input[type="range"]::-moz-range-thumb{
+  width:16px; height:16px; border-radius:50%; border:3px solid var(--card, #fff);
+  background:var(--accent-fill, #98204D);
+}
+
+/* ---------- focus, in both themes ---------- */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible{
+  outline:2px solid var(--accent-fill, #98204D); outline-offset:2px;
+}
+html[data-style="dark"] :where(a, button, input, select, textarea, [tabindex]):focus-visible{
+  outline-color:var(--accent-soft, #C2446F);
+}
+
+/* ---------- scrollbars ---------- */
+*{ scrollbar-width:thin; scrollbar-color:rgba(var(--accent-rgb, 152,32,77),.35) transparent; }
+::-webkit-scrollbar{ width:10px; height:10px; }
+::-webkit-scrollbar-track{ background:transparent; }
+::-webkit-scrollbar-thumb{
+  background:rgba(var(--accent-rgb, 152,32,77),.3); border-radius:999px;
+  border:3px solid transparent; background-clip:content-box;
+}
+::-webkit-scrollbar-thumb:hover{ background:rgba(var(--accent-rgb, 152,32,77),.5); background-clip:content-box; }
+
+/* ---------- a filter set: real radios that look like the shop's chips ---------- */
+.chipset{ display:flex; flex-wrap:wrap; gap:6px; }
+.chipset label{ position:relative; display:inline-flex; }
+.chipset input{
+  position:absolute; inset:0; width:100%; height:100%; margin:0;
+  opacity:0; cursor:pointer; z-index:1;
+}
+.chipset span{
+  padding:8px 14px; border-radius:999px;
+  font:700 13px var(--f-body, system-ui);
+  color:var(--accent-deep, #7A183C);
+  background:rgba(var(--accent-rgb, 152,32,77),.07);
+  border:1.5px solid transparent;
+  transition:background-color .16s var(--ease, cubic-bezier(.22,1,.36,1)), color .16s, border-color .16s;
+  white-space:nowrap;
+}
+.chipset input:checked + span{
+  background:var(--accent-fill, #98204D); color:#fff; border-color:var(--accent-fill, #98204D);
+}
+.chipset input:focus-visible + span{ outline:2px solid var(--accent-fill, #98204D); outline-offset:2px; }

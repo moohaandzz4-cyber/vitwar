@@ -1,2 +1,12 @@
-/track  /index.html  200
+/track  /  200
 /admin/*  /admin/index.html  200
+# he types the C Rancho address out of habit: same panel, same file
+/mohand  /admin/  200
+/mohand/  /admin/  200
+/googlef65830938e270d78.html  /googlef65830938e270d78  200
+# the waffle builder is gone: anything that still points at it lands on the waffle menu
+/build  /menu/waffles/  301
+# stray prototype pages: an old builder and a colour test, both superseded
+/build/*  /menu/waffles/  301
+/build3/*  /menu/waffles/  301
+/colors/*  /       301

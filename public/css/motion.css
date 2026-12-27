@@ -1,0 +1,106 @@
+/* ============================================================
+   Vitwar — phase two: motion, smoothness, feel
+   Additive layer. Loaded after app.css, changes nothing about
+   the palette, the type, the copy or the layout: only timing,
+   easing, transitions and the reveal/loading treatment.
+   Version: v6.134-m1
+   ============================================================ */
+
+:root{
+  /* one motion scale, so every part of the site moves at the same speed */
+  --mt-1:120ms;   /* press, hover feedback */
+  --mt-2:200ms;   /* small state changes */
+  --mt-3:320ms;   /* sheets, bars, drawers */
+  --mt-4:480ms;   /* reveals, image settle */
+  --mt-out:cubic-bezier(.16,1,.3,1);    /* decelerate hard, settle soft */
+  --mt-in:cubic-bezier(.4,0,.6,1);      /* symmetric, for fades */
+  --mt-snap:cubic-bezier(.2,.9,.3,1);   /* quick start, gentle stop */
+}
+
+/* ---------- scrolling ---------- */
+html{scroll-behavior:smooth}
+[id]{scroll-margin-top:calc(var(--header-h) + 14px)}
+.sheet__body,.chat__msgs,.navdrawer__nav{overscroll-behavior:contain}
+*:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+
+/* ---------- reveal on scroll ----------
+   .mt-rev and .mt-in are added by js/motion.js only; with no JS, or with
+   reduced motion on, nothing is ever hidden. */
+.mt-rev{
+  opacity:0;transform:translate3d(0,16px,0);
+  transition:opacity var(--mt-4) var(--mt-in),transform var(--mt-4) var(--mt-out);
+  transition-delay:var(--mt-d,0ms);
+}
+.mt-rev.mt-in{opacity:1;transform:none}
+.mt-rev.mt-now{transition:none}
+
+/* ---------- sheets: springier, faster, content settles in ---------- */
+.ov{transition:opacity var(--mt-2) var(--mt-in)}
+.sheet{transition:transform var(--mt-3) var(--mt-out),visibility 0s linear var(--mt-3)}
+.sheet.show{transition:transform var(--mt-3) var(--mt-out),visibility 0s}
+@keyframes mtRise{from{opacity:0;transform:translate3d(0,12px,0)}to{opacity:1;transform:none}}
+:where(.sheet.show) :where(.sheet__body,.sheet__foot) > *{
+  animation:mtRise var(--mt-3) var(--mt-out) both;
+}
+:where(.sheet.show) :where(.sheet__body,.sheet__foot) > *:nth-child(2){animation-delay:36ms}
+:where(.sheet.show) :where(.sheet__body,.sheet__foot) > *:nth-child(3){animation-delay:72ms}
+:where(.sheet.show) :where(.sheet__body,.sheet__foot) > *:nth-child(4){animation-delay:108ms}
+:where(.sheet.show) :where(.sheet__body,.sheet__foot) > *:nth-child(n+5){animation-delay:144ms}
+.sheet__grab{transition:background var(--mt-2) var(--mt-in)}
+.sheet:active .sheet__grab{background:rgba(var(--brand-rgb),.34)}
+
+/* ---------- cards: quicker lift, faster photo settle ---------- */
+.card{transition:transform var(--mt-2) var(--mt-out),box-shadow var(--mt-2) var(--mt-out),border-color var(--mt-2) var(--mt-in)}
+.card:active{transform:scale(.975);transition-duration:90ms}
+.card__media img{transition:transform var(--mt-4) var(--mt-out),opacity var(--mt-2) var(--mt-in),filter var(--mt-3) var(--mt-in)}
+.card:hover .card__media img{transition-duration:var(--mt-3)}
+
+/* photo arrives instead of popping: a held placeholder, then a short
+   blur-to-sharp fade. The class names are set by motion.js per image. */
+.card__media.mt-hold::before{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.55) 50%,transparent 68%);
+  transform:translate3d(-110%,0,0);
+  animation:mtShimmer 1.25s var(--mt-in) infinite;
+}
+@keyframes mtShimmer{to{transform:translate3d(110%,0,0)}}
+img.mt-img{opacity:0;filter:blur(12px)}
+img.mt-img.mt-in{opacity:1;filter:blur(0)}
+.card__media img.mt-img.mt-in{opacity:1}
+
+/* ---------- header, rails, bars ---------- */
+.hdr{transition:background var(--mt-2) var(--mt-in),box-shadow var(--mt-2) var(--mt-in)}
+.hdr__style-ic svg{transition:transform var(--mt-3) var(--mt-out),opacity var(--mt-2) var(--mt-in)}
+.mnav{transition:box-shadow var(--mt-2) var(--mt-in)}
+.mnav__in{scroll-behavior:smooth}
+.mnav button,.mnav__in a{transition:background var(--mt-2) var(--mt-in),color var(--mt-2) var(--mt-in),transform var(--mt-2) var(--mt-out)}
+.mnav button:active,.mnav__in a:active{transform:scale(.96)}
+.cartbar{transition:transform var(--mt-3) var(--mt-out)}
+.statusbar{animation:mtDrop var(--mt-3) var(--mt-out) both}
+@keyframes mtDrop{from{opacity:0;transform:translate3d(0,-10px,0)}}
+.updbar{animation:mtBarUp var(--mt-3) var(--mt-out) both}
+@keyframes mtBarUp{from{opacity:0;transform:translate3d(0,16px,0)}}
+.toast{transition:opacity var(--mt-2) var(--mt-in),transform var(--mt-3) var(--mt-out)}
+
+/* a count that lands instead of snapping */
+@keyframes mtPop{0%{transform:scale(.55)}55%{transform:scale(1.35)}100%{transform:scale(1)}}
+.hdr__count.mt-pop,.cartbar__ic i.mt-pop,.navdrawer__dot.mt-pop{animation:mtPop 340ms var(--mt-out)}
+
+/* ---------- page to page: cross-fade instead of a hard swap ---------- */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:mtVTout 150ms var(--mt-in) both}
+::view-transition-new(root){animation:mtVTin 260ms var(--mt-out) both}
+@keyframes mtVTout{to{opacity:0}}
+@keyframes mtVTin{from{opacity:0;transform:scale(1.008)}}
+
+/* ---------- reduced motion: everything lands instantly ---------- */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .mt-rev{opacity:1!important;transform:none!important;transition:none!important}
+  .sheet,.sheet.show,.ov,.cartbar,.toast,.hdr,.mnav{transition:none!important}
+  :where(.sheet.show) :where(.sheet__body,.sheet__foot) > *{animation:none!important}
+  .card__media.mt-hold::before{animation:none!important;display:none}
+  img.mt-img{opacity:1!important;filter:none!important}
+  .statusbar,.updbar,.hdr__count.mt-pop,.cartbar__ic i.mt-pop{animation:none!important}
+  ::view-transition-old(root),::view-transition-new(root){animation:none!important}
+}

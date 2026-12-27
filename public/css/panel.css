@@ -1,19 +1,37 @@
 /* Vitwar — staff panels (admin / owner) */
 @import url("../fonts/fonts.css");
+@import url("controls.css");
 
 :root{
-  --maroon:#6E0F2A; --maroon-2:#4B0919; --maroon-ink:#2A0810;
-  --cream:#FFF7EE; --cream-2:#F4E7D7; --gold:#F0B75E; --gold-2:#D8963F;
-  --ink:#2A1119; --muted:#8A6B75;
+  /* The same accent set as the customer site, and now actually the same: these
+     tokens used to be caramel with a comment claiming they matched the site,
+     which stopped being true when the site went raspberry. Pink is darker than
+     caramel, so --on-accent is white rather than black, and the two lighter
+     steps of the family carry anything that has to stay distinguishable. */
+  --accent:#98204D; --accent-deep:#7A183C; --accent-soft:#C2446F; --accent-fill:#98204D;
+  --accent-rgb:152,32,77; --accent-deep-rgb:122,24,60; --on-accent:#FFFFFF;
+  --maroon:var(--accent-fill); --maroon-2:var(--accent-deep); --maroon-ink:#171114;
+  /* The neutrals were still the gold-era ones: a beige ground (#F4ECE1), a
+     warm cream card (#FFFAF3) and a brown-black ink. On a pink site that beige
+     is what reads as gold, so the neutrals now match the customer site and the
+     only colour left in the panel is the brand. */
+  --cream:#FCFAFB; --cream-2:#F1E9EC; --gold:var(--accent-soft); --gold-2:var(--accent);
+  --ink:#171114; --muted:#7B6C72;
   --ok:#1F7A4D; --warn:#B3541E; --bad:#A81E2B; --blue:#2B5FA8;
+  --chrome:#171114;
   --f-display:'Baloo Bhaijaan 2', system-ui, sans-serif;
   --f-body:'IBM Plex Sans Arabic', system-ui, sans-serif;
   --ease:cubic-bezier(.22,1,.36,1);
-  --sh-1:0 1px 2px rgba(42,8,16,.06),0 8px 24px -20px rgba(42,8,16,.5);
-  --sh-2:0 18px 44px -24px rgba(42,8,16,.55);
+  --sh-1:0 1px 2px rgba(23,17,20,.06),0 8px 24px -20px rgba(23,17,20,.5);
+  --sh-2:0 18px 44px -24px rgba(28,19,12,.55);
 }
 *{box-sizing:border-box}
+html{accent-color:var(--accent-fill)}
 body{margin:0;font-family:var(--f-body);background:var(--cream-2);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
+/* The hidden app-install sheet is a fixed, full-bleed layer; in RTL it made the
+   page 9px wider than the phone and shifted every pane right. The panel is one
+   column, so the document itself never scrolls sideways. */
+html,body{overflow-x:clip}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 a{color:inherit;text-decoration:none}
 h1,h2,h3,h4{margin:0;font-family:var(--f-display);font-weight:800;line-height:1.15}
@@ -21,20 +39,20 @@ img{max-width:100%;display:block}
 input,select,textarea{font:inherit;color:inherit}
 
 /* login */
-.login{min-height:100svh;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 90% at 80% 0%,#8C1637,#4B0919 60%,#2A0810)}
+.login{min-height:100svh;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 90% at 80% 0%,#3A0D22,#240812 60%,#171114)}
 .login__card{width:min(420px,100%);background:var(--cream);border-radius:26px;padding:30px;box-shadow:0 40px 90px -30px rgba(0,0,0,.7)}
 .login__logo{height:44px;margin-bottom:18px}
 .login h1{font-size:24px;margin-bottom:6px}
 .login p{color:var(--muted);font-size:14px;margin:0 0 20px}
 .field{margin-bottom:13px}
 .field label{display:block;font-size:12.5px;font-weight:600;color:var(--maroon);margin-bottom:6px}
-.field input,.field select,.field textarea{width:100%;border:1.5px solid rgba(110,15,42,.16);background:#fff;border-radius:12px;padding:12px 14px;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s}
-.field input:focus,.field select:focus{border-color:var(--maroon);box-shadow:0 0 0 4px rgba(110,15,42,.08)}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid rgba(var(--accent-rgb),.16);background:#fff;border-radius:12px;padding:12px 14px;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s}
+.field input:focus,.field select:focus{border-color:var(--maroon);box-shadow:0 0 0 4px rgba(var(--accent-rgb),.08)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:600;font-size:15px;transition:transform .18s var(--ease),background .2s,box-shadow .2s;white-space:nowrap}
 .btn:active{transform:scale(.96)}
-.btn--maroon{background:var(--maroon);color:var(--cream)}
-.btn--gold{background:linear-gradient(160deg,var(--gold),var(--gold-2));color:#3A1206}
-.btn--line{border:1.5px solid rgba(110,15,42,.2);color:var(--maroon);background:#fff}
+.btn--maroon{background:var(--maroon);color:var(--on-accent)}
+.btn--gold{background:linear-gradient(160deg,var(--gold),var(--gold-2));color:var(--on-accent)}
+.btn--line{border:1.5px solid rgba(var(--accent-rgb),.2);color:var(--maroon);background:#fff}
 .btn--sm{padding:8px 14px;font-size:13.5px}
 .btn--block{width:100%}
 .btn[disabled]{opacity:.5;pointer-events:none}
@@ -43,19 +61,45 @@ input,select,textarea{font:inherit;color:inherit}
 /* shell */
 .app{display:none;min-height:100svh;flex-direction:column}
 .app.on{display:flex}
-.top{position:sticky;top:0;z-index:20;background:rgba(75,9,25,.97);backdrop-filter:blur(10px);color:var(--cream);padding:10px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 10px 30px -22px #000}
-.top__logo{height:30px}
-.top__name{font-family:var(--f-display);font-weight:700;font-size:15px;opacity:.9}
+.top{position:sticky;top:0;z-index:20;background:rgba(252,250,251,.94);backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);color:var(--ink);padding:10px 16px;display:flex;align-items:center;gap:14px;border-bottom:1px solid rgba(var(--accent-rgb),.12);box-shadow:0 10px 30px -26px rgba(23,17,20,.45)}
+/* His colour wordmark, the same file the site uses: the panel used a black
+   cut of it and read as a different brand in the same building. The plaque is
+   2.49:1 rather than the black cut's 2.64:1, so the width follows the height. */
+.top__logo{height:30px;width:auto}
+.top__name{font-family:var(--f-display);font-weight:700;font-size:15px;color:var(--ink);opacity:.92}
+#branchSel{
+  background:#fff;color:var(--accent-deep);border:1.5px solid rgba(var(--accent-rgb),.20);
+  border-radius:999px;padding:7px 12px;font:700 13px var(--f-body);max-width:44vw;
+  box-shadow:0 6px 16px -14px rgba(var(--accent-rgb),1);
+}
+#who{color:var(--muted)}
+/* the connection light is brand, not the browser's green */
+.top .dot{background:var(--accent-soft);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.16)}
+.top .dot.off{background:var(--bad);box-shadow:0 0 0 3px rgba(168,30,43,.16)}
 .top__spacer{flex:1}
 .top select{background:rgba(255,247,238,.1);border:1px solid rgba(255,247,238,.18);color:var(--cream);border-radius:999px;padding:8px 12px;font-size:13px;outline:none}
-.top__out{font-size:13px;color:rgba(255,247,238,.7);padding:8px 10px;border-radius:999px}
-.top__out:hover{background:rgba(255,247,238,.1)}
+.top__out{font-size:13px;font-weight:700;color:var(--accent-deep);padding:8px 12px;border-radius:999px}
+/* on a phone the bar was three things fighting for one line: the title wrapped
+   onto two lines and the branch name onto three. The logo already says whose
+   panel this is, so the wordmark goes and the branch keeps one line. */
+@media (max-width:560px){
+  .top{gap:8px;padding:8px 12px}
+  .top__name{display:none}
+  #branchSel{max-width:38vw;padding:6px 10px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Four controls and the logo still came to more than a 390px phone, so the
+     left-hand «خروج» sat past the edge. A narrower branch name buys the room. */
+  .top__out{font-size:12px;padding:6px 7px}
+  #who{display:none}
+  .top__out{padding:6px 9px}
+}
+.top__out:hover{background:rgba(var(--accent-rgb),.08)}
 .dot{width:8px;height:8px;border-radius:50%;background:#4ADE80;box-shadow:0 0 0 3px rgba(74,222,128,.2)}
 .dot.off{background:#F87171;box-shadow:0 0 0 3px rgba(248,113,113,.2)}
 
-.tabs{display:flex;gap:6px;padding:12px 16px 0;overflow-x:auto;background:var(--cream-2);position:sticky;top:52px;z-index:15}
-.tabs button{padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--maroon);background:rgba(110,15,42,.07);white-space:nowrap}
-.tabs button.on{background:var(--maroon);color:var(--cream);box-shadow:0 10px 22px -16px rgba(110,15,42,1)}
+.tabs{display:flex;gap:6px;padding:12px 16px 0;overflow-x:auto;-webkit-mask-image:linear-gradient(to left,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(to left,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);background:var(--cream-2);position:sticky;top:52px;z-index:15;scroll-padding-inline:16px;-webkit-overflow-scrolling:touch}
+.tabs button{padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--maroon);background:rgba(var(--accent-rgb),.07);white-space:nowrap}
+.tabs button.on{background:var(--maroon);color:var(--on-accent);box-shadow:0 10px 22px -16px rgba(var(--accent-rgb),1)}
+.tabs::-webkit-scrollbar{height:0}
 .main{padding:16px;max-width:1080px;margin:0 auto;width:100%;flex:1}
 .pane{display:none}
 .pane.on{display:block}
@@ -63,22 +107,25 @@ input,select,textarea{font:inherit;color:inherit}
 /* stats */
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:18px}
 @media(min-width:760px){.stats{grid-template-columns:repeat(4,1fr)}}
-.stat{background:#fff;border-radius:18px;padding:16px;box-shadow:var(--sh-1);border:1px solid rgba(110,15,42,.06)}
+.stat{background:#fff;border-radius:18px;padding:16px;box-shadow:var(--sh-1);border:1px solid rgba(var(--accent-rgb),.06)}
 .stat b{display:block;font-family:var(--f-display);font-size:26px;color:var(--maroon);line-height:1.15}
 .stat span{font-size:12.5px;color:var(--muted)}
 .stat--gold b{color:var(--gold-2)}
 
 /* order cards */
 .orders{display:grid;gap:12px}
-@media(min-width:820px){.orders{grid-template-columns:1fr 1fr}}
-.ord{background:#fff;border-radius:18px;padding:16px;box-shadow:var(--sh-1);border:1px solid rgba(110,15,42,.06);border-inline-start:4px solid var(--muted);transition:transform .2s var(--ease),box-shadow .2s}
+/* The board owns the columns now: the orders container was a two-column card
+   grid from when every order was one cell, and it left the board squeezed into
+   half the screen with a dead column beside it. */
+.orders{grid-template-columns:1fr}
+.ord{background:#fff;border-radius:18px;padding:16px;box-shadow:var(--sh-1);border:1px solid rgba(var(--accent-rgb),.06);border-inline-start:4px solid var(--muted);transition:transform .2s var(--ease),box-shadow .2s}
 .ord:hover{box-shadow:var(--sh-2)}
-.ord.s-new{border-inline-start-color:var(--warn)}
-.ord.s-accepted,.ord.s-preparing{border-inline-start-color:var(--gold-2)}
-.ord.s-ready{border-inline-start-color:var(--ok)}
-.ord.s-on_way{border-inline-start-color:var(--blue)}
-.ord.s-done{border-inline-start-color:#9CA3AF;opacity:.75}
-.ord.s-rejected{border-inline-start-color:var(--bad);opacity:.7}
+/* The state edge is set from the same status colour as the pill on that card,
+   inline in renderOrders. Two places naming the same state is how the edge and
+   the pill stopped agreeing: a card could read "preparing" in orange and carry
+   a raspberry edge. One source, one colour.
+   A finished or rejected order keeps a quieter card so the live ones stand out. */
+.ord.s-done,.ord.s-rejected{opacity:.72}
 .ord__top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .ord__num{font-family:var(--f-display);font-size:20px;font-weight:800;color:var(--maroon)}
 .ord__meta{font-size:12px;color:var(--muted)}
@@ -86,7 +133,7 @@ input,select,textarea{font:inherit;color:inherit}
 .pill{font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:999px;color:#fff;white-space:nowrap}
 .ord__cust{font-size:14px;font-weight:600;margin-bottom:4px}
 .ord__addr{font-size:12.5px;color:var(--muted);margin-bottom:8px;line-height:1.5}
-.ord__items{font-size:13px;color:var(--ink);background:rgba(110,15,42,.04);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.ord__items{font-size:13px;color:var(--ink);background:rgba(var(--accent-rgb),.04);border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .ord__items div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
 .ord__items div span:last-child{color:var(--muted);white-space:nowrap}
 .ord__tot{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
@@ -100,29 +147,48 @@ input,select,textarea{font:inherit;color:inherit}
 
 /* chats */
 .chats{display:grid;gap:10px}
-@media(min-width:900px){.chats{grid-template-columns:320px 1fr;align-items:start}}
+@media(min-width:900px){
+  .chats{grid-template-columns:320px 1fr;align-items:start}
+  /* the filter and the list are one column; the open thread keeps the other */
+  .chatfilter{grid-column:1}
+  .chatlist{grid-column:1}
+  .thread{grid-column:2;grid-row:1 / span 2}
+}
+.chatfilter{display:flex;gap:6px;padding:10px 12px 8px;border-bottom:1px solid rgba(var(--accent-rgb),.10);flex-wrap:wrap}
+.chatfilter button{padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--accent-deep);background:rgba(var(--accent-rgb),.07)}
+.chatfilter button.on{background:var(--accent-fill);color:var(--on-accent)}
+.chatlist button.is-closed{opacity:.62}
+.ctag{font-style:normal;font-size:10.5px;font-weight:700;color:var(--accent-deep);background:rgba(var(--accent-rgb),.10);border-radius:999px;padding:1px 7px;margin-inline-start:4px;vertical-align:1px}
+.thread__head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(var(--accent-rgb),.08);font-weight:600}
+.thread__head #threadTitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thread__close{font:700 12.5px var(--f-body);color:var(--accent-deep);border:1.5px solid rgba(var(--accent-rgb),.22);background:#fff;border-radius:999px;padding:6px 12px}
+.thread__close.is-armed{background:var(--accent-fill);color:var(--on-accent);border-color:var(--accent-fill)}
+.thread__close.is-closed{color:var(--muted);border-color:rgba(123,108,114,.3)}
 .chatlist{background:#fff;border-radius:18px;box-shadow:var(--sh-1);overflow:hidden}
-.chatlist button{width:100%;text-align:start;padding:13px 15px;border-bottom:1px solid rgba(110,15,42,.06);display:block}
-.chatlist button:hover{background:rgba(110,15,42,.03)}
+.chatlist button{width:100%;text-align:start;padding:13px 15px;border-bottom:1px solid rgba(var(--accent-rgb),.06);display:block}
+.chatlist button:hover{background:rgba(var(--accent-rgb),.03)}
 .chatlist b{font-size:14px;display:block}
 .chatlist small{color:var(--muted);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .thread{background:#fff;border-radius:18px;box-shadow:var(--sh-1);display:flex;flex-direction:column;height:min(70svh,620px)}
 .thread__msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
 .tmsg{max-width:80%;padding:9px 13px;border-radius:14px;font-size:13.5px}
 .tmsg--in{background:var(--cream-2);align-self:flex-start;border-start-start-radius:4px}
-.tmsg--out{background:var(--maroon);color:var(--cream);align-self:flex-end;border-start-end-radius:4px}
+.tmsg--out{background:var(--maroon);color:var(--on-accent);align-self:flex-end;border-start-end-radius:4px}
 .tmsg small{display:block;font-size:10px;opacity:.55;margin-top:3px}
-.thread__in{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(110,15,42,.08)}
-.thread__in input{flex:1;border:1.5px solid rgba(110,15,42,.16);border-radius:999px;padding:11px 15px;outline:none}
+/* same rule as the site composer: the field has to be allowed to shrink or it
+   pushes the send button out of the panel on a narrow screen */
+.thread__in{display:flex;gap:8px;min-width:0;padding:10px;border-top:1px solid rgba(var(--accent-rgb),.08)}
+.thread__in input{flex:1 1 0;min-width:0;width:100%;border:1.5px solid rgba(var(--accent-rgb),.16);border-radius:999px;padding:11px 15px;outline:none}
+.thread__in button{flex:0 0 auto}
 
 /* menu editor */
 .mlist{display:grid;gap:8px}
 .mrow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:11px 14px;box-shadow:var(--sh-1)}
 .mrow__name{flex:1;font-size:14px;font-weight:600}
 .mrow__cat{font-size:11.5px;color:var(--muted)}
-.mrow input[type=number]{width:88px;border:1.5px solid rgba(110,15,42,.14);border-radius:10px;padding:7px 9px;font-size:13px;text-align:center}
-.sw{position:relative;width:46px;height:26px;border-radius:99px;background:rgba(110,15,42,.18);transition:background .2s}
-.sw.on{background:var(--ok)}
+.mrow input[type=number]{width:88px;border:1.5px solid rgba(var(--accent-rgb),.14);border-radius:10px;padding:7px 9px;font-size:13px;text-align:center}
+.sw{position:relative;width:46px;height:26px;border-radius:99px;background:rgba(var(--accent-rgb),.18);transition:background .2s}
+.sw.on{background:var(--accent-fill)}
 .sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .22s var(--ease)}
 .sw.on::after{transform:translateX(-20px)}
 [dir=rtl] .sw.on::after{transform:translateX(-20px)}
@@ -133,4 +199,675 @@ input,select,textarea{font:inherit;color:inherit}
 .receipt h2{font-size:22px;margin-bottom:4px}
 .receipt .r-line{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #ddd;font-size:14px}
 .receipt .r-total{font-family:var(--f-display);font-size:20px;display:flex;justify-content:space-between;margin-top:12px}
-@media print{.top,.tabs,.ord__acts,.no-print{display:none!important}}
+@media print{
+  .top,.tabs,.ord__acts,.no-print{display:none!important}
+  /* only the documents print: the panel's own chrome must not reach the paper */
+  body > *:not(#receipt){display:none!important}
+  .receipt{position:static!important;inset:auto!important;display:block!important;padding:0!important;margin:0!important;background:#fff!important;overflow:visible!important;z-index:auto!important}
+  .rp-acts{display:none!important}
+}
+
+/* ---------- customer book (owner) ---------- */
+.cust__bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.cust__count{display:flex;align-items:baseline;gap:6px;background:var(--maroon);color:var(--on-accent);border-radius:14px;padding:8px 14px}
+.cust__count b{font-family:var(--f-display);font-size:20px;line-height:1}
+.cust__count span{font-size:12px;opacity:.85}
+.cust__search{flex:1;min-width:190px;border:1.5px solid rgba(var(--accent-rgb),.16);background:#fff;border-radius:999px;padding:11px 16px;font-size:14.5px;outline:none}
+.cust__search:focus{border-color:var(--maroon);box-shadow:0 0 0 4px rgba(var(--accent-rgb),.08)}
+.cust__exp{display:flex;gap:6px}
+.cust__list{display:flex;flex-direction:column;gap:8px}
+.cust__row{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid rgba(var(--accent-rgb),.08);border-radius:16px;padding:13px 16px;box-shadow:var(--sh-1)}
+.cust__main{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.cust__main b{font-size:16px;color:var(--ink,#241014);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cust__meta{font-size:12.5px;color:var(--muted)}
+.cust__side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.cust__tel{font-size:14.5px;font-weight:600;color:var(--maroon);text-decoration:none;letter-spacing:.3px}
+.cust__tel--none{color:var(--muted);font-weight:500;font-size:12.5px}
+.cust__tag{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(var(--accent-rgb),.09);color:var(--maroon)}
+.cust__tag--guest{background:rgba(var(--accent-rgb),.05);color:var(--muted)}
+.cust__empty{background:#fff;border-radius:16px;padding:26px;text-align:center;color:var(--muted);font-size:14px}
+.cust__note{font-size:12.5px;color:var(--muted);margin-top:14px;line-height:1.6}
+
+/* ---------- offers ---------- */
+.olist{display:grid;gap:12px}
+.orow{
+  display:grid;grid-template-columns:74px 1fr auto;gap:14px;align-items:center;
+  background:var(--card,#fff);border-radius:16px;padding:12px;box-shadow:var(--sh-1,0 1px 2px rgba(0,0,0,.06));
+}
+.orow__img{width:74px;height:74px;border-radius:12px;object-fit:cover;background:rgba(var(--accent-rgb),.08)}
+.orow__main{min-width:0}
+.orow__name{font-weight:700;font-size:15.5px;color:var(--ink,#171114)}
+.orow__sub{font-size:12.5px;color:var(--muted);margin-top:1px}
+.orow__items{font-size:12.5px;color:var(--muted);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.orow__price{margin-top:7px;display:flex;align-items:baseline;gap:8px;font-size:13px;color:var(--muted)}
+.orow__price b{font-size:16px;color:var(--accent-text)}
+.orow__price s{opacity:.6}
+.orow__price span{font-weight:700;color:var(--accent-text)}
+.orow__off{font-size:11px;font-weight:700;color:var(--muted);border:1px solid currentColor;border-radius:999px;padding:1px 7px;margin-inline-start:6px}
+.orow__acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+
+.offerform{background:var(--card,#fff);border-radius:18px;padding:18px;box-shadow:var(--sh-1,0 1px 2px rgba(0,0,0,.06));margin-bottom:16px;max-width:680px}
+.offerform h3{font-size:17px;margin:0 0 14px;color:var(--accent-text)}
+.offerform__acts{display:flex;gap:10px;margin-top:6px}
+.offerprev img{max-width:220px;border-radius:12px;display:block;margin-top:10px}
+.offeritems{display:grid;gap:6px;max-height:340px;overflow:auto;border:1px solid rgba(var(--accent-rgb),.16);border-radius:12px;padding:10px}
+.offeritems__cat{font-size:12px;font-weight:700;color:var(--muted);margin:8px 0 2px}
+.offeritem{display:grid;grid-template-columns:20px 1fr;gap:4px 10px;align-items:start;padding:7px 2px;cursor:pointer;border-top:1px solid rgba(var(--accent-rgb),.07)}
+.offeritem:first-child{border-top:0}
+.offeritem input{width:18px;height:18px;margin-top:2px;accent-color:var(--accent-fill)}
+.offeritem__n{font-size:13.5px;min-width:0}
+.offeritem__n small{display:block;font-size:11.5px;color:var(--muted)}
+.offeritem__row{display:block;margin-top:6px}
+.offeritem select{width:100%;max-width:230px;border:1.5px solid rgba(var(--accent-rgb),.2);border-radius:8px;padding:5px 8px;font:inherit;font-size:12px;background:#fff}
+.offeritem__p{font-size:12.5px;color:var(--muted);font-weight:600}
+.offersum{margin:12px 0 4px;padding:12px 14px;border-radius:12px;background:rgba(var(--accent-rgb),.07);font-size:13px}
+.offersum div{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.offersum b{font-size:19px;color:var(--accent-text)}
+
+/* ---------- reviews ---------- */
+.rrow{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:start;background:var(--card,#fff);border-radius:16px;padding:14px 16px;box-shadow:var(--sh-1,0 1px 2px rgba(0,0,0,.06))}
+.rrow__top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.rrow__top b{font-size:15px;color:var(--ink,#171114)}
+.rrow__stars{color:var(--accent-text);font-size:13px;letter-spacing:1.5px}
+.rrow__num,.rrow__when{font-size:11.5px;color:var(--muted)}
+.rrow__text{font-size:13.5px;line-height:1.65;margin-top:7px;color:var(--ink,#171114)}
+.rrow__items{font-size:11.5px;color:var(--muted);margin-top:6px}
+
+/* variant editor: 1-3 tiers per item, each with an Arabic and an English label */
+.mrow__sz{font-size:12px;padding:6px 10px;flex:0 0 auto}
+.vedit{background:rgba(var(--accent-rgb),.05);border:1.5px solid rgba(var(--accent-rgb),.12);border-radius:12px;padding:10px 12px;margin:2px 0 8px}
+.vedit[hidden]{display:none}
+.vedit__head,.vrow{display:grid;grid-template-columns:34px minmax(0,1.15fr) minmax(0,1.15fr) 78px 64px 22px;gap:8px;align-items:center}
+/* the header and the rows are separate grids, so every track has to be
+   fractional: an auto minimum lets each grid resolve its own widths and the
+   labels drift off their own fields. */
+.vedit__head span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vcell{display:block;min-width:0}
+.vcell i{display:none;font-style:normal;font-size:10px;color:var(--muted)}
+@media (max-width:680px){
+  .vedit__head{display:none}
+  .vrow{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 22px;grid-template-areas:"k ar ar del" "k en en del" ". pr pc .";row-gap:6px}
+  .vrow__k{grid-area:k}
+  .vcell--pr{grid-area:pr}
+  .vcell--pc{grid-area:pc}
+  .vrow__ar{grid-area:ar}
+  .vrow__en{grid-area:en}
+  .vrow__del{grid-area:del}
+  /* five columns do not fit a phone, so the two number fields are captioned */
+  .vcell i{display:block;margin-bottom:2px}
+}
+.vedit__head{font-size:10.5px;color:var(--muted);letter-spacing:.04em;padding:0 2px 6px}
+.vrow{padding:3px 2px}
+.vrow__k{font-size:11.5px;font-weight:800;color:var(--accent-text);text-align:center}
+.vrow input{border:1.5px solid rgba(var(--accent-rgb),.18);border-radius:8px;padding:5px 7px;font:inherit;font-size:12.5px;background:#fff;min-width:0;width:100%}
+.vrow__del{background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;padding:0}
+.vedit__acts{display:flex;gap:8px;margin-top:10px}
+.vedit__acts .btn{font-size:12.5px;padding:7px 12px}
+
+/* ---------- messages: one composer, the sent list under it ----------
+   The composer is a card, the sent messages are cards too, so a staff member
+   reading this on a phone sees one thing at a time instead of a form and a
+   table fighting for the same width. */
+.msgsend{background:#fff;border:1.5px solid rgba(var(--accent-rgb),.12);border-radius:16px;padding:16px;margin-bottom:18px}
+/* seven chips in one row: wrapping left the last one alone on its own line */
+.emojirow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.emojirow button{
+  height:42px;min-width:0;padding:0;border-radius:12px;
+  border:1.5px solid rgba(var(--accent-rgb),.16);background:#fff;
+  font:inherit;font-size:16px;cursor:pointer;display:grid;place-items:center;
+  font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+}
+.emojirow button.on{border-color:var(--maroon);background:rgba(var(--accent-rgb),.06);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.08)}
+.emojirow svg{width:22px;height:22px;display:block;color:var(--accent-deep)}
+.emojirow button.on svg{color:var(--accent-deep)}
+.msgem{display:inline-grid;place-items:center;vertical-align:-3px;margin-inline-end:6px;color:var(--accent-deep)}
+.msgem svg{width:16px;height:16px;display:block}
+.emojirow button[data-emoji=""]{font-size:11.5px;font-family:inherit;font-weight:600;color:var(--maroon)}
+/* the send is the one action on this tab, so it takes the row */
+.msgsend .btn{width:100%}
+/* a native file input says "Choose File" in the browser's language */
+.filepick{
+  display:inline-flex;align-items:center;gap:8px;padding:11px 16px;border-radius:999px;
+  border:1.5px solid rgba(var(--accent-rgb),.2);background:#fff;color:var(--maroon);
+  font-size:13.5px;font-weight:600;cursor:pointer;
+}
+.filepick input{display:none}
+.msgprev img{width:120px;border-radius:10px;margin-top:8px;display:block}
+.msgrow{background:#fff;border:1.5px solid rgba(var(--accent-rgb),.12);border-radius:14px;padding:14px}
+.msgrow__top{display:flex;gap:8px;align-items:baseline}
+.msgrow__top b{flex:1;font-size:15px;color:var(--maroon)}
+.msgrow__top time{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.msgrow p{margin:6px 0 0;font-size:13.5px;line-height:1.65;color:var(--muted)}
+.msgrow__img{width:100%;max-width:220px;border-radius:10px;margin-top:10px;display:block}
+.msgrow__foot{display:flex;gap:8px;align-items:center;margin-top:10px}
+.msgrow__meta{font-size:11.5px;color:var(--muted)}
+
+/* ---------- owner: branches ---------- */
+.staffrow{display:flex;align-items:center;gap:10px;margin-top:8px}
+.staffrow__id{flex:0 0 auto;font-size:12.5px;font-weight:700;color:var(--accent-text);background:rgba(var(--accent-rgb),.08);border-radius:999px;padding:4px 10px;direction:ltr}
+.staffrow input{flex:1;min-width:0}
+.field__hint{display:block;font-size:12px;color:var(--muted);margin-top:6px;line-height:1.6}
+
+/* Branch cards are a list, not a table: on a wide screen they keep a readable
+   width instead of stretching the row across the whole panel. */
+#brList{max-width:860px}
+
+/* A branch row is a card, not a photo row: name and facts on one side, the
+   controls on the other, and the account line wraps instead of trailing off. */
+.brow{
+  display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px;
+  background:#fff;border:1px solid rgba(var(--accent-rgb),.12);border-radius:18px;
+  padding:14px 16px;box-shadow:var(--sh-1);
+}
+.brow .orow__items{white-space:normal;overflow:visible}
+.brow .orow__sub{font-size:13px}
+
+/* the sound control: says what it does, and looks switched off when it is */
+.btn.is-off{color:var(--muted);border-color:rgba(123,108,114,.35);background:rgba(123,108,114,.06)}
+
+/* ---------- the orders bar: one row of chips that scrolls, controls at the end ---------- */
+.ordbar{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.ordbar__tools{display:flex;gap:8px;flex-wrap:wrap}
+.chipset--scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.chipset--scroll::-webkit-scrollbar{height:0}
+.chipset--scroll label{flex:0 0 auto}
+@media(min-width:760px){
+  .ordbar{flex-direction:row;align-items:center}
+  .ordbar .chipset--scroll{flex:1;min-width:0}
+  .ordbar__tools{margin-inline-start:auto}
+}
+
+/* ---------- our own dialog: a sheet, never the browser's ---------- */
+.psheet{position:fixed;inset:0;z-index:200;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,17,20,.42);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .22s var(--ease)}
+.psheet.on{opacity:1;pointer-events:auto}
+.psheet__card{width:min(520px,100%);background:var(--cream);color:var(--ink);border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -24px 60px -30px rgba(23,17,20,.6);transform:translateY(14px);transition:transform .26s var(--ease)}
+.psheet.on .psheet__card{transform:none}
+@media(min-width:760px){.psheet{align-items:center}.psheet__card{border-radius:22px}}
+.psheet h3{font-family:var(--f-display);font-size:19px;margin:0 0 6px}
+.psheet p{margin:0 0 12px;font-size:13.5px;color:var(--muted);line-height:1.6}
+.psheet__opts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.psheet__opts button{padding:8px 12px;border-radius:999px;border:1.5px solid rgba(var(--accent-rgb),.2);background:#fff;color:var(--accent-deep);font:700 13px var(--f-body)}
+.psheet__opts button.on{background:var(--accent-fill);color:#fff;border-color:var(--accent-fill)}
+.psheet input{width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid rgba(var(--accent-rgb),.18);font:inherit;margin-bottom:14px}
+.psheet__acts{display:flex;gap:8px}
+.psheet__acts .btn{flex:1}
+.ptoa{position:fixed;inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:300;background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;font:700 13.5px var(--f-body);text-align:center;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none}
+.ptoa.on{opacity:1;transform:none}
+
+/* ---------- the orders board ----------
+   Waiting on top, taken below on a phone; side by side on a laptop with the
+   waiting stack on the right, because he reads right to left. */
+.board{display:flex;flex-direction:column;gap:14px}
+.board__col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.board__head{display:flex;align-items:center;gap:8px;margin:0;font-family:var(--f-display);font-size:15px;color:var(--accent-deep)}
+.board__head b{font-size:12px;background:rgba(var(--accent-rgb),.1);color:var(--accent-deep);border-radius:999px;padding:2px 9px}
+.board__col[data-col="waiting"] .board__head{color:var(--accent-fill)}
+.empty--soft{padding:18px;background:rgba(var(--accent-rgb),.03);border-radius:14px;color:var(--muted);font-size:13px;text-align:center}
+@media(min-width:900px){
+  .board{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  .board__col[data-col="waiting"]{order:1}
+  .board__col[data-col="taken"]{order:2}
+}
+
+/* ---------- the panel's own questions ----------
+   A sheet, not a browser box: on a phone it rises from the bottom where the
+   thumb is, on a counter screen it sits in the middle. The safe answer is the
+   line button, the irreversible one is solid and dark red, so a mis-tap on the
+   wrong half of the sheet does nothing that cannot be undone. */
+.psheet{position:fixed;inset:0;z-index:9000;display:grid;align-items:end;justify-items:center;opacity:0;transition:opacity .18s var(--ease)}
+.psheet.on{opacity:1}
+.psheet__back{position:absolute;inset:0;background:rgba(23,17,20,.52);backdrop-filter:blur(2px)}
+.psheet__card{position:relative;width:min(460px,100%);background:var(--cream);border-radius:22px 22px 0 0;padding:22px 20px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -24px 60px -30px rgba(0,0,0,.65);transform:translateY(16px);transition:transform .22s var(--ease)}
+.psheet.on .psheet__card{transform:none}
+@media(min-width:640px){
+  .psheet{align-items:center}
+  .psheet__card{border-radius:22px;padding:24px 22px 20px;box-shadow:0 30px 80px -30px rgba(0,0,0,.6);transform:scale(.97)}
+  .psheet.on .psheet__card{transform:none}
+}
+.psheet__title{font-size:18px;color:var(--accent-deep)}
+.psheet__body{margin:8px 0 0;font-size:13.5px;color:var(--muted)}
+.psheet__opts{display:flex;flex-direction:column;gap:8px;margin:16px 0 14px}
+.psheet__opt{display:flex;align-items:center;gap:10px;border:1.5px solid rgba(var(--accent-rgb),.16);background:#fff;border-radius:12px;padding:11px 14px;font-size:14px;cursor:pointer}
+.psheet__opt input{accent-color:var(--accent-fill);width:18px;height:18px;flex:none}
+.psheet__opt:has(input:checked){border-color:var(--accent-fill);background:rgba(var(--accent-rgb),.05);font-weight:600}
+.psheet__other{display:block;margin:0 0 16px;font-size:12.5px;font-weight:600;color:var(--accent-deep)}
+.psheet__other input{width:100%;margin-top:6px;border:1.5px solid rgba(var(--accent-rgb),.16);background:#fff;border-radius:12px;padding:11px 13px;font-size:14px;font-weight:400;outline:none}
+.psheet__other input:focus{border-color:var(--accent-fill);box-shadow:0 0 0 4px rgba(var(--accent-rgb),.08)}
+.psheet__acts{display:flex;gap:10px;margin-top:18px}
+.psheet__acts .btn{flex:1}
+.btn--danger{background:var(--bad);color:#fff}
+/* the emoji in an event line come from the site's own subset, so a device with
+   no colour emoji font shows the glyph rather than a box */
+@font-face{
+  font-family:"VitwarEv";
+  src:url("/assets/fonts/emoji-ev.woff2") format("woff2");
+  font-display:swap;
+  unicode-range:U+1F44D,U+1FA77,U+1F917,U+2753,U+2705,U+1F44B,U+1F64F,U+1F9FE,U+26D4,U+26A0,U+1F5D1,U+274C,U+1F4AC,U+1F514,U+1F6F5,U+26A1,U+1F468,U+1F373,U+21A9,U+2B50,U+FE0F,U+200D;
+}
+.ptoastbox{position:fixed;inset-inline:0;bottom:calc(18px + env(safe-area-inset-bottom));z-index:9200;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding-inline:16px}
+.ptoast{width:max-content;max-width:100%;background:#171114;color:#fff;font-size:13.5px;font-weight:600;padding:11px 18px;border-radius:999px;box-shadow:0 18px 40px -18px rgba(0,0,0,.65);opacity:0;transform:translateY(10px);transition:opacity .2s var(--ease),transform .2s var(--ease);pointer-events:none;font-family:var(--f-body),"VitwarEv",system-ui,sans-serif}
+.ptoast.on{opacity:1;transform:none}
+
+/* ---------- install the panel's own app ----------
+   Same shape as the customer sheet: one app, one bar, real bytes. */
+.psheet{position:fixed;inset:0;z-index:140;display:flex;align-items:flex-end;justify-content:center}
+.psheet[hidden]{display:none}
+.psheet__ov{position:absolute;inset:0;background:rgba(20,6,12,.55);backdrop-filter:blur(3px);animation:psFade .25s var(--ease)}
+.psheet__card{position:relative;width:100%;max-width:520px;background:var(--paper,#FCFAFB);border-radius:26px 26px 0 0;
+  padding:0 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -20px 60px -20px rgba(0,0,0,.5);
+  animation:psUp .34s var(--ease)}
+@keyframes psFade{from{opacity:0}to{opacity:1}}
+@keyframes psUp{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+.psheet__grab{width:44px;height:5px;border-radius:99px;background:rgba(var(--accent-rgb),.18);margin:10px auto 4px}
+.psheet__head{display:flex;align-items:center;gap:12px;padding:6px 2px 10px}
+.psheet__head h3{font-size:19px;flex:1}
+.psheet__x{width:36px;height:36px;border-radius:50%;background:rgba(var(--accent-rgb),.07);display:grid;place-items:center;font-size:17px;color:var(--accent-deep)}
+.psheet__lead{color:var(--muted,#7B6C72);font-size:13.5px;margin:0 0 12px;line-height:1.7}
+.psheet .appcard{display:flex;align-items:center;gap:12px;background:var(--cream-3,#F1E9EC);border-radius:16px;padding:11px 13px;margin-bottom:12px}
+.psheet .appcard__ico{width:58px;height:58px;flex:none;object-fit:contain}
+.psheet .appcard__id b{display:block;font-size:16px;color:var(--maroon-ink,#171114)}
+.psheet .appcard__id span{display:block;font-size:11.5px;color:var(--muted,#7B6C72);margin-top:2px}
+.pdl__btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;height:50px;border-radius:14px;
+  background:var(--maroon-fill,#98204D);color:#fff;font-weight:700;font-size:15.5px;text-decoration:none;
+  box-shadow:0 14px 26px -16px rgba(var(--accent-rgb),.95)}
+.pdl__btn svg{width:18px;height:18px}
+.pdl__prog,.pdl__done,.pdl__err{display:none}
+.pdl[data-state="loading"] .pdl__btn,.pdl[data-state="done"] .pdl__btn,.pdl[data-state="error"] .pdl__btn{display:none}
+.pdl[data-state="loading"] .pdl__prog{display:block}
+.pdl[data-state="done"] .pdl__done{display:block}
+.pdl[data-state="error"] .pdl__err{display:block}
+.pdl__bar{position:relative;height:16px;border-radius:999px;overflow:hidden;
+  background:
+    repeating-linear-gradient(0deg,rgba(var(--accent-rgb),.13) 0 1px,transparent 1px 9px),
+    repeating-linear-gradient(90deg,rgba(var(--accent-rgb),.13) 0 1px,transparent 1px 9px),
+    var(--cream-3,#F1E9EC);
+  border:1px solid rgba(var(--accent-rgb),.12)}
+.pdl__fill{position:absolute;inset:0;border-radius:999px;transform-origin:100% 50%;transform:scaleX(0);
+  background:linear-gradient(90deg,var(--maroon-2,#7A183C),var(--accent,#98204D) 55%,var(--accent-soft,#C2446F));transition:transform .25s linear}
+.pdl__fill::after{content:"";position:absolute;inset-block:0;inset-inline-end:0;width:3px;background:var(--gold,#F0B75E);opacity:.95}
+.pdl__row{display:flex;align-items:baseline;justify-content:space-between;margin-top:8px}
+.pdl__pct{font-weight:700;font-size:18px}
+.pdl__mb{font-size:11.5px;color:var(--muted,#7B6C72);font-variant-numeric:tabular-nums}
+.pdl__row2{display:flex;align-items:center;justify-content:space-between;margin-top:5px}
+.pdl__msg{font-size:12px;color:var(--muted,#7B6C72)}
+.pdl__x,.pdl__again,.pdl__retry{background:none;border:0;font:inherit;font-size:12.5px;font-weight:600;
+  color:var(--accent-deep,#7A183C);padding:6px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.pdl__done{background:rgba(31,122,77,.08);border:1px solid rgba(31,122,77,.25);border-radius:14px;padding:11px 13px}
+.pdl__done p,.pdl__err p{margin:0 0 9px;font-size:13px;line-height:1.6}
+.pdl__done p{color:#155F3B;font-weight:600}
+.pdl__open{display:flex;align-items:center;justify-content:center;height:42px;border-radius:12px;background:var(--maroon-fill,#98204D);color:#fff;text-decoration:none;font-weight:700;font-size:14px}
+.pdl__again{display:block;margin:6px auto 0}
+.pdl__err{background:rgba(168,30,43,.06);border:1px solid rgba(168,30,43,.22);border-radius:14px;padding:11px 13px}
+.pdl__err p{color:#8C1722}
+.pdl__retry{display:flex;align-items:center;justify-content:center;width:100%;height:42px;border-radius:12px;background:#171114;color:#fff;font-size:13.5px;padding:0}
+.pdl__direct{display:block;text-align:center;margin-top:7px;font-size:12.5px;color:var(--accent-deep,#7A183C);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+/* the pin preview in the branch editor */
+.brmap__prev:empty{display:none}
+.brmap__prev{margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid rgba(var(--accent-rgb),.14);aspect-ratio:16/10;background:var(--cream-3,#F1E9EC)}
+.brmap__prev iframe{width:100%;height:100%;border:0;display:block}
+
+/* voice in the thread */
+.thread__mic{width:38px;height:38px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;
+  background:rgba(var(--accent-rgb),.08);color:var(--accent-deep);border:0;cursor:pointer}
+.thread__mic.is-rec{background:#A81E2B;color:#fff;animation:micPulse 1.1s ease-in-out infinite}
+@keyframes micPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.tvmsg{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:6px 12px;
+  background:rgba(255,255,255,.22);color:inherit;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.tmsg--in .tvmsg{background:rgba(var(--accent-rgb),.10);color:var(--accent-deep)}
+.tvmsg svg{width:14px;height:14px}
+
+/* the branch editor's own map: OSM tiles, pin fixed in the middle */
+.brmap{position:relative;width:100%;height:190px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#e9e6e1;touch-action:none;cursor:crosshair;margin-bottom:8px}
+.brmap__tiles{position:absolute;inset:0}
+.brmap__tiles img{position:absolute;width:256px;height:256px;user-select:none;pointer-events:none}
+.brmap__pin{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-32px 0 0 -17px;color:#b3123f;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));pointer-events:none}
+.brmap__pin svg{width:34px;height:34px}
+.brmap__credit{position:absolute;inset-inline-start:6px;bottom:4px;font-size:9px;color:#4a4a4a;background:rgba(255,255,255,.75);padding:1px 4px;border-radius:4px;pointer-events:none}
+.brmap--empty{background:#eee;cursor:pointer}
+.brmap--empty::after{content:"دوس هنا عشان تحدد المكان";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#777}
+#brGeo{white-space:nowrap}
+
+/* reactions the customer left on a message, shown in the branch thread */
+@font-face{
+  font-family:"VitwarEmoji";
+  src:url("/assets/fonts/emoji7.woff2") format("woff2");
+  font-display:swap;
+  unicode-range:U+1F44D,U+1FA77,U+1F917,U+2753,U+2705,U+1F44B,U+1F64F;
+}
+.tmsg__rx{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.trx{
+  font-family:"VitwarEmoji",system-ui,sans-serif;font-size:13px;line-height:1;
+  padding:3px 7px;border-radius:99px;background:rgba(255,255,255,.85);
+  border:1px solid rgba(152,32,77,.16);display:inline-flex;align-items:center;gap:3px;
+}
+.trx b{font-size:10px;font-family:system-ui,sans-serif;opacity:.65}
+.tmsg--out .trx{background:rgba(255,255,255,.9)}
+
+/* staff react to a customer message: control beside the bubble, glass picker */
+.tmsgrow{display:flex;align-items:flex-end;gap:6px;margin-bottom:8px;max-width:100%}
+.tmsgrow--out{flex-direction:row-reverse}
+.tmsgrow--in{flex-direction:row}
+.tmsgrow .tmsg{margin:0}
+.tmsg__rxbtn{flex:0 0 auto;width:32px;height:32px;padding:0;border:1px solid rgba(152,32,77,.16);
+  background:rgba(255,255,255,.7);color:#98204D;border-radius:50%;display:inline-flex;
+  align-items:center;justify-content:center;margin-bottom:2px;opacity:.9}
+.tmsg__rxbtn svg{width:16px;height:16px}
+.trxpick{position:fixed;z-index:9999;display:flex;align-items:center;gap:0;padding:7px 8px;border-radius:16px;
+  background:rgba(255,255,255,.55);
+  -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
+  border:1px solid rgba(255,255,255,.6);
+  box-shadow:0 12px 34px rgba(60,20,40,.24),inset 0 1px 0 rgba(255,255,255,.6);
+  max-width:calc(100vw - 16px);box-sizing:border-box}
+.trxpick button{font-family:"VitwarEmoji",system-ui,sans-serif;font-size:26px;line-height:1;
+  width:34px;height:34px;border:0;background:none;border-radius:50%;display:flex;
+  align-items:center;justify-content:center;padding:0}
+.trxpick button:active{background:rgba(255,255,255,.7)}
+@keyframes trxIn{from{opacity:0;transform:translateY(5px) scale(.45)}to{opacity:1;transform:none}}
+.trxpick button{animation:trxIn .055s cubic-bezier(.22,1,.36,1) backwards}
+.trxpick button:nth-child(1){animation-delay:0ms}
+.trxpick button:nth-child(2){animation-delay:20ms}
+.trxpick button:nth-child(3){animation-delay:40ms}
+.trxpick button:nth-child(4){animation-delay:60ms}
+.trxpick button:nth-child(5){animation-delay:80ms}
+.trxpick button:nth-child(6){animation-delay:100ms}
+.trxpick button:nth-child(7){animation-delay:120ms}
+@media (prefers-reduced-motion: reduce){.trxpick button{animation:none}}
+
+/* ---------- press ----------
+   One rule for the whole site: Chrome's grey tap flash is gone, and every
+   pressable thing answers the finger itself - it gives a little under the
+   touch and comes back on release. Text links inside a paragraph only darken,
+   because a scale there would move the words around them. The outline stays
+   for the keyboard, so a thumb or a mouse never sees a focus ring it did not
+   ask for. */
+html{-webkit-tap-highlight-color:transparent}
+*{-webkit-tap-highlight-color:transparent}
+button,a,[role="button"],.btn,.chip,.pg-chip,.card,.tmsgrow,.row,.o-card,.tab,
+.seg button,.mnav a,.mnav button,.seg a,.navdrawer__nav a,.navdrawer__nav button,.top__out,.top__back,.top__logo,.mnav__x{
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .12s var(--ease,ease),background-color .12s ease,filter .12s ease;
+}
+button:not(:disabled):active,
+[role="button"]:active,
+.btn:active,
+a[class*="btn"]:active,
+a[class*="chip"]:active,
+.chip:active,.pg-chip:active,.tab:active,
+.navdrawer__nav a:active,.navdrawer__nav button:active,.mnav a:active,.mnav button:active,
+.top__out:active,.top__back:active{
+  transform:scale(.96);
+  filter:brightness(.94);
+}
+a:not([class]):active{filter:brightness(.85)}
+.card:active,.tmsgrow:active,.row:active,.o-card:active{transform:scale(.995);filter:brightness(.97)}
+button:focus{outline:none}
+button:focus-visible,a:focus-visible,[role="button"]:focus-visible{
+  outline:2px solid #98204D;outline-offset:2px;
+}
+@media (prefers-reduced-motion: reduce){
+  button,a,[role="button"],.btn,.chip,.pg-chip,.card,.tmsgrow,.row,.o-card,.tab{transition:none}
+  button:not(:disabled):active,[role="button"]:active,.btn:active,a[class*="btn"]:active,
+  a[class*="chip"]:active,.chip:active,.pg-chip:active,.tab:active,
+  .card:active,.tmsgrow:active,.row:active,.o-card:active{transform:none;filter:brightness(.92)}
+}
+
+/* ---------- my own password ----------
+   A sheet over the panel, not a browser dialog: it has to work on the phone
+   the shop actually uses, and it has to look like the rest of the panel. */
+.pwsheet{position:fixed;inset:0;z-index:120;display:none;align-items:flex-end;justify-content:center;
+  background:rgba(28,12,20,.42);backdrop-filter:blur(3px);padding:0}
+.pwsheet.on{display:flex}
+.pwsheet__card{width:100%;max-width:460px;background:#fff;border-radius:22px 22px 0 0;
+  padding:22px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(60,10,30,.28);
+  animation:pwUp .28s cubic-bezier(.2,.9,.25,1)}
+@keyframes pwUp{from{transform:translateY(24px);opacity:.6}to{transform:translateY(0);opacity:1}}
+.pwsheet__card h3{margin:0 0 6px;font-size:19px;color:var(--accent-deep)}
+.pwsheet__hint{margin:0 0 14px;font-size:12.5px;line-height:1.7;color:#6b5a61}
+.pwsheet__acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pwsheet__acts .btn{flex:1 1 auto;min-width:104px}
+.pwsheet__msg{margin-top:12px;font-size:12.5px;line-height:1.6;min-height:18px}
+.pwsheet__msg.is-ok{color:#1c7a4a}
+.pwsheet__msg.is-err{color:#a3223f}
+@media (min-width:620px){
+  .pwsheet{align-items:center;padding:24px}
+  .pwsheet__card{border-radius:22px;max-width:420px}
+}
+
+/* ---------- categories ----------
+   The row is read on a phone first: the name on its own line, the English name
+   under it, then the order number and the two buttons. A six-column grid put
+   the number, the inputs and the buttons in each other's way on a 390 screen. */
+.catrow{display:grid;gap:6px;align-items:center;padding:9px 10px;border-radius:13px;
+  background:#fff;border:1px solid rgba(120,40,60,.10);margin-bottom:7px;
+  grid-template-columns:24px 1fr 74px 74px;
+  grid-template-areas:"n ar ar ar" "n en en en" "n order save del"}
+.catrow--head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;
+  background:transparent;border:0;padding:2px 2px 8px}
+.catrow--head b{font-size:15px;color:var(--accent-deep)}
+.catrow__hint{font-size:11.5px;color:var(--muted);flex:1 1 140px}
+.catrow__n{grid-area:n;font-size:12px;color:var(--muted);text-align:center;align-self:center}
+.catrow__ar{grid-area:ar}
+.catrow__en{grid-area:en}
+.catrow__order{grid-area:order}
+.catrow [data-catsave],.catrow #catCreate{grid-area:save}
+.catrow [data-catdel],.catrow #catCancel{grid-area:del}
+.catrow input{min-width:0;width:100%;font:inherit;font-size:13.5px;padding:8px 10px;border-radius:10px;
+  border:1px solid rgba(120,40,60,.16);background:#fdfafb}
+.catrow .btn{width:100%;padding:8px 6px;font-size:12.5px}
+.catrow--head .btn{width:auto;padding:8px 16px}
+.catrow--new{background:#fff7f9;border-style:dashed}
+@media (min-width:620px){
+  .catrow{grid-template-columns:24px 1fr 1fr 64px 72px 72px;
+    grid-template-areas:"n ar en order save del"}
+}
+
+/* ---------- add-ons ---------- */
+.exgroup{margin:10px 0 12px}
+.exgroup__t{font-size:12.5px;font-weight:700;color:var(--accent-deep);margin:0 2px 6px}
+.exrow{display:grid;grid-template-columns:1fr 74px 52px 64px;gap:6px;align-items:center;
+  background:#fff;border:1px solid rgba(120,40,60,.10);border-radius:11px;padding:7px 9px;margin-bottom:5px}
+.exrow__n{font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exrow__p{width:100%;font:inherit;font-size:13px;padding:6px 8px;border-radius:9px;
+  border:1px solid rgba(120,40,60,.16);background:#fdfafb;text-align:center}
+.exrow .btn{width:100%;padding:6px 4px;font-size:12px}
+.exrow .sw{justify-self:center}
+
+/* ---------- item edit ---------- */
+.iedit{background:#fff7f9;border:1px solid rgba(120,40,60,.12);border-radius:12px;padding:10px 11px;margin:0 0 8px}
+.iedit .field{margin-bottom:8px}
+.iedit__acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.iedit__acts .btn{flex:1 1 120px}
+#itNewRow{margin:6px 0 14px;background:#fff7f9;border:1px dashed rgba(120,40,60,.22);border-radius:13px;padding:12px}
+
+/* ---------- order methods ---------- */
+.methods{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.methods__row{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:#fff;border:1px solid rgba(120,40,60,.12);border-radius:11px;padding:9px 12px;font-size:13.5px}
+.methods__row .sw{cursor:pointer}
+
+/* add-on state: unlimited / a set number / finished */
+.exstate{display:inline-flex;border:1px solid rgba(110,15,42,.18);border-radius:10px;overflow:hidden;background:#fff}
+.exstate button{padding:7px 11px;font:inherit;font-size:12.5px;line-height:1;border:0;background:transparent;
+  color:#7a6670;cursor:pointer;white-space:nowrap}
+.exstate button+button{border-inline-start:1px solid rgba(110,15,42,.12)}
+.exstate button.on{background:#6E0F2A;color:#fff;font-weight:700}
+.exrow__qty{width:66px}
+html[data-style="dark"] .exstate{background:#241B20;border-color:rgba(255,255,255,.16)}
+html[data-style="dark"] .exstate button{color:#C9BCC2}
+html[data-style="dark"] .exstate button.on{background:#B02A57;color:#fff}
+
+/* عننا rows: two fields and two controls will not fit one line at 390, and a
+   row that pushes the page sideways cuts the panel off. It wraps instead. */
+.abrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(110,15,42,.10)}
+.abrow .sw{grid-column:1;grid-row:1}
+.abrow__l{grid-column:2;grid-row:1;min-width:0}
+.abrow .btn{grid-column:3;grid-row:1}
+.abrow__u{grid-column:1/-1;grid-row:2;min-width:0}
+
+/* Café rows: the name, its visibility switch and its delete button on one line.
+   .exrow had no flex of its own, so the input took the full width and pushed the
+   two buttons under it, out of the card. */
+.crow{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(110,15,42,.10)}
+.crow__n{flex:1 1 auto;min-width:0}
+.crow .sw{flex:0 0 auto}
+.crow .btn{flex:0 0 auto}
+
+/* ---------- branch state, in the header ----------
+   Three states, one segment: the branch says what it is right now and the site
+   reads the same field. The dots carry the colour so the words stay in the
+   panel's own type instead of turning into traffic lights. */
+.bstate{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px 2px;max-width:1100px;margin:0 auto}
+.bstate select{font:inherit;font-size:13px;font-weight:600;color:var(--accent-deep,#7A183C);background:#fff;border:1px solid rgba(var(--accent-rgb),.16);border-radius:999px;padding:8px 12px;max-width:44vw;box-shadow:var(--sh-1)}
+.bstate .top__out{background:#fff;border:1px solid rgba(var(--accent-rgb),.16);box-shadow:var(--sh-1)}
+.bstate__label{font-size:12.5px;color:var(--muted);font-weight:600}
+.bstate__seg{display:inline-flex;background:#fff;border:1px solid rgba(var(--accent-rgb),.14);border-radius:999px;padding:3px;box-shadow:var(--sh-1)}
+.bstate__seg button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:var(--ink-2,#5c4a51);padding:7px 12px;border-radius:999px;cursor:pointer;transition:background .16s var(--ease),color .16s var(--ease)}
+.bstate__seg button.on{background:var(--accent-fill,#98204D);color:#fff}
+.bstate__seg button.on .bstate__dot{box-shadow:0 0 0 2px rgba(255,255,255,.55)}
+.bstate__dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.d-open{background:#2E9E63}.d-busy{background:#D9962A}.d-closed{background:#A81E2B}
+.bstate[data-off="1"]{opacity:.55;pointer-events:none}
+.bstate__hint{font-size:12px;color:var(--muted)}
+
+/* ---------- the order log ---------- */
+.loghead{display:flex;align-items:baseline;gap:8px;margin:18px 0 10px}
+.loghead h4{margin:0;font-size:15px;color:var(--maroon)}
+.loghead__n{font-size:12.5px;color:var(--muted)}
+.ordlog{background:#fff;border-radius:16px;box-shadow:var(--sh-1);border:1px solid rgba(var(--accent-rgb),.06);overflow:hidden}
+.logrow{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:11px 14px;font-size:13px;border-bottom:1px solid rgba(var(--accent-rgb),.07)}
+.logrow:last-child{border-bottom:0}
+.logrow__num{font-weight:700;color:var(--maroon);font-variant-numeric:tabular-nums}
+.logrow__when{color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logrow__type{font-size:12px;color:var(--ink-2,#5c4a51)}
+.logrow__tot{font-weight:700;font-variant-numeric:tabular-nums}
+.logrow--rej .logrow__tot{color:var(--muted);text-decoration:line-through}
+.logrow__st{grid-column:1/-1;font-size:11.5px;color:var(--muted);margin-top:-4px}
+html[data-style="dark"] .bstate__seg,html[data-style="dark"] .ordlog{background:#241B20;border-color:rgba(255,255,255,.10)}
+
+/* ---------- the money on the order card ----------
+   Three chips, one row: the state of the money is read at a glance, and the
+   chip that is on is the answer, not a toggle that needs interpreting. */
+.paychips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 2px}
+.pchip{border:1px solid rgba(var(--accent-rgb),.18);background:#fff;color:var(--accent-deep,#7A183C);font:inherit;font-size:12.5px;font-weight:600;padding:7px 12px;border-radius:999px;cursor:pointer;transition:background .14s var(--ease),color .14s var(--ease),border-color .14s var(--ease)}
+.pchip.on{background:var(--accent-fill,#98204D);border-color:var(--accent-fill,#98204D);color:#fff}
+.pchips__ref{font-size:11.5px;color:var(--muted);margin-inline-start:4px}
+
+/* ---------- proof of payment ---------- */
+.proofs{margin:10px 0 2px}
+.proofs__lbl{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.proofs__row{display:flex;gap:8px;flex-wrap:wrap}
+.proofs__one{display:block;width:72px;height:72px;border-radius:12px;overflow:hidden;border:1px solid rgba(var(--accent-rgb),.14);background:#fff;box-shadow:var(--sh-1)}
+.proofs__one img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* ---------- delivery fee, on the order ---------- */
+.feeedit{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 2px;padding:9px 11px;background:#FFF7F9;border:1px solid rgba(var(--accent-rgb),.12);border-radius:12px}
+.feeedit__lbl{font-size:12.5px;font-weight:600;color:var(--accent-deep,#7A183C)}
+.feeedit__in{width:74px;font:inherit;font-size:13px;padding:6px 8px;border-radius:9px;border:1.5px solid rgba(var(--accent-rgb),.18);background:#fff;text-align:center}
+.feeedit__sum{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.feeedit__sum b{color:var(--maroon);font-size:13px}
+
+/* ---------- an order from the counter ---------- */
+.aocard{max-height:92svh;overflow:auto}
+.aocard .field{display:flex;flex-direction:column;gap:5px;margin:0 0 10px;font-size:12.5px;font-weight:600;color:var(--accent-deep,#7A183C)}
+.aocard .field input,.aocard .field select{font:inherit;font-size:14px;font-weight:400;color:var(--ink);padding:10px 12px;border-radius:11px;border:1.5px solid rgba(var(--accent-rgb),.16);background:#fff;width:100%}
+.aocard .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:0 0 12px;background:#fff;border:1px solid rgba(var(--accent-rgb),.12);border-radius:12px;padding:4px}
+.aocard .seg button{border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:var(--ink-2,#5c4a51);padding:9px 6px;border-radius:9px;cursor:pointer}
+.aocard .seg button.on{background:var(--accent-fill,#98204D);color:#fff}
+.ao__two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ao__items{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.aorow{display:grid;grid-template-columns:1.4fr 1fr 54px 64px 30px;gap:5px;align-items:center}
+/* on a phone the five controls do not fit on one line: the item takes the row,
+   and what is left of it lines up underneath */
+@media(max-width:460px){
+  .aorow{grid-template-columns:1fr 58px 68px 30px}
+  .aorow [data-aoitem]{grid-column:1/-1}
+}
+.aorow select,.aorow input{font:inherit;font-size:12.5px;padding:8px 6px;border-radius:9px;border:1.5px solid rgba(var(--accent-rgb),.16);background:#fff;min-width:0}
+.aorow__x{border:0;background:rgba(var(--accent-rgb),.07);color:var(--accent-deep,#7A183C);border-radius:8px;height:30px;cursor:pointer;font-size:13px}
+.ao__total{margin:10px 0 0;font-size:13.5px;color:var(--muted)}
+.ao__total b{color:var(--maroon);font-family:var(--f-display);font-size:17px}
+html[data-style="dark"] .feeedit{background:#2A2026;border-color:rgba(255,255,255,.10)}
+html[data-style="dark"] .pchip,html[data-style="dark"] .feeedit__in,html[data-style="dark"] .aocard .field input,html[data-style="dark"] .aocard .field select,html[data-style="dark"] .aorow select,html[data-style="dark"] .aorow input,html[data-style="dark"] .aocard .seg{background:#241B20;color:#F3EDEF;border-color:rgba(255,255,255,.14)}
+
+/* ---------- the new-order popup ----------
+   It takes the screen on purpose: an order waiting for a yes is the only thing
+   in this panel that is worth interrupting a shift for. Cream card, the same
+   maroon as the rest, and the clock is a number, not a shrinking bar - a bar
+   reads as decoration, a number reads as time. */
+html[data-style="dark"] .opop__card{background:#1E171B;color:#F3EDEF}
+html[data-style="dark"] .opop__items{background:#241B20;border-color:rgba(255,255,255,.08)}
+html[data-style="dark"] .opop__pill{background:#241B20;color:#F3EDEF}
+
+/* ---------- the item form's new pieces ---------- */
+.iedit__flags{display:flex;flex-wrap:wrap;gap:14px;margin:2px 0 12px}
+.flagrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--accent-deep,#7A183C)}
+.flagrow input{width:18px;height:18px;accent-color:var(--accent-fill,#98204D)}
+.imgprev{margin-top:8px;width:96px;height:96px;border-radius:12px;overflow:hidden;border:1px solid rgba(var(--accent-rgb),.16);background:#fff}
+.imgprev img{width:100%;height:100%;object-fit:cover;display:block}
+.imgerr{margin-top:6px;font-size:12px;color:#A81E2B;font-weight:600}
+.imgerr[hidden]{display:none}
+.field__hint{display:block;margin-top:5px;font-size:11.5px;color:var(--muted);font-weight:400}
+.chg__empty{margin:0 0 8px;font-size:12px;color:var(--muted)}
+.chgroup{border:1px solid rgba(var(--accent-rgb),.14);border-radius:12px;padding:10px;margin-bottom:8px;background:#FFF7F9}
+.chgroup__top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.chgroup__label{flex:1;font:inherit;font-size:13px;padding:8px 10px;border-radius:9px;border:1.5px solid rgba(var(--accent-rgb),.16);background:#fff;min-width:0}
+.chgroup__req{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--accent-deep,#7A183C);white-space:nowrap}
+.chgroup__req input{accent-color:var(--accent-fill,#98204D)}
+.chgroup__x,.chrow__x{border:0;background:rgba(var(--accent-rgb),.08);color:var(--accent-deep,#7A183C);border-radius:8px;width:28px;height:28px;cursor:pointer;font-size:12px;flex:none}
+.chgroup__opts{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.chrow{display:grid;grid-template-columns:1fr 76px 28px;gap:6px;align-items:center}
+.chrow__n,.chrow__p{font:inherit;font-size:12.5px;padding:8px 9px;border-radius:9px;border:1.5px solid rgba(var(--accent-rgb),.16);background:#fff;min-width:0}
+.exchk{display:flex;flex-direction:column;gap:4px;max-height:230px;overflow:auto;background:#fff;border:1px solid rgba(var(--accent-rgb),.12);border-radius:12px;padding:8px 10px}
+.exchk__row{display:flex;align-items:center;gap:9px;font-size:13px;padding:5px 0}
+.exchk__row input{width:17px;height:17px;accent-color:var(--accent-fill,#98204D);flex:none}
+.exchk__row span{flex:1}
+.exchk__row b{color:var(--maroon);font-size:12.5px}
+html[data-style="dark"] .chgroup,html[data-style="dark"] .exchk{background:#241B20;border-color:rgba(255,255,255,.10)}
+html[data-style="dark"] .chgroup__label,html[data-style="dark"] .chrow__n,html[data-style="dark"] .chrow__p{background:#1E171B;color:#F3EDEF;border-color:rgba(255,255,255,.14)}
+
+.msgwin{display:flex;gap:8px;align-items:center}
+.msgwin input{flex:1;min-width:0}
+.msgwin select{flex:0 0 108px}
+.msgprev--cover{width:100%;height:auto;max-height:160px}
+.msgprev--cover img{width:100%;height:100%;object-fit:cover}
+
+.orow__ph{display:block;flex:none;width:64px;height:64px;border-radius:12px;overflow:hidden;background:rgba(var(--accent-rgb),.07);border:1px solid rgba(var(--accent-rgb),.10)}
+.orow__ph .orow__img{width:100%;height:100%;object-fit:cover;display:block}
+
+.typingdot{font-style:normal;font-size:11.5px;font-weight:600;color:var(--accent-deep,#7A183C);background:rgba(var(--accent-rgb),.08);border-radius:999px;padding:3px 8px;margin-inline-start:6px}
+
+.bkacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.bkacts .btn{flex:1 1 150px;text-align:center}
+
+/* ---------- emoji, from the site's own face ----------
+   A customer's message is their words, emoji included. The panel's text face
+   has no emoji, so the site's emoji font is the fallback here too - after the
+   text face, so letters stay letters and only the emoji come from it. */
+@font-face{
+  font-family:"VitwarEmoji";
+  src:url("/assets/fonts/emoji7.woff2") format("woff2");
+  font-display:swap;
+}
+.tmsg,.opop__card,.msgrow,.ptoast,.ord__cust,.ord__addr,.ord__items,.logrow,.thread__head{
+  font-family:var(--f-body),"VitwarEmoji","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Android Emoji","EmojiSymbols",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+
+/* the react button on a bubble is an affordance, not a control shouting on every
+   message: quiet until the bubble is touched or the pointer is over it */
+.tmsg__rxbtn{opacity:.38;color:var(--accent-deep,#7A183C);transition:opacity .15s var(--ease),background .15s var(--ease)}
+.tmsgrow:hover .tmsg__rxbtn,.tmsg__rxbtn:focus-visible,.tmsg__rxbtn:active{opacity:1}
+@media(hover:none){.tmsg__rxbtn{opacity:.55}}
+
+/* the owner's branch state control, in the panel's own chip row */
+.brow__state{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}
+.brow__state label{font-size:12.5px}
+.brow__state label span{padding:5px 12px}
+
+/* لون الموقع: three cards, the live one outlined in the panel's own accent */
+.themeopt{display:flex;align-items:center;gap:14px;width:100%;text-align:start;background:#fff;border:1px solid rgba(var(--accent-rgb),.14);border-radius:16px;padding:14px;cursor:pointer;font-family:inherit}
+.themeopt.on{border-color:var(--accent-fill);box-shadow:0 0 0 2px rgba(var(--accent-rgb),.12) inset}
+.themeopt__sw{flex:0 0 46px;height:46px;border-radius:12px;border:1px solid rgba(0,0,0,.08)}
+.themeopt__txt{display:flex;flex-direction:column;gap:2px}
+.themeopt__txt b{font-size:15px;color:var(--ink)}
+.themeopt__txt small{font-size:12.5px;color:var(--muted)}

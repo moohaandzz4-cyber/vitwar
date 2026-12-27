@@ -1,0 +1,292 @@
+/* Vitwar — customer accounts
+ * Sign up and sign in with a mobile number or an email, see your orders, and
+ * keep the receipt. Guest checkout never goes through here: an account is an
+ * offer, not a gate, so nothing in this file is on the path to placing an order.
+ */
+import * as FB from "./fb.js";
+
+let ctx = null;          // { toast, openSheet, closeAll, showTracking, state }
+let mode = "in";         // "in" | "up"
+let busy = false;
+let profileCache = null;
+let unsub = null;
+
+export function initAccount(context) {
+  ctx = context;
+  if (unsub) return;
+  /* a Google sign-in that fell back to a redirect comes back through here */
+  FB.googleRedirectResult().then((u) => {
+    if (u && document.getElementById("acctSheet").classList.contains("show")) render();
+  });
+  unsub = FB.watchAccount(async (user) => {
+    if (user) {
+      profileCache = (await FB.getProfile(user.uid)) || null;
+      applyProfileToCheckout();
+    } else {
+      profileCache = null;
+    }
+    if (document.getElementById("acctSheet").classList.contains("show")) render();
+  });
+}
+
+/* Prefill checkout from the saved profile. Only fills empty fields: it must
+   never overwrite what the customer typed on this screen. */
+function applyProfileToCheckout() {
+  const co = ctx && ctx.state && ctx.state.co;
+  if (!co || !profileCache) return;
+  if (!co.name && profileCache.name) co.name = profileCache.name;
+  if (!co.phone && profileCache.phone) co.phone = profileCache.phone;
+  if (!co.address && profileCache.address) co.address = profileCache.address;
+}
+
+export function openAccount() {
+  ctx.openSheet("acctSheet");
+  render();
+}
+
+export async function recordOrder(entry) {
+  const u = FB.currentAccount();
+  if (!u) return;
+  await FB.addOrderToHistory(u.uid, entry);
+  if (profileCache) profileCache.orders = [...(profileCache.orders || []), entry];
+}
+
+/* ---------- rendering ---------- */
+function localPhone(v) {
+  let d = FB.digitsOnly(v);
+  if (d.startsWith("0020")) d = d.slice(4);
+  else if (d.startsWith("20") && d.length > 11) d = d.slice(2);
+  if (!d.startsWith("0") && d.length === 10) d = "0" + d;
+  return d;
+}
+
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const egp = (n) => `${Math.round(Number(n) || 0).toLocaleString("en-US")} ج.م`;
+const STATUS_AR = { new: "طلب جديد", accepted: "اتقبل", preparing: "بيتجهّز", ready: "جاهز", on_way: "في الطريق", done: "اتسلّم", rejected: "مرفوض" };
+
+function render() {
+  const body = document.getElementById("acctBody");
+  const foot = document.getElementById("acctFoot");
+  const title = document.getElementById("acctTitle");
+  if (!body) return;
+  const user = FB.currentAccount();
+  if (user) {
+    title.textContent = "حسابي";
+    renderSignedIn(body, foot, user);
+  } else {
+    title.textContent = mode === "up" ? "حساب جديد" : "دخول";
+    renderSignedOut(body, foot);
+  }
+}
+
+/* Google sign-in opens a window and comes back through storage the two pages
+   share. Inside the WebView an app shows when a link is tapped, that storage is
+   partitioned per site, so the return trip fails with "missing initial state" -
+   an error that reads as a broken site. There is nothing to fix from here, so
+   the button is offered only where the flow works, and where the answer is
+   unclear it stays hidden: a missing button is a small thing, that error is not. */
+function inAppBrowser() {
+  const ua = navigator.userAgent || "";
+  if (/FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|TikTok|musical_ly|Twitter|GSA\/|WhatsApp|Pinterest/i.test(ua)) return true;
+  if (/;\s*wv\)/i.test(ua) || /Android[^)]*Version\/[\d.]+ Chrome/i.test(ua)) return true;  // Android WebView
+  if (/iPhone|iPad|iPod/i.test(ua) && !/Safari/i.test(ua)) return true;                        // iOS WKWebView
+  return !/Chrome|CriOS|Firefox|FxiOS|Edg|OPR|SamsungBrowser|Safari/i.test(ua);
+}
+
+function renderSignedOut(body, foot) {
+  body.innerHTML = `
+    <div class="acct__tabs" role="tablist">
+      <button class="acct__tab ${mode === "in" ? "is-on" : ""}" data-tab="in" role="tab">دخول</button>
+      <button class="acct__tab ${mode === "up" ? "is-on" : ""}" data-tab="up" role="tab">حساب جديد</button>
+    </div>
+    ${mode === "up" ? `<div class="field"><label>الاسم</label><input id="acctName" autocomplete="name" placeholder="اسمك"></div>` : ""}
+    <div class="field">
+      <label>الموبايل أو الإيميل</label>
+      <input id="acctId" inputmode="text" autocomplete="username" placeholder="01xxxxxxxxx أو you@mail.com">
+    </div>
+    <div class="field">
+      <label>الباسورد</label>
+      <input id="acctPw" type="password" autocomplete="${mode === "up" ? "new-password" : "current-password"}" placeholder="6 حروف على الأقل">
+    </div>
+    ${inAppBrowser() ? "" : `<div class="acct__or"><span>أو</span></div>
+    <button class="acct__google" id="acctGoogle" type="button">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-2.8-.4-4.1H24v7.8h11.9c-.2 2-1.5 5-4.3 7l6.6 5.1c3.9-3.6 6.9-8.9 6.9-15.8z"/><path fill="#34A853" d="M24 46c6.2 0 11.4-2 15.2-5.6l-6.6-5.1c-1.8 1.2-4.2 2.1-8.6 2.1-5.9 0-10.9-3.9-12.7-9.2l-6.9 5.3C8.3 41 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.3 28.2c-.5-1.4-.8-2.8-.8-4.2s.3-2.9.8-4.2l-6.9-5.3C2.9 17.5 2 20.6 2 24s.9 6.5 2.4 9.5l6.9-5.3z"/><path fill="#EA4335" d="M24 10.7c4.2 0 7 1.8 8.6 3.3l5.9-5.7C34.9 4.8 29.7 2 24 2 15.5 2 8.3 7 4.4 14.5l6.9 5.3C13.1 14.6 18.1 10.7 24 10.7z"/></svg>
+      <span>كمّل بجوجل</span>
+    </button>`}
+    <div class="note" id="acctErr" hidden></div>
+    <button class="acct__link" id="acctForgot" type="button">نسيت الباسورد؟</button>
+    <div class="note">الحساب اختياري — تقدر تطلب كضيف عادي من غير ما تسجّل.</div>`;
+  foot.innerHTML = `<button class="btn btn--maroon btn--block" id="acctGo">${mode === "up" ? "أنشئ الحساب" : "دخول"}</button>`;
+
+  body.querySelectorAll("[data-tab]").forEach((b) => {
+    b.onclick = () => { mode = b.dataset.tab; render(); };
+  });
+  foot.querySelector("#acctGo").onclick = () => submit();
+  body.querySelector("#acctForgot").onclick = () => forgot();
+  const gbtn = body.querySelector("#acctGoogle");
+  if (gbtn) gbtn.onclick = () => google();
+  const idEl = body.querySelector("#acctId");
+  if (idEl) idEl.focus();
+}
+
+function err(msg) {
+  const el = document.getElementById("acctErr");
+  if (!el) return ctx.toast(msg);
+  el.hidden = false;
+  el.textContent = msg;
+}
+
+const ERROR_AR = {
+  "auth/invalid-credential": "البيانات مش صح. راجع الموبايل والباسورد.",
+  "auth/wrong-password": "الباسورد مش صح.",
+  "auth/user-not-found": "مفيش حساب بالبيانات دي.",
+  "auth/invalid-email": "الموبايل أو الإيميل مش مظبوط.",
+  "auth/missing-password": "اكتب الباسورد.",
+  "auth/weak-password": "الباسورد قصير — 6 حروف على الأقل.",
+  "auth/email-already-in-use": "الرقم أو الإيميل ده عليه حساب بالفعل. جرّب تدخل.",
+  "auth/too-many-requests": "محاولات كتير. استنى شوية وجرّب تاني.",
+  "auth/network-request-failed": "النت مش مظبوط. جرّب تاني.",
+  "mobile-no-reset": "الحساب ده على الموبايل من غير إيميل، فمفيش رسالة تتاعته. كلّم الفرع على واتساب ونظبطها معاك.",
+};
+
+function errorText(e) {
+  const code = (e && e.code) || "";
+  return ERROR_AR[code] || "حصلت مشكلة، جرّب تاني.";
+}
+
+/* One tap, the account appears, and the customer document is written with the
+   same shape the address-and-password path writes, so everything downstream
+   (the customer book, the profile, the order history) behaves identically. */
+async function google() {
+  if (busy) return;
+  const btn = document.getElementById("acctGoogle");
+  busy = true;
+  if (btn) { btn.disabled = true; btn.classList.add("is-busy"); }
+  try {
+    const user = await FB.accountSignInWithGoogle();
+    if (!user) return; // a redirect is in flight; the page reloads into it
+    const name = user.displayName || "";
+    const email = String(user.email || "").toLowerCase();
+    try { await FB.recordCustomer({ name, email }); } catch (e) { console.warn("customer book", e); }
+    try {
+      const existing = await FB.getProfile(user.uid);
+      if (!existing) await FB.saveProfile(user.uid, { name, email, createdAt: FB.serverTimestamp() });
+    } catch (e) { console.warn("profile", e); }
+    profileCache = (await FB.getProfile(user.uid)) || { name, email, orders: [] };
+    applyProfileToCheckout();
+    ctx.toast(`أهلاً ${name || "بيك"} ✓`);
+    mode = "in";
+    render();
+  } catch (e) {
+    console.warn("google", e);
+    err("مش عارف أدخّلك بجوجل دلوقتي — جرّب تاني أو استخدم الإيميل.");
+  } finally {
+    busy = false;
+    const b2 = document.getElementById("acctGoogle");
+    if (b2) { b2.disabled = false; b2.classList.remove("is-busy"); }
+  }
+}
+
+async function submit() {
+  if (busy) return;
+  const id = document.getElementById("acctId").value.trim();
+  const pw = document.getElementById("acctPw").value;
+  const nameEl = document.getElementById("acctName");
+  const name = nameEl ? nameEl.value.trim() : "";
+  if (!id) return err("اكتب الموبايل أو الإيميل");
+  if (!pw || pw.length < 6) return err("الباسورد 6 حروف على الأقل");
+  if (mode === "up" && !name) return err("اكتب اسمك");
+
+  busy = true;
+  const btn = document.getElementById("acctGo");
+  if (btn) { btn.disabled = true; btn.textContent = "لحظة…"; }
+  try {
+    const user = mode === "up"
+      ? await FB.accountSignUp({ id, password: pw, name })
+      : await FB.accountSignIn({ id, password: pw });
+    const data = { name: name || (profileCache && profileCache.name) || "" };
+    if (FB.isMobileId(id)) data.phone = localPhone(id);
+    else data.email = String(id).trim().toLowerCase();
+    // the account itself is the important part; a profile write that fails must
+    // not turn a successful sign-up into an error the customer sees
+    try {
+      // the customer book first: it stamps firstSeen only on a fresh record
+      await FB.recordCustomer({ name: data.name, phone: data.phone, email: data.email });
+    } catch (e) { console.warn("customer book", e); }
+    try {
+      if (mode === "up") {
+        await FB.saveProfile(user.uid, { ...data, createdAt: FB.serverTimestamp() });
+      } else {
+        const existing = await FB.getProfile(user.uid);
+        if (!existing) await FB.saveProfile(user.uid, data);
+      }
+    } catch (e) {
+      console.warn("profile", e);
+    }
+    profileCache = (await FB.getProfile(user.uid)) || { ...data, orders: [] };
+    applyProfileToCheckout();
+    ctx.toast(mode === "up" ? "الحساب اتعمل ✓" : "أهلاً بيك تاني ✓");
+    mode = "in";
+    render();
+  } catch (e) {
+    console.warn("account", e);
+    err(errorText(e));
+    if (btn) { btn.disabled = false; btn.textContent = mode === "up" ? "أنشئ الحساب" : "دخول"; }
+  } finally {
+    busy = false;
+  }
+}
+
+async function forgot() {
+  const id = document.getElementById("acctId").value.trim();
+  if (!id) return err("اكتب الموبايل أو الإيميل الأول");
+  try {
+    await FB.accountReset(id);
+    ctx.toast("بعتنالك رسالة فيها لينك تغيير الباسورد");
+  } catch (e) {
+    err(errorText(e));
+  }
+}
+
+async function renderSignedIn(body, foot, user) {
+  const p = profileCache || {};
+  const who = p.name || "أهلاً";
+  const contact = p.phone || p.email || "";
+  const orders = (p.orders || []).slice().sort((a, b) => (b.at || 0) - (a.at || 0));
+
+  body.innerHTML = `
+    <div class="acct__hi">
+      <b>${esc(who)}</b>
+      ${contact ? `<span dir="ltr">${esc(contact)}</span>` : ""}
+    </div>
+    <div class="acct__sec">طلباتي</div>
+    <div id="acctOrders">${orders.length ? `<div class="empty"><b>بنحمّل طلباتك…</b></div>` : `<div class="empty"><b>مفيش طلبات لسه</b>أول ما تطلب، طلبك هيظهر هنا.</div>`}</div>`;
+  foot.innerHTML = `<button class="btn btn--line btn--block" id="acctOut">تسجيل الخروج</button>`;
+  foot.querySelector("#acctOut").onclick = async () => {
+    await FB.signOut(FB.auth);
+    profileCache = null;
+    ctx.toast("خرجت من الحساب");
+    mode = "in";
+    render();
+  };
+
+  if (!orders.length) return;
+  const rows = await Promise.all(orders.slice(0, 12).map(async (o) => {
+    const full = await FB.getOrder(o.id);
+    const status = full ? (STATUS_AR[full.status] || full.status) : "—";
+    const total = full ? full.total : o.total;
+    const when = new Date((o.at || 0) || Date.now());
+    const dateAr = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { day: "numeric", month: "short", timeZone: "Africa/Cairo" }).format(when);
+    return `<button class="acct__ord" data-open="${esc(o.id)}">
+      <span class="acct__ord-num">#${esc(o.num)}</span>
+      <span class="acct__ord-meta">${esc(dateAr)} · ${esc(egp(total))}</span>
+      <span class="acct__ord-st">${esc(status)}</span>
+    </button>`;
+  }));
+  const box = document.getElementById("acctOrders");
+  if (!box) return;
+  box.innerHTML = rows.join("");
+  box.querySelectorAll("[data-open]").forEach((b) => {
+    b.onclick = () => { ctx.closeAll(); ctx.showTracking(b.dataset.open); };
+  });
+}

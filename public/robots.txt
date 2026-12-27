@@ -1,0 +1,10 @@
+# Vitwar
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /owner/
+Disallow: /track
+Disallow: /cart
+Disallow: /build3/
+
+Sitemap: https://vitwar.pages.dev/sitemap.xml

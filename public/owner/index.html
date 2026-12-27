@@ -5,8 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vitwar · لوحة المالك</title>
 <meta name="theme-color" content="#4B0919">
-<link rel="icon" href="/assets/logo.png">
 <link rel="stylesheet" href="/css/panel.css">
+<link rel="icon" href="/assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/icon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon-180.png">
 </head>
 <body data-mode="owner">
 
@@ -17,28 +20,24 @@
     <p>الإيراد، الطلبات، الفريق والإعدادات</p>
     <div class="field"><label>الإيميل</label><input id="email" type="email" autocomplete="username" required></div>
     <div class="field"><label>الباسورد</label><input id="pass" type="password" autocomplete="current-password" required></div>
+    <button type="button" id="forgotBtn" style="background:none;border:0;color:var(--maroon,#6E0F2A);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:0 0 12px;align-self:flex-start">نسيت الباسورد؟</button>
     <button class="btn btn--maroon btn--block" type="submit">دخول</button>
-    <div style="display:flex;align-items:center;gap:10px;margin:14px 0">
-      <span style="flex:1;height:1px;background:rgba(110,15,42,.12)"></span>
-      <span style="font-size:12px;color:var(--muted)">أو</span>
-      <span style="flex:1;height:1px;background:rgba(110,15,42,.12)"></span>
-    </div>
-    <button class="btn btn--line btn--block" type="button" id="googleBtn">
-      <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-2.8-.4-4.1H24v7.8h11.9c-.2 2-1.5 5-4.3 7l6.6 5.1c3.9-3.6 6.9-8.9 6.9-15.8z"/><path fill="#34A853" d="M24 46c6.2 0 11.4-2 15.2-5.6l-6.6-5.1c-1.8 1.2-4.2 2.1-8.6 2.1-5.9 0-10.9-3.9-12.7-9.2l-6.9 5.3C8.3 41 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.3 28.2c-.5-1.4-.8-2.8-.8-4.2s.3-2.9.8-4.2l-6.9-5.3C2.9 17.5 2 20.6 2 24s.9 6.5 2.4 9.5l6.9-5.3z"/><path fill="#EA4335" d="M24 10.7c4.2 0 7 1.8 8.6 3.3l5.9-5.7C34.9 4.8 29.7 2 24 2 15.5 2 8.3 7 4.4 14.5l6.9 5.3C13.1 14.6 18.1 10.7 24 10.7z"/></svg>
-      دخول بحساب جوجل
-    </button>
+    <!-- No Google button: the panel takes the accounts the owner named, by
+         address and password, and nothing else. -->
     <div class="err" id="loginErr"></div>
   </form>
 </div>
 
 <div class="app" id="app">
   <div class="top">
-    <img class="top__logo" src="/assets/logo.png" alt="">
+    <img class="top__logo" src="/assets/logo.png" alt="Vitwar">
     <span class="top__name">لوحة المالك</span>
     <span id="conn" class="dot"></span>
     <span class="top__spacer"></span>
     <select id="branchSel"></select>
     <span id="who" style="font-size:12.5px;opacity:.7"></span>
+    <button class="top__out" id="installBtn" type="button">تثبيت التطبيق</button>
+    <button class="top__out" id="pwBtn" type="button">الباسورد</button>
     <button class="top__out" id="signOut">خروج</button>
   </div>
 
@@ -46,20 +45,39 @@
     <button data-tab="orders" class="on">الطلبات</button>
     <button data-tab="reports">التقارير</button>
     <button data-tab="chats">الشات</button>
+    <button data-tab="customers">العملاء</button>
     <button data-tab="menu">المنيو</button>
+    <button data-tab="offers">العروض</button>
+    <button data-tab="branches">الفروع</button>
+    <button data-tab="reviews">التقييمات</button>
+    <button data-tab="hero">الواجهة</button>
+    <button data-tab="quick">الطلب السريع</button>
+    <button data-tab="methods">طرق الطلب</button>
+    <button data-tab="schedule">الجدولة</button>
+    <button data-tab="theme">لون الموقع</button>
+    <button data-tab="brand">اسم المكان</button>
+    <button data-tab="about">عننا</button>
+    <button data-tab="cafes">الكافيهات</button>
+    <button data-tab="pay">الدفع</button>
     <button data-tab="settings">الإعدادات</button>
   </div>
 
   <div class="main">
     <section class="pane on" id="pane-orders">
-      <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center">
-        <select id="ordFilter" style="border:1.5px solid rgba(110,15,42,.16);border-radius:999px;padding:9px 14px;background:#fff;font-size:13.5px">
-          <option value="active">الشغّالة</option>
-          <option value="new">الجديدة</option>
-          <option value="done">المقفولة</option>
-          <option value="all">الكل</option>
-        </select>
-        <button class="btn btn--line btn--sm" id="notifBtn" onclick="Notification.requestPermission()">فعّل الإشعارات</button>
+      <div class="ordbar">
+        <div class="chipset chipset--scroll" id="ordFilter" role="radiogroup" aria-label="فلتر الطلبات">
+          <label><input type="radio" name="ordFilter" value="active" checked><span>الشغّالة</span></label>
+          <label><input type="radio" name="ordFilter" value="new"><span>الجديدة</span></label>
+          <label><input type="radio" name="ordFilter" value="done"><span>المقفولة</span></label>
+          <label><input type="radio" name="ordFilter" value="deleted"><span>المسحوبة</span></label>
+          <label><input type="radio" name="ordFilter" value="all"><span>الكل</span></label>
+        </div>
+        <div class="ordbar__tools">
+          <button class="btn btn--maroon btn--sm" id="addOrderBtn" type="button"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="vertical-align:-2px;margin-inline-end:5px"><path d="M12 5v14M5 12h14"/></svg>إضافة أوردر</button>
+          <button class="btn btn--line btn--sm" id="clearOrders" type="button">مسح كل الطلبات</button>
+          <button class="btn btn--line btn--sm" id="notifBtn" onclick="Notification.requestPermission()">الإشعارات</button>
+          <button class="btn btn--line btn--sm" id="soundBtn" type="button">الصوت شغّال</button>
+        </div>
       </div>
       <div class="orders" id="ordersBox"></div>
     </section>
@@ -73,29 +91,265 @@
 
     <section class="pane" id="pane-chats">
       <div class="chats">
+        <div class="chatfilter" id="chatFilter">
+          <button type="button" data-cf="open" class="on">المفتوحة</button>
+          <button type="button" data-cf="closed">المقفولة</button>
+          <button type="button" data-cf="all">الكل</button>
+        </div>
         <div class="chatlist" id="chatList"></div>
         <div class="thread">
-          <div style="padding:12px 14px;border-bottom:1px solid rgba(110,15,42,.08);font-weight:600" id="threadTitle">اختار محادثة</div>
+          <div class="thread__head">
+            <span id="threadTitle">اختار محادثة</span>
+            <button class="thread__close" id="threadDel" type="button" hidden>امسح الشات</button>
+            <button class="thread__close" id="threadClose" type="button" hidden>اقفل</button>
+          </div>
           <div class="thread__msgs" id="threadMsgs"></div>
           <div class="thread__in">
             <input id="threadInput" placeholder="اكتب رد…">
+            <button class="thread__mic" id="threadMic" type="button" aria-label="سجّل رد صوتي">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            </button>
             <button class="btn btn--maroon btn--sm" id="threadSend">ابعت</button>
           </div>
         </div>
       </div>
     </section>
 
+    <section class="pane" id="pane-customers">
+      <div class="cust__bar">
+        <div class="cust__count"><b id="custCount">0</b><span>عميل</span></div>
+        <input id="custSearch" class="cust__search" type="search" placeholder="دوّر بالاسم أو الموبايل" autocomplete="off">
+        <div class="cust__exp">
+          <button class="btn btn--line btn--sm" id="custXlsx" type="button">Excel</button>
+          <button class="btn btn--line btn--sm" id="custVcf" type="button">جهات الاتصال</button>
+          <button class="btn btn--line btn--sm" id="custPdf" type="button">PDF</button>
+        </div>
+      </div>
+      <div class="cust__list" id="custList"></div>
+      <p class="cust__note">العميل بيتسجّل أول ما يكتب اسمه ورقمه، سواء طلب أو عمل حساب. اللي بيطلب أكتر من مرة بيظهر هنا مرة واحدة.</p>
+    </section>
+
     <section class="pane" id="pane-menu">
       <p style="font-size:13px;color:var(--muted);margin-top:0">اقفل أي صنف خلص، أو عدّل سعره.</p>
+      <div id="catEditor"></div>
+      <div id="extraEditor"></div>
       <div id="menuEditor"></div>
+    </section>
+
+    <section class="pane" id="pane-offers">
+      <div class="cust__bar">
+        <div class="cust__count"><b id="offCount">0</b><span>عرض</span></div>
+        <span class="top__spacer"></span>
+        <button class="btn btn--maroon btn--sm" id="offNew" type="button">عرض جديد</button>
+      </div>
+      <div id="offEditor"></div>
+      <div class="olist" id="offList"></div>
+      <p class="cust__note">العرض بيظهر أول حاجة في المنيو، وشريط الخصم بيقعد على كارت كل صنف داخل فيه. السعر مش بتكتبه — بيتحسب من أسعار الأصناف ناقص الخصم، فمش ممكن يغلب.</p>
+    </section>
+
+    <section class="pane" id="pane-branches">
+      <div class="cust__bar">
+        <div class="cust__count"><b id="brCount">0</b><span>فرع</span></div>
+        <span class="top__spacer"></span>
+        <button class="btn btn--line btn--sm" id="brShowDel" type="button">المحذوفة</button>
+        <button class="btn btn--maroon btn--sm" id="brNew" type="button">فرع جديد</button>
+      </div>
+      <div id="brEditor"></div>
+      <div class="olist" id="brList"></div>
+      <p class="cust__note">الفرع المخفي بيختفي من الموقع على طول، والمسح بيشيله من القايمة والبيانات بتفضل — ترجّعه من "المحذوفة" في أي وقت. حساب الفرع اللي بيدخل لوحة الفرع بيتظبط من نفس الكارت.</p>
+    </section>
+
+    <section class="pane" id="pane-reviews">
+      <div class="cust__bar">
+        <div class="cust__count"><b id="revCount">0</b><span>تقييم</span></div>
+        <span class="top__spacer"></span>
+        <span id="revAvgMini" style="font-size:13px;color:var(--muted)"></span>
+      </div>
+      <div class="olist" id="revList"></div>
+      <p class="cust__note">التقييمات بتظهر على الموقع أول ما العميل يبعتها، من غير مراجعة. اللي مش لايق تمسحه من هنا وبيختفي على طول.</p>
+    </section>
+
+    <section class="pane" id="pane-cafes">
+      <div style="background:#fff;border-radius:18px;padding:18px;box-shadow:var(--sh-1);max-width:620px">
+        <div class="field"><label>الكافيهات اللي بنوصّل لها</label></div>
+        <div id="cafeRows"></div>
+        <button class="btn btn--line btn--sm" id="cafeAdd" type="button" style="margin-top:10px">كافيه جديد</button>
+        <span class="field__hint" style="display:block;margin-top:8px">دي الأسماء اللي بتظهر للعميل لما يختار «توصيل كافيه». لو القايمة فاضية بيرجع يكتب الاسم بنفسه، فمفيش عميل بيتوقف.</span>
+        <button class="btn btn--maroon" id="saveCafes" style="margin-top:14px">احفظ الكافيهات</button>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-pay">
+      <div style="background:#fff;border-radius:18px;padding:18px;box-shadow:var(--sh-1);max-width:620px">
+        <div class="field"><label>طرق الدفع اللي بتظهر للعميل في الشيك أوت</label></div>
+
+        <div style="border:1px solid #F0EAEC;border-radius:14px;padding:14px;margin-bottom:14px">
+          <div class="methods">
+            <label class="methods__row"><span>كاش عند الاستلام</span><button class="sw on" type="button" id="payCashSw" aria-label="كاش عند الاستلام"></button></label>
+          </div>
+          <div class="field"><label>سطر بيظهر للعميل مع الكاش</label>
+            <input id="payCashNote" maxlength="90" placeholder="مثال: جهّز الفكة لو تقدر."></div>
+          <div class="field"><label>صورة مع الكاش (اختياري)</label>
+            <input id="payCashImg" dir="ltr" placeholder="/assets/… أو https://…"></div>
+        </div>
+
+        <div style="border:1px solid #F0EAEC;border-radius:14px;padding:14px;margin-bottom:6px">
+          <div class="methods">
+            <label class="methods__row"><span>إنستاباي</span><button class="sw on" type="button" id="payIpSw" aria-label="إنستاباي"></button></label>
+          </div>
+          <div class="field"><label>رقم إنستاباي</label><input id="payIpH" dir="ltr" placeholder="name@instapay" maxlength="60"></div>
+          <div class="field"><label>لينك الدفع</label><input id="payIpLink" dir="ltr" placeholder="https://ipn.eg/…" maxlength="200"></div>
+          <div class="field"><label>صورة QR (اختياري)</label><input id="payIpImg" dir="ltr" placeholder="/assets/… أو https://…" maxlength="200"></div>
+          <div class="field"><label>سطر بيظهر للعميل مع إنستاباي</label>
+            <input id="payIpNote" maxlength="90" placeholder="مثال: ارفع صورة التحويل عشان الفرع يبدأ."></div>
+        </div>
+
+        <span class="field__hint" style="display:block;margin-top:8px">اللي بتقفله مش بيظهر للعميل خالص، والطلب اللي كان واقف عليه بيرجع لأول طريقة مفتوحة. لازم طريقة واحدة على الأقل تفضل مفتوحة.</span>
+        <button class="btn btn--maroon" id="savePay" style="margin-top:14px">احفظ طرق الدفع</button>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-about">
+      <div style="background:#fff;border-radius:18px;padding:18px;box-shadow:var(--sh-1);max-width:620px">
+        <div class="field"><label>نص «عننا» (يظهر تحت كلام المطبخ في الموقع)</label>
+          <textarea id="aboutTextIn" rows="4" maxlength="400" placeholder="مثال: فيتوار بدأت بحلة وافل واحدة…"></textarea></div>
+        <div class="field"><label>طرق التواصل</label></div>
+        <div id="aboutRows"></div>
+        <button class="btn btn--line btn--sm" id="aboutAdd" type="button" style="margin-top:10px">طريقة تواصل جديدة</button>
+        <span class="field__hint" style="display:block;margin-top:8px">اللينك ممكن يكون https كامل، أو @يوزر إنستجرام، أو رقم موبايل. اللي تقفل عينه بيختفي من الموقع من غير ما يتمسح.</span>
+        <button class="btn btn--maroon" id="saveAbout" style="margin-top:14px">احفظ «عننا»</button>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-theme">
+      <p style="font-size:13px;color:var(--muted);margin-top:0">ده لون الموقع للعميل. الألوان نفسها مش بتتغير — اللي بيتغير هو فاتح ولا غامق. سيبها على «الزائر يختار» وخلي الزرار في الهيدر شغّال، أو ثبّت واحد منهم واقفل الزرار.</p>
+      <div style="display:grid;gap:12px;max-width:560px">
+        <button class="themeopt" type="button" data-theme-pick="">
+          <span class="themeopt__sw" style="background:linear-gradient(135deg,#FCFAFB 50%,#14100E 50%)"></span>
+          <span class="themeopt__txt"><b>الزائر يختار</b><small>زرار فاتح / غامق شغّال في الهيدر</small></span>
+        </button>
+        <button class="themeopt" type="button" data-theme-pick="cream">
+          <span class="themeopt__sw" style="background:#FCFAFB"></span>
+          <span class="themeopt__txt"><b>فاتح دائمًا</b><small>والزرار بيختفي</small></span>
+        </button>
+        <button class="themeopt" type="button" data-theme-pick="dark">
+          <span class="themeopt__sw" style="background:#14100E"></span>
+          <span class="themeopt__txt"><b>غامق دائمًا</b><small>والزرار بيختفي</small></span>
+        </button>
+      </div>
+      <p class="cust__note" id="themeNow" style="margin-top:14px"></p>
+    </section>
+
+    <section class="pane" id="pane-schedule">
+      <p style="font-size:13px;color:var(--muted);margin-top:0">الفرع بيفتح ويقفل لوحده في الميعاد اللي تحطه هنا، من غير ما حد يدوس حاجة. لو حد من الفرع ظبط الحالة بإيده (مفتوح / مشغول / مغلق) كلامه هو اللي بيمشي، والجدولة بترجع تشتغل لما تدوس «رجّع للجدولة».</p>
+      <div class="cust__bar">
+        <label class="field" style="margin:0;min-width:190px"><span>الفرع</span>
+          <select id="scBranch"></select></label>
+        <span class="top__spacer"></span>
+        <button class="sw" id="scOn" type="button" aria-label="الجدولة شغّالة"></button>
+      </div>
+      <div class="offerform" style="margin-top:10px">
+        <div class="field"><label>يفتح الساعة</label><input id="scFrom" type="time" dir="ltr" value="16:00"></div>
+        <div class="field"><label>يقفل الساعة</label><input id="scTo" type="time" dir="ltr" value="03:00"></div>
+        <span class="field__hint">لو وقت القفل بعد نص الليل زي ٣ الفجر، اكتبه 03:00 عادي — النظام بيفهم إنه تاني يوم.</span>
+        <div class="orow__sub" id="scNow" style="margin-top:6px"></div>
+        <div class="offerform__acts" style="margin-top:12px">
+          <button class="btn btn--maroon" id="scSave" type="button">احفظ الجدولة</button>
+          <button class="btn btn--line" id="scClear" type="button">رجّع للجدولة</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-methods">
+      <p style="font-size:13px;color:var(--muted);margin-top:0">التلات طرق المعتادة (توصيل، استلام، كافيه) بتتظبط من خدمات الطلب لكل فرع. هنا بتضيف طرق زيادة تخصك — زي «توصيل عبر تطبيق» أو «استلام من الكاشير» — وكل طريقة ممكن يكون فيها خانة العميل بيكتبها.</p>
+      <div class="offerform" style="margin-bottom:14px">
+        <h3>طريقة جديدة</h3>
+        <div class="field"><label>الاسم بالعربي</label><input id="mName" placeholder="توصيل عبر تطبيق" maxlength="30"></div>
+        <div class="field"><label>Name in English</label><input id="mNameEn" dir="ltr" placeholder="App delivery" maxlength="30"></div>
+        <div class="field"><label>خانة يكتبها العميل (اختياري)</label><input id="mField" placeholder="اسم التطبيق" maxlength="30"></div>
+        <div class="field"><label>اسم الخانة بالإنجليزي</label><input id="mFieldEn" dir="ltr" placeholder="App name" maxlength="30"></div>
+        <div class="field"><label>إيموجي (اختياري)</label><input id="mEmoji" placeholder="🛵" maxlength="4"></div>
+        <div class="offerform__acts"><button class="btn btn--maroon" id="mAdd" type="button">ضيف الطريقة</button></div>
+      </div>
+      <div id="mList"></div>
+      <div class="offerform__acts" style="margin-top:14px">
+        <button class="btn btn--maroon" id="mSave" type="button">احفظ طرق الطلب</button>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-quick">
+      <p style="font-size:13px;color:var(--muted);margin-top:0">دي الأقسام اللي بتظهر للعميل لما يدوس زر «طلب سريع» في الموقع. كل قسم بتحط فيه أصناف من المنيو، والعميل بيضيفهم للسلة بضغطة. بتتحفظ لكل فرع لوحده.</p>
+      <div class="cust__bar">
+        <label class="field" style="margin:0;min-width:190px"><span>الفرع</span>
+          <select id="qBranch"></select></label>
+        <span class="top__spacer"></span>
+        <button class="btn btn--maroon btn--sm" id="qAddSec" type="button">قسم جديد</button>
+      </div>
+      <div id="qSections"></div>
+      <div class="offerform__acts" style="margin-top:14px">
+        <button class="btn btn--maroon" id="qSave" type="button">احفظ الأقسام</button>
+        <button class="btn btn--line" id="qReset" type="button">امسح أقسام الفرع</button>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-hero">
+      <div style="background:#fff;border-radius:18px;padding:18px;box-shadow:var(--sh-1);max-width:560px">
+        <div class="field"><label>نوع الخلفية</label>
+          <select id="heroType">
+            <option value="image">صورة</option>
+            <option value="video">فيديو</option>
+          </select></div>
+        <div class="field"><label>لينك الصورة أو الفيديو</label>
+          <input id="heroUrl" dir="ltr" placeholder="https://…/hero.webp">
+          <span class="field__hint">بيتحمّل على طول زي أي صورة على الموقع. الفيديو بيتشغّل بدون صوت وبيعيد لوحده، فخليه قصير وخفيف.</span>
+        </div>
+        <div class="field"><label>شكل الواجهة على الموبايل</label>
+          <div id="heroPreview" style="background:var(--cream,#FCFAFB);border-radius:14px;padding:10px">
+            <div style="position:relative;border-radius:10px;overflow:hidden;background:#2a1a20;aspect-ratio:16/10;display:grid;place-items:center">
+              <span id="heroPrevEmpty" style="color:#fff9;font-size:12.5px">لسه مفيش حاجة مختارة — الواجهة الأصلية شغّالة</span>
+              <img id="heroPrevImg" alt="" style="display:none;width:100%;height:100%;object-fit:cover">
+              <video id="heroPrevVid" style="display:none;width:100%;height:100%;object-fit:cover" muted loop playsinline></video>
+            </div>
+          </div>
+          <span class="field__hint" id="heroHint">مقاس مريح: 1600×1000 بكسل أو أكبر، وأقل من ٤٠٠ كيلوبايت لو تقدر — دي أول حاجة العميل بيحمّلها.</span>
+        </div>
+        <div class="offerform__acts">
+          <button class="btn btn--maroon" id="saveHero" type="button">احفظ الواجهة</button>
+          <button class="btn btn--line" id="resetHero" type="button">رجّع الأصلي</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-brand">
+      <div style="background:#fff;border-radius:18px;padding:18px;box-shadow:var(--sh-1);max-width:560px">
+        <div class="field"><label>الاسم بالعربي</label><input id="brandAr" placeholder="فيتوار" maxlength="40"></div>
+        <div class="field"><label>الاسم بالإنجليزي</label><input id="brandEn" placeholder="Vitwar" dir="ltr" maxlength="40"></div>
+        <span class="field__hint">الاسم ده بيظهر في عنوان الصفحة، وسطر الفوتر، و«كلّم …»، واسم اللوجو لقارئ الشاشة. سيب خانة فاضية وهياخد الاسم الأصلي.</span>
+        <div style="margin:16px 0 6px;font-size:13px;color:var(--muted)">شكل السطر في الفوتر</div>
+        <div id="brandPreview" style="background:var(--cream,#FCFAFB);border-radius:14px;padding:14px;font-size:15px;line-height:1.7">
+          <div id="brandPreviewAr">فيتوار — وافل، بان كيك، براونيز وكنافة.</div>
+          <div id="brandPreviewEn" dir="ltr" style="text-align:left;color:var(--muted);font-size:13px;margin-top:4px">Taste the joy, live the sweetness.</div>
+        </div>
+        <button class="btn btn--maroon" id="saveBrand" style="margin-top:14px">احفظ الاسم</button>
+      </div>
     </section>
 
     <section class="pane" id="pane-settings">
       <div style="background:#fff;border-radius:18px;padding:18px;box-shadow:var(--sh-1);max-width:560px">
-        <div class="field"><label>رقم إنستاباي (يظهر للعميل في الدفع)</label><input id="setInstapay" placeholder="مثال: vitwar@instapay"></div>
-        <div class="field"><label>رقم فودافون كاش</label><input id="setVodafone" placeholder="01xxxxxxxxx" dir="ltr"></div>
+        <div class="field"><label>طرق الدفع ورقم إنستاباي</label>
+          <span class="field__hint" style="display:block">اتنقلوا لتاب «الدفع» عشان يبقوا في مكان واحد.</span></div>
         <div class="field"><label>رسوم التوصيل (جنيه)</label><input id="setDelivery" type="number" value="0"></div>
         <div class="field"><label>مواعيد العمل</label><input id="setHours" placeholder="مثال: يوميًا ١م – ٢ص"></div>
+        <div class="field"><label>طرق الطلب اللي بتظهر للعميل</label>
+        <div class="methods">
+          <label class="methods__row"><span>توصيل</span><button class="sw on" type="button" id="mDelivery" aria-label="توصيل"></button></label>
+          <label class="methods__row"><span>استلام من الفرع</span><button class="sw on" type="button" id="mPickup" aria-label="استلام من الفرع"></button></label>
+          <label class="methods__row"><span>توصيل كافيه</span><button class="sw" type="button" id="mCafe" aria-label="توصيل كافيه"></button></label>
+        </div>
+        <span class="field__hint">اللي بتقفله مش بيظهر في الشيك أوت خالص.</span>
+      </div>
+      <div class="field"><label>القبول التلقائي (ثانية) — صفر يعني مقفول</label><input id="setAutoAccept" type="number" min="0" max="900" value="60"></div>
+        <p class="field__hint">لو الطلب فضل جديد المدة دي، الفرع بيقبله لوحده والعميل بيشوف العدّاد في صفحة طلبه. لوحة الفرع لازم تكون مفتوحة عشان ده يحصل.</p>
         <button class="btn btn--maroon" id="saveSettings">احفظ</button>
       </div>
     </section>
@@ -104,5 +358,50 @@
 
 <div class="receipt" id="receipt"></div>
 <script type="module" src="/js/panel.js"></script>
+<script type="module" src="/js/upd.js"></script>
+
+<!-- تثبيت تطبيق اللوحة — شيت واحد، تطبيق واحد، والنسبة من البايتات -->
+<div class="psheet" id="appSheet" role="dialog" aria-modal="true" aria-labelledby="appSheetTitle" hidden>
+  <div class="psheet__ov" data-close-app></div>
+  <div class="psheet__card">
+    <div class="psheet__grab"></div>
+    <div class="psheet__head">
+      <h3 id="appSheetTitle">ثبّت تطبيق المالك</h3>
+      <button class="psheet__x" type="button" data-close-app aria-label="اقفل">✕</button>
+    </div>
+    <p class="psheet__lead">التطبيق على موبايلك: الإيراد والتقارير والإعدادات من غير ما تفتح المتصفح كل مرة.</p>
+    <div class="appcard">
+      <img class="appcard__ico" src="/apk/icons/vitwar-owner.webp" alt="" width="58" height="58" loading="lazy">
+      <div class="appcard__id">
+        <b>Vitwar Owner</b>
+        <span>الإصدار 1.0.1 · 17.6 م.ب · أندرويد 5.1+</span>
+      </div>
+    </div>
+    <div class="pdl" id="appDl" data-state="idle" data-apk="/apk/VitwarOwner.apk" data-flag="vitwar_install_owner_seen">
+      <a class="pdl__btn" href="/apk/VitwarOwner.apk" download="VitwarOwner.apk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M5 18h14"/></svg>
+        نزّل التطبيق
+      </a>
+      <div class="pdl__prog">
+        <div class="pdl__bar" role="progressbar" aria-label="تحميل Vitwar Owner" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="pdl__fill"></i></div>
+        <div class="pdl__row"><b class="pdl__pct">0%</b><span class="pdl__mb">0 من 17.6 م.ب</span></div>
+        <div class="pdl__row2"><span class="pdl__msg">بيبدأ التحميل…</span><button class="pdl__x" type="button">إلغاء</button></div>
+      </div>
+      <div class="pdl__done">
+        <p>خلص التحميل. افتح الملف من شريط التنزيلات وسيبه يتثبّت.</p>
+        <a class="pdl__open" href="#" download="VitwarOwner.apk">افتح الملف</a>
+        <button class="pdl__again" type="button">نزّله تاني</button>
+      </div>
+      <div class="pdl__err">
+        <p>التحميل وقف قبل ما يخلص. جرّب تاني، أو نزّله مباشر.</p>
+        <button class="pdl__retry" type="button">جرّب تاني</button>
+        <a class="pdl__direct" href="/apk/VitwarOwner.apk" download>نزّل مباشر</a>
+      </div>
+    </div>
+    <a class="btn btn--line btn--block" href="/apk/owner/" style="margin-top:10px;text-align:center">صفحة تحميل تطبيق المالك</a>
+    <button class="btn btn--line btn--block" type="button" data-close-app>مش دلوقتي</button>
+  </div>
+</div>
+
 </body>
 </html>

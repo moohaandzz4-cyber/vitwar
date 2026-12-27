@@ -2,18 +2,47 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="vitwar-version" content="v3.4">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Vitwar — حلاوة بتتعمل قدامك | وافل · بان كيك · براونيز</title>
-<meta name="description" content="فيتوار: وافل، ميني بان كيك، براونيز، كنافة وتشيز كيك. اطلب أونلاين من التجمع الأول أو التجمع الخامس — توصيل أو استلام.">
-<meta name="theme-color" content="#6E0F2A">
-<link rel="icon" href="/assets/logo.png">
-<link rel="apple-touch-icon" href="/assets/icon-192.png">
+<title>Vitwar - Taste the joy, live the sweetness!</title>
+<meta name="description" content="فيتوار: وافل وميني بان كيك وبراونيز وتشيز كيك وكنافة، بتتعمل ساعة الطلب. اطلب أونلاين من التجمع الخامس، توصيل أو استلام.">
+<meta name="theme-color" content="#FCFAFB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14100E" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta property="og:title" content="Vitwar — Taste the joy, live the sweetness">
-<meta property="og:description" content="اطلب الوافل والبان كيك والبراونيز من فيتوار. توصيل من التجمع الأول والخامس.">
-<meta property="og:image" content="/assets/hero.webp">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vitwar">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:url" content="https://vitwar.pages.dev/">
+<meta property="og:title" content="Vitwar - Taste the joy, live the sweetness!">
+<meta property="og:description" content="فيتوار: وافل وميني بان كيك وبراونيز وتشيز كيك وكنافة، بتتعمل ساعة الطلب. اطلب أونلاين من التجمع الخامس، توصيل أو استلام.">
+<meta property="og:image" content="https://vitwar.pages.dev/assets/share-1200x630.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="وافل فيتوار بالفراولة والشوكولاتة">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Vitwar - Taste the joy, live the sweetness!">
+<meta name="twitter:description" content="فيتوار: وافل وميني بان كيك وبراونيز وتشيز كيك وكنافة، بتتعمل ساعة الطلب. اطلب أونلاين من التجمع الخامس، توصيل أو استلام.">
+<meta name="twitter:image" content="https://vitwar.pages.dev/assets/share-1200x630.jpg">
 <link rel="preload" href="/assets/hero.webp" as="image">
 <link rel="stylesheet" href="/css/app.css">
+<script>
+(function(){
+  var d=document.documentElement, s=null;
+  try{s=localStorage.getItem("vitwar_style")}catch(e){}
+  if(s!=="cream"&&s!=="dark"){
+    s=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"cream";
+  }
+  if(s==="dark")d.dataset.style="dark"; else d.removeAttribute("data-style");
+  d.dataset.themeReady="1";
+})();
+</script>
+<link rel="canonical" href="https://vitwar.pages.dev/">
+<link rel="stylesheet" href="/css/motion.css">
+<link rel="icon" href="/assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/icon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon-180.png">
 </head>
 <body>
 
@@ -22,17 +51,40 @@
     <a class="hdr__logo" href="/" aria-label="Vitwar"><img src="/assets/logo.png" alt="Vitwar"></a>
     <nav class="hdr__nav">
       <a href="#menu">المنيو</a>
-      <a href="#story">عننا</a>
-      <a href="#branches">الفرعين</a>
+      <a href="/menu/">المنيو كامل</a>
+      <a href="#story">المطبخ</a>
+      <a href="#branches">الفروع المتاحة</a>
       <a href="/track">تتبع طلبك</a>
     </nav>
     <div class="hdr__spacer"></div>
-    <button class="hdr__cart" id="hdrCart" aria-label="السلة">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6h15l-1.7 9H7.5L6 6Z"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M6 6 5 3H2"/></svg>
-      <span>السلة</span>
-      <span class="hdr__count" id="hdrCount" hidden>0</span>
+    <div class="hdr__acts">
+    <button class="hdr__ic hdr__menu" id="navBtn" type="button" aria-label="القائمة" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
+    <!-- the switch stays hidden until every customer screen has an English entry:
+     a half-translated site is worse than an Arabic-only one -->
+    <button class="hdr__ic hdr__lang" id="hdrLang" type="button" aria-label="English / عربي" hidden>EN</button>
+    <button class="hdr__ic" id="hdrAcct" type="button" aria-label="حسابي">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.6 3.9-5.6 7.5-5.6s6.7 2 7.5 5.6"/></svg>
+    </button>
+    <button class="hdr__ic" id="hdrCart" type="button" aria-label="السلة">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h15l-1.7 9H7.5L6 6Z"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M6 6 5 3H2"/></svg>
+      <i class="hdr__count" id="hdrCount" hidden>0</i>
+    </button>
+    <!-- The theme switch is two icons in the header, not a pill floating over
+         the hero: a visitor looks for controls here, and nothing covers the
+         headline any more. Sun on the right in Arabic, moon beside it. -->
+    <div class="hdr__style" role="group" aria-label="شكل الموقع">
+      <button class="hdr__ic hdr__style-ic" type="button" data-pick="cream" aria-pressed="true" aria-label="فاتح">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.1 5.1l1.5 1.5M17.4 17.4l1.5 1.5M18.9 5.1l-1.5 1.5M6.6 17.4l-1.5 1.5"/></svg>
+      </button>
+      <button class="hdr__ic hdr__style-ic" type="button" data-pick="dark" aria-pressed="false" aria-label="غامق">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 14.8A8.6 8.6 0 0 1 9.2 3.8 8.6 8.6 0 1 0 20.2 14.8Z"/></svg>
+      </button>
+    </div>
+    </div>
   </div>
+
 </header>
 
 <section class="hero">
@@ -40,42 +92,39 @@
   <div class="hero__badge">طازة<br>أمامك</div>
   <div class="wrap hero__in">
     <span class="hero__eyebrow">Vitwar · التجمع</span>
-    <h1>حلاوة <em>بتتعمل</em><br>قدام عينك</h1>
-    <p class="hero__sub">وافل، ميني بان كيك، براونيز وكنافة — طالعة من الطاسة على السفرة. اختار من المنيو واطلب في دقيقة.</p>
+    <h1 class="hero__h1" dir="ltr">Taste the <em>joy</em>,<br>live the <em>sweetness</em>!</h1>
+    <p class="hero__sub">مذاق خيالي،<br>بطعم ميتنسيش!</p>
+    <p class="hero__deliv" id="heroDeliv">بنوصل التجمع الخامس</p>
     <div class="hero__cta">
       <a class="btn btn--gold" href="#menu">اطلب دلوقتي</a>
-      <a class="btn btn--ghost" href="tel:01066403999">اتصل بالفرع</a>
+      <button class="btn btn--ghost" type="button" id="heroCall">اتصل بالفرع</button>
     </div>
     <div class="hero__marks">
-      <div><b>٢</b>فرعين في التجمع</div>
-      <div><b>٦٠</b>صنف في المنيو</div>
-      <div><b>٣٠</b>دقيقة توصيل</div>
+      <div><b id="statBranches">2</b><span id="statBranchesLbl">فرعين في التجمع</span></div>
+      <div><b id="statItems">69</b>صنف في المنيو</div>
+      <div><b>30</b>دقيقة توصيل</div>
     </div>
   </div>
   <div class="scroll-hint">اكتشف<span></span></div>
 </section>
 
-<div class="marq" aria-hidden="true">
-  <div class="marq__track" id="marq"></div>
+<div class="statusbar" id="statusBar" hidden>
+  <span class="statusbar__dot" id="statusDot"></span>
+  <b id="statusTxt"></b>
+  <span id="statusSub"></span>
 </div>
 
-<!-- categories -->
-<section class="sec" id="cats">
-  <div class="wrap">
-    <div class="sec__head">
-      <div>
-        <div class="sec__kicker">Explore</div>
-        <h2 class="sec__title">اختار <span>قسمك</span></h2>
-      </div>
-      <a class="sec__link" href="#menu">كل المنيو ←</a>
-    </div>
-    <div class="cats" id="catsRail"></div>
-  </div>
-</section>
 
 <!-- menu -->
 <section class="sec sec--tint" id="menu">
   <div class="wrap">
+    <div class="orderbar" id="orderbar">
+      <div class="orderbar__lbl">بتطلب من</div>
+      <div class="orderbar__seg" id="orderBranch">
+        <button data-branch="fifth">التجمع الخامس</button>
+      </div>
+      <div class="orderbar__zone" id="orderZone">بنوصّل كل التجمع الخامس</div>
+    </div>
     <div class="sec__head">
       <div>
         <div class="sec__kicker">The Menu</div>
@@ -83,7 +132,242 @@
       </div>
       <p style="color:var(--muted);font-size:14px;max-width:30ch">الأسعار بالجنيه المصري. تقدر تضيف أي إضافة من قسم الإضافات على أي صنف.</p>
     </div>
-    <div id="menuBody"></div>
+    <div class="msearch">
+      <svg class="msearch__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="menuSearch" type="search" inputmode="search" autocomplete="off" placeholder="دوّر على حاجة… نوتيلا، أوريو، لوتس" aria-label="ابحث في المنيو">
+      <button type="button" class="msearch__x" id="menuSearchX" aria-label="مسح" hidden>✕</button>
+    </div>
+    <div id="menuNoResults" class="msearch__empty" hidden></div>
+    <div id="menuBody">
+<style>
+  /* static first screen: the site styles .mnav buttons, these are links */
+  .mnav__in a{flex:0 0 auto;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;
+    color:var(--maroon);background:rgba(110,15,42,.06);white-space:nowrap}
+  .mnav__in a:hover{background:rgba(110,15,42,.12)}
+  .menu__all{margin:-14px 0 34px;text-align:center}
+  .menu__all a{font-weight:700;color:var(--maroon);font-size:15px}
+</style>
+  <nav class="mnav"><div class="mnav__in">
+        <a href="/menu/waffles/">الوافل</a>
+        <a href="/menu/casseroles/">طواجن وافل</a>
+        <a href="/menu/brownies/">طواجن براونيز</a>
+        <a href="/menu/konafa/">طواجن كنافة</a>
+        <a href="/menu/mini/">ميني بان كيك</a>
+        <a href="/menu/miniclassic/">ميني بان كيك كلاسيك</a>
+        <a href="/menu/classic/">وافل كلاسيك</a>
+        <a href="/menu/cheesecake/">تشيز كيك</a>
+        <a href="/menu/extras/">إضافات</a>
+        <a href="/menu/drinks/">مشروبات</a>
+  </div></nav>
+    <section class="menu__cat" id="cat-waffles">
+      <div class="menu__cathead"><h3>الوافل</h3><small>Waffles</small></div>
+      <div class="grid">
+        <a class="card" href="/menu/waffles/">
+          <div class="card__media">
+            <img src="/assets/it-w-lotus-nutella-studio.webp" alt="لوتس آند نوتيلا" loading="lazy" width="480" height="360">
+            <span class="card__price">95 ج.م</span>
+          </div>
+          <div class="card__body">
+            <h4 class="card__name">لوتس آند نوتيلا</h4>
+            <p class="card__desc">نوتيلا · لوتس · كيندر فنجر · كيندر بوينو</p>
+            <span class="card__add">شوف القسم</span>
+          </div>
+        </a>
+        <a class="card" href="/menu/waffles/">
+          <div class="card__media">
+            <img src="/assets/it-lotus-white.webp" alt="لوتس وايت" loading="lazy" width="480" height="360">
+            <span class="card__price">95 ج.م</span>
+          </div>
+          <div class="card__body">
+            <h4 class="card__name">لوتس وايت</h4>
+            <p class="card__desc">لوتس · وايت · كيت كات</p>
+            <span class="card__add">شوف القسم</span>
+          </div>
+        </a>
+        <a class="card" href="/menu/waffles/">
+          <div class="card__media">
+            <img src="/assets/it-banana-pb.webp" alt="موز وزبدة فول سوداني" loading="lazy" width="480" height="360">
+            <span class="card__price">95 ج.م</span>
+          </div>
+          <div class="card__body">
+            <h4 class="card__name">موز وزبدة فول سوداني</h4>
+            <p class="card__desc">نوتيلا · زبدة سوداني · موز · كراميل · قرفة</p>
+            <span class="card__add">شوف القسم</span>
+          </div>
+        </a>
+        <a class="card" href="/menu/waffles/">
+          <div class="card__media">
+            <img src="/assets/it-strawberry-white.webp" alt="ستر وبيري وايت" loading="lazy" width="480" height="360">
+            <span class="card__price">90 ج.م</span>
+          </div>
+          <div class="card__body">
+            <h4 class="card__name">ستر وبيري وايت</h4>
+            <p class="card__desc">شيكولاتة بيضاء · فراولة</p>
+            <span class="card__add">شوف القسم</span>
+          </div>
+        </a>
+        <a class="card" href="/menu/waffles/">
+          <div class="card__media">
+            <img src="/assets/it-oreo-cream.webp" alt="أوريو كريم" loading="lazy" width="480" height="360">
+            <span class="card__price">95 ج.م</span>
+          </div>
+          <div class="card__body">
+            <h4 class="card__name">أوريو كريم</h4>
+            <p class="card__desc">نوتيلا · ويبد كريم · أوريو · صوص قهوة</p>
+            <span class="card__add">شوف القسم</span>
+          </div>
+        </a>
+        <a class="card" href="/menu/waffles/">
+          <div class="card__media">
+            <img src="/assets/it-mango-cream.webp" alt="مانجو كريم" loading="lazy" width="480" height="360">
+            <span class="card__price">95 ج.م</span>
+          </div>
+          <div class="card__body">
+            <h4 class="card__name">مانجو كريم</h4>
+            <p class="card__desc">نوتيلا · ويبد كريم · قطع مانجو</p>
+            <span class="card__add">شوف القسم</span>
+          </div>
+        </a>
+      </div>
+    </section>
+    <section class="menu__cat" id="cat-casseroles">
+      <div class="menu__cathead"><h3>طواجن وافل</h3><small>Waffle Casseroles</small></div>
+      <div class="grid">
+        <a class="card" href="/menu/casseroles/">
+          <div class="card__media">
+            <img src="/assets/it-c-nutella.webp" alt="نوتيلا" loading="lazy" width="480" height="360">
+            <span class="card__price">80 – 110</span>
+          </div>
+          <div class="card__body">
+            <h4 class="card__name">نوتيلا</h4>
+            <p class="card__desc">قطع وافل · نوتيلا</p>
+            <span class="card__add">شوف القسم</span>
+          </div>
+        </a>
+        <a class="card" href="/menu/casseroles/">
+          <div class="card__media">
+            <img src="/assets/it-c-lotus.webp" alt="لوتس" loading="lazy" width="480" height="360">
+            <span class="card__price">95 – 130</span>
+          </div>
+          <div class="card__body">
+            <h4 class="card__name">لوتس</h4>
+            <p class="card__desc">قطع وافل · لوتس</p>
+            <span class="card__add">شوف القسم</span>
+          </div>
+        </a>
+        <a class="card" href="/menu/casseroles/">
+          <div class="card__media">
+            <img src="/assets/it-c-white.webp" alt="شيكولاتة بيضاء" loading="lazy" width="480" height="360">
+            <span class="card__price">80 – 110</span>
+          </div>
+          <div class="card__body">
+            <h4 class="card__name">شيكولاتة بيضاء</h4>
+            <p class="card__desc">قطع وافل · شيكولاتة بيضاء</p>
+            <span class="card__add">شوف القسم</span>
+          </div>
+        </a>
+        <a class="card" href="/menu/casseroles/">
+          <div class="card__media">
+            <img src="/assets/it-c-lotus-nutella.webp" alt="لوتس آند نوتيلا" loading="lazy" width="480" height="360">
+            <span class="card__price">95 – 130</span>
+          </div>
+          <div class="card__body">
+            <h4 class="card__name">لوتس آند نوتيلا</h4>
+            <p class="card__desc">قطع وافل · نوتيلا · لوتس</p>
+            <span class="card__add">شوف القسم</span>
+          </div>
+        </a>
+      </div>
+    </section>
+    <section class="menu__cat" id="cat-brownies">
+      <div class="menu__cathead"><h3>طواجن براونيز</h3><small>Brownie Casseroles</small></div>
+      <div class="grid">
+        <a class="card" href="/menu/brownies/">
+          <div class="card__media">
+            <img src="/assets/it-b-nutella.webp" alt="نوتيلا" loading="lazy" width="480" height="360">
+            <span class="card__price">80 – 110</span>
+          </div>
+          <div class="card__body">
+            <h4 class="card__name">نوتيلا</h4>
+            <p class="card__desc">براونيز كيك · نوتيلا</p>
+            <span class="card__add">شوف القسم</span>
+          </div>
+        </a>
+        <a class="card" href="/menu/brownies/">
+          <div class="card__media">
+            <img src="/assets/it-b-lotus-nutella.webp" alt="لوتس آند نوتيلا" loading="lazy" width="480" height="360">
+            <span class="card__price">95 – 130</span>
+          </div>
+          <div class="card__body">
+            <h4 class="card__name">لوتس آند نوتيلا</h4>
+            <p class="card__desc">براونيز كيك · نوتيلا · لوتس · كيندر فنجر وبوينو</p>
+            <span class="card__add">شوف القسم</span>
+          </div>
+        </a>
+        <a class="card" href="/menu/brownies/">
+          <div class="card__media">
+            <img src="/assets/it-b-kinder.webp" alt="كيندر" loading="lazy" width="480" height="360">
+            <span class="card__price">95 – 130</span>
+          </div>
+          <div class="card__body">
+            <h4 class="card__name">كيندر</h4>
+            <p class="card__desc">براونيز كيك · نوتيلا · صوص كيندر · كيندر فنجر</p>
+            <span class="card__add">شوف القسم</span>
+          </div>
+        </a>
+        <a class="card" href="/menu/brownies/">
+          <div class="card__media">
+            <img src="/assets/it-b-lotus-white.webp" alt="لوتس وايت" loading="lazy" width="480" height="360">
+            <span class="card__price">95 – 130</span>
+          </div>
+          <div class="card__body">
+            <h4 class="card__name">لوتس وايت</h4>
+            <p class="card__desc">براونيز كيك · وايت · لوتس · بسكوت لوتس</p>
+            <span class="card__add">شوف القسم</span>
+          </div>
+        </a>
+      </div>
+    </section>
+    <section class="menu__cat" id="cat-mini">
+      <div class="menu__cathead"><h3>ميني بان كيك</h3><small>Mini Pancake</small></div>
+      <div class="grid">
+        <a class="card" href="/menu/mini/">
+          <div class="card__media">
+            <img src="/assets/it-m-boom.webp" alt="بوم بايتس" loading="lazy" width="480" height="360">
+            <span class="card__price">80 – 170</span>
+          </div>
+          <div class="card__body">
+            <h4 class="card__name">بوم بايتس</h4>
+            <p class="card__desc">شيكولاتة بيضاء · لوتس سيرب · بسكوت لوتس</p>
+            <span class="card__add">شوف القسم</span>
+          </div>
+        </a>
+        <a class="card" href="/menu/mini/">
+          <div class="card__media">
+            <img src="/assets/it-m-lotus-nutella.webp" alt="لوتس آند نوتيلا" loading="lazy" width="480" height="360">
+            <span class="card__price">80 – 170</span>
+          </div>
+          <div class="card__body">
+            <h4 class="card__name">لوتس آند نوتيلا</h4>
+            <p class="card__desc">نوتيلا · لوتس · أوريو</p>
+            <span class="card__add">شوف القسم</span>
+          </div>
+        </a>
+        <a class="card" href="/menu/mini/">
+          <div class="card__media">
+            <img src="/assets/it-m-mix-fruits.webp" alt="ميكس فاكهة" loading="lazy" width="480" height="360">
+            <span class="card__price">80 – 170</span>
+          </div>
+          <div class="card__body">
+            <h4 class="card__name">ميكس فاكهة</h4>
+            <p class="card__desc">نوتيلا · فواكه فريش</p>
+            <span class="card__add">شوف القسم</span>
+          </div>
+        </a>
+      </div>
+    </section>
+  <p class="menu__all"><a href="/menu/">المنيو كامل بالأسعار</a></p>
+    </div>
   </div>
 </section>
 
@@ -97,12 +381,14 @@
       <p>كل وافلة بتتحط على الحديد بعد ما تطلب، وكل طاجن بيتجهّز ويطلع على طول. عشان كده الطعم غير أي حاجة جاهزة.</p>
       <ul class="story__list">
         <li><i>✓</i><span>مكونات طازة كل يوم — شوكولاتة، لوتس، فستق، فواكه مقطّعة في نفس اليوم.</span></li>
-        <li><i>✓</i><span>توصيل في التجمع الأول والخامس، أو استلام من الفرع.</span></li>
+        <li><i>✓</i><span id="storyDelivery">توصيل في التجمع الخامس، أو استلام من الفرع.</span></li>
         <li><i>✓</i><span>ادفع كاش عند الاستلام، أو إنستاباي وارفع صورة التحويل.</span></li>
       </ul>
+      <p id="aboutText" hidden style="margin-top:18px;color:rgba(252,250,251,.82);line-height:1.9;max-width:52ch"></p>
+      <div id="aboutLinks" hidden style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"></div>
       <div style="margin-top:26px;display:flex;gap:12px;flex-wrap:wrap">
         <a class="btn btn--gold" href="#menu">شوف المنيو</a>
-        <a class="btn btn--ghost" href="https://wa.me/201066403999" target="_blank" rel="noopener">كلّمنا واتساب</a>
+        <button class="btn btn--ghost" type="button" id="storyChat">تواصل معنا</button>
       </div>
     </div>
   </div>
@@ -114,10 +400,26 @@
     <div class="sec__head">
       <div>
         <div class="sec__kicker">Find us</div>
-        <h2 class="sec__title">الفرعين</h2>
+        <h2 class="sec__title">الفروع المتاحة</h2>
       </div>
     </div>
     <div class="branches" id="branchesBox"></div>
+  </div>
+</section>
+
+<!-- reviews -->
+<section class="sec sec--tint" id="reviews" hidden>
+  <div class="wrap">
+    <div class="sec__head">
+      <div>
+        <div class="sec__kicker">What people say</div>
+        <h2 class="sec__title">كلام العملاء</h2>
+      </div>
+      <div class="rev__avg" id="revAvg"></div>
+    </div>
+    <div class="revbars" id="revBars" hidden></div>
+    <div class="revform__wrap" id="revFormBox"></div>
+    <div class="revs" id="reviewsBox"></div>
   </div>
 </section>
 
@@ -126,23 +428,31 @@
     <div class="ftr__grid">
       <div>
         <img class="ftr__logo" src="/assets/logo.png" alt="Vitwar">
-        <p style="max-width:34ch">فيتوار — وافل، بان كيك، براونيز وكنافة. Taste the joy, live the sweetness.</p>
+        <p style="max-width:34ch" id="brandLine">فيتوار — وافل، بان كيك، براونيز وكنافة. Taste the joy, live the sweetness.</p>
         <div class="ftr__pay">
-          <span>InstaPay</span><span>Vodafone Cash</span><span>كاش</span>
+          <span>InstaPay</span><span>كاش</span>
         </div>
       </div>
       <div>
         <h4>المنيو</h4>
-        <a href="#menu">الوافل</a>
-        <a href="#menu">طواجن وافل</a>
-        <a href="#menu">براونيز</a>
-        <a href="#menu">ميني بان كيك</a>
+        <a href="/menu/waffles/">الوافل</a>
+        <a href="/menu/casseroles/">طواجن وافل</a>
+        <a href="/menu/brownies/">طواجن براونيز</a>
+        <a href="/menu/konafa/">طواجن كنافة</a>
+        <a href="/menu/mini/">ميني بان كيك</a>
+        <a href="/menu/miniclassic/">ميني بان كيك كلاسيك</a>
+        <a href="/menu/classic/">وافل كلاسيك</a>
+        <a href="/menu/cheesecake/">تشيز كيك</a>
+        <a href="/menu/extras/">إضافات</a>
+        <a href="/menu/drinks/">مشروبات</a>
       </div>
       <div>
         <h4>تواصل</h4>
+        <a href="tel:+201022231335" dir="ltr">الرقم الرسمي · 01022231335</a>
         <a href="tel:01066403999" dir="ltr">التجمع الأول · 01066403999</a>
         <a href="tel:01080802914" dir="ltr">التجمع الخامس · 01080802914</a>
         <a href="/track">تتبع طلبك</a>
+        <button type="button" id="installApp" hidden>ثبّت التطبيق على موبايلك</button>
         <a href="/admin">لوحة الفرع</a>
       </div>
     </div>
@@ -157,13 +467,19 @@
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12Z"/></svg>
 </button>
 
-<div class="cartbar" id="cartbar">
-  <div class="cartbar__info">
-    <b id="cartbarTotal">0 ج.م</b>
-    <small id="cartbarCount">0 صنف</small>
-  </div>
-  <button class="btn btn--gold" id="cartbarGo">اعرض السلة</button>
-</div>
+<button class="quickfab" id="quickFab" type="button" aria-label="اطلب تاني" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 12a8.8 8.8 0 1 0 2.9-6.5"/><path d="M3 4.2v4.6h4.6"/></svg>
+  <span>اطلب تاني</span>
+</button>
+
+<button class="cartbar" id="cartbar" type="button" aria-label="السلة">
+  <span class="cartbar__ic">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h15l-1.7 9H7.5L6 6Z"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M6 6 5 3H2"/></svg>
+    <i id="cartbarCount">0</i>
+  </span>
+  <span class="cartbar__lbl">السلة</span>
+  <b id="cartbarTotal">0 ج.م</b>
+</button>
 
 <div class="ov" id="ov"></div>
 
@@ -192,6 +508,78 @@
   <div class="sheet__foot" id="cartFoot"></div>
 </div>
 
+<!-- add-on attach: pick a paid extra and choose the line it goes on, from the
+     cart, without reopening the item and repicking everything -->
+<div class="sheet" id="addonSheet" role="dialog" aria-modal="true" aria-label="إضافة على الصنف">
+  <div class="sheet__grab"></div>
+  <div class="sheet__head">
+    <h3 id="addonTitle">إضافة</h3>
+    <button class="sheet__x" data-close aria-label="اقفل">✕</button>
+  </div>
+  <div class="sheet__body" id="addonBody"></div>
+  <div class="sheet__foot" id="addonFoot"></div>
+</div>
+
+<!-- review sheet: opens by itself once an order is delivered, and will not
+     close until a star is picked -->
+<div class="sheet" id="favSheet" role="dialog" aria-modal="true" aria-label="المفضلة">
+  <div class="sheet__grab"></div>
+  <div class="sheet__head">
+    <h3>المفضلة</h3>
+    <button class="sheet__x" data-close aria-label="اقفل">✕</button>
+  </div>
+  <div class="sheet__body" id="favBody"></div>
+</div>
+
+<div class="sheet" id="msgSheet" role="dialog" aria-modal="true" aria-label="الرسائل">
+  <div class="sheet__grab"></div>
+  <div class="sheet__head">
+    <h3>الرسائل</h3>
+    <button class="msgclear" id="msgClear" type="button" hidden>مسح الكل</button>
+    <button class="sheet__x" data-close aria-label="اقفل">✕</button>
+  </div>
+  <div class="sheet__body" id="msgBody"></div>
+</div>
+
+<div class="sheet" id="quickSheet" role="dialog" aria-modal="true" aria-label="اطلب على السريع">
+  <div class="sheet__grab"></div>
+  <div class="sheet__head">
+    <h3>اطلب على السريع</h3>
+    <button class="sheet__x" data-close aria-label="اقفل">✕</button>
+  </div>
+  <div class="sheet__body" id="quickBody"></div>
+</div>
+
+<div class="sheet sheet--dark" id="callSheet" role="dialog" aria-modal="true" aria-label="اتصل بالفرع">
+  <div class="sheet__grab"></div>
+  <div class="sheet__head">
+    <h3>اتصل بالفرع</h3>
+    <button class="sheet__x" data-close aria-label="اقفل">✕</button>
+  </div>
+  <div class="sheet__body" id="callBody"></div>
+</div>
+<div class="sheet" id="revSheet" role="dialog" aria-modal="true" aria-label="قيّم طلبك">
+  <div class="sheet__grab"></div>
+  <div class="sheet__head">
+    <h3>قيّم طلبك</h3>
+    <button class="sheet__x" data-close aria-label="اقفل" aria-disabled="true">✕</button>
+  </div>
+  <div class="sheet__body">
+    <p class="revask__lead" id="revAskLead">طلبك وصل. قيّم تجربتك في ViTWAR</p>
+    <div class="revask__stars" id="revAskStars" role="group" aria-label="التقييم">
+      <button type="button" data-rstar="1" aria-label="1">★</button>
+      <button type="button" data-rstar="2" aria-label="2">★</button>
+      <button type="button" data-rstar="3" aria-label="3">★</button>
+      <button type="button" data-rstar="4" aria-label="4">★</button>
+      <button type="button" data-rstar="5" aria-label="5">★</button>
+    </div>
+    <textarea id="revAskText" rows="3" maxlength="400" placeholder="اكتب رأيك (اختياري)"></textarea>
+  </div>
+  <div class="sheet__foot">
+    <button class="btn btn--maroon btn--block" id="revAskSend" type="button" disabled>ابعت التقييم</button>
+  </div>
+</div>
+
 <!-- checkout sheet -->
 <div class="sheet" id="coSheet" role="dialog" aria-modal="true">
   <div class="sheet__grab"></div>
@@ -204,10 +592,20 @@
 </div>
 
 <!-- tracking sheet -->
+<div class="sheet" id="acctSheet" role="dialog" aria-modal="true" aria-label="حسابي">
+  <div class="sheet__grab"></div>
+  <div class="sheet__head">
+    <h3 id="acctTitle">حسابي</h3>
+    <button class="sheet__x" data-close aria-label="اقفل">✕</button>
+  </div>
+  <div class="sheet__body" id="acctBody"></div>
+  <div class="sheet__foot" id="acctFoot"></div>
+</div>
+
 <div class="sheet" id="trackSheet" role="dialog" aria-modal="true">
   <div class="sheet__grab"></div>
   <div class="sheet__head">
-    <h3>طلبك</h3>
+    <h3>طلباتك</h3>
     <button class="sheet__x" data-close aria-label="اقفل">✕</button>
   </div>
   <div class="sheet__body" id="trackBody"></div>
@@ -218,20 +616,121 @@
 <div class="chat" id="chatPanel">
   <div class="sheet__grab"></div>
   <div class="sheet__head">
-    <h3>كلّم فيتوار</h3>
+    <h3 id="brandCall">كلّم فيتوار</h3>
     <button class="sheet__x" data-close-chat aria-label="اقفل">✕</button>
   </div>
+  <!-- who are you: the branch needs a name and a number before the first line -->
+  <div class="chat__id" id="chatId" hidden>
+    <b>قبل ما نبدأ</b>
+    <p>اسمك ورقم موبايلك، عشان الفرع يعرف يرد عليك ويطمن على طلبك.</p>
+    <div class="field"><label for="ciName">اسمك</label><input id="ciName" autocomplete="name" placeholder="اسمك"></div>
+    <div class="field"><label for="ciPhone">الموبايل</label><input id="ciPhone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="01xxxxxxxxx"></div>
+    <div class="chat__id-err" id="ciErr" hidden></div>
+    <button class="btn btn--maroon btn--block" id="ciSave" type="button">ابدأ المحادثة</button>
+  </div>
   <div class="chat__msgs" id="chatMsgs"></div>
-  <div class="chat__in">
+  <p class="chat__locked" id="chatLocked" hidden>
+    الفرع قفل المحادثة دي. لو محتاج حاجة، افتح محادثة جديدة وهنرد عليك.
+    <button type="button" id="chatReopen">افتح محادثة جديدة</button>
+  </p>
+  <div class="chat__in" id="chatComposer">
     <input id="chatInput" placeholder="اكتب رسالتك…" autocomplete="off">
+    <button id="chatMic" type="button" aria-label="سجّل رسالة صوتية">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    </button>
     <button id="chatSend" aria-label="ابعت">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7Z"/></svg>
     </button>
   </div>
+  <div class="chat__rec" id="chatRec" hidden>
+    <span class="chat__rec-dot" aria-hidden="true"></span>
+    <b id="chatRecTime">0:00</b>
+    <span class="chat__rec-hint">بنسجّل…</span>
+    <button type="button" id="chatRecCancel">إلغاء</button>
+    <button type="button" class="chat__rec-send" id="chatRecStop">ابعت</button>
+  </div>
 </div>
 
+<!-- تثبيت تطبيق العميل — نفس شكل سي رانشو: شيت واحد، تطبيق واحد، والنسبة من البايتات -->
+<div class="sheet appsheet" id="appSheet" role="dialog" aria-modal="true" aria-labelledby="appSheetTitle">
+  <div class="sheet__grab"></div>
+  <div class="sheet__head">
+    <h3 id="appSheetTitle">ثبّت تطبيق فيتوار</h3>
+    <button class="sheet__x" data-close aria-label="اقفل">✕</button>
+  </div>
+  <div class="sheet__body">
+    <p class="appsheet__lead">التطبيق على موبايلك: المنيو والطلب وتتبع طلبك من غير ما تفتح المتصفح كل مرة.</p>
+    <div class="appcard">
+      <img class="appcard__ico" src="/apk/icons/vitwar.webp" alt="" width="62" height="62" loading="lazy">
+      <div class="appcard__id">
+        <b>تطبيق فيتوار</b>
+        <span>الإصدار 1.0.1 · 17.6 م.ب · أندرويد 5.1+</span>
+      </div>
+    </div>
+    <div class="apkdl" id="appDl" data-state="idle">
+      <a class="apkdl__btn" href="/apk/Vitwar.apk" download="Vitwar.apk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M5 18h14"/></svg>
+        نزّل التطبيق
+      </a>
+      <div class="apkdl__prog">
+        <div class="apkdl__bar" role="progressbar" aria-label="تحميل تطبيق فيتوار" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="apkdl__fill"></i></div>
+        <div class="apkdl__row"><b class="apkdl__pct">0%</b><span class="apkdl__mb">0 من 17.6 م.ب</span></div>
+        <div class="apkdl__row2"><span class="apkdl__msg">بيبدأ التحميل…</span><button class="apkdl__x" type="button">إلغاء</button></div>
+      </div>
+      <div class="apkdl__done">
+        <p>خلص التحميل. افتح الملف من شريط التنزيلات وسيبه يتثبّت.</p>
+        <a class="apkdl__open" href="#" download="Vitwar.apk">افتح الملف</a>
+        <button class="apkdl__again" type="button">نزّله تاني</button>
+      </div>
+      <div class="apkdl__err">
+        <p>التحميل وقف قبل ما يخلص. جرّب تاني، أو نزّله مباشر.</p>
+        <button class="apkdl__retry" type="button">جرّب تاني</button>
+        <a class="apkdl__direct" href="/apk/Vitwar.apk" download>نزّل مباشر</a>
+      </div>
+    </div>
+  </div>
+  <div class="sheet__foot">
+    <button class="btn btn--line btn--block" type="button" data-close>مش دلوقتي</button>
+  </div>
+</div>
+
+<div class="rcpt" id="receiptView" aria-hidden="true" role="dialog" aria-modal="true" aria-label="ريسيت الطلب"></div>
+
 <div class="toast" id="toast"></div>
+<button class="updbar" id="updBar" type="button" hidden>فيه تحديث جديد · اضغط عشان تحدّث</button>
 
 <script type="module" src="/js/site.js"></script>
+
+
+  <div class="navscrim" id="navScrim" hidden></div>
+  <div class="navdrawer" id="navDrawer" hidden aria-label="القائمة" role="dialog" aria-modal="true">
+    <div class="navdrawer__grab" aria-hidden="true"></div>
+    <div class="navdrawer__head">
+      <img src="/assets/logo.png" alt="Vitwar" class="navdrawer__logo">
+      <button class="navdrawer__x" id="navClose" type="button" aria-label="اقفل">✕</button>
+    </div>
+    <div class="navdrawer__lang" role="group" aria-label="اللغة / Language">
+      <button type="button" data-lang="ar">عربي</button>
+      <button type="button" data-lang="en">English</button>
+    </div>
+    <nav class="navdrawer__nav">
+      <a href="#menu"><i>01</i><span>المنيو</span></a>
+      <a href="/menu/"><i>02</i><span>المنيو كامل</span></a>
+      <a href="#story"><i>03</i><span>المطبخ</span></a>
+      <a href="#branches"><i>04</i><span>الفروع المتاحة</span></a>
+      <a href="/track"><i>05</i><span>تتبع طلبك</span><em class="navdrawer__dot" id="ordDot" hidden></em></a>
+      <button id="msgDrawer" type="button"><i>06</i><span>الرسائل</span><em class="navdrawer__dot" id="msgDot" hidden></em></button>
+      <button id="acctDrawer" type="button"><i>07</i><span>حسابي</span></button>
+      <button id="favDrawer" type="button"><i>08</i><span>المفضلة</span></button>
+      <a href="/assets/vitwar-menu.pdf" download="vitwar-menu.pdf" target="_blank" rel="noopener" id="menuPdf"><i>09</i><span>حمّل المنيو PDF</span></a>
+      <a href="#reviews"><i>10</i><span>التقييمات</span></a>
+      <button id="installDrawer" type="button"><i>11</i><span>ثبّت التطبيق</span></button>
+    </nav>
+    <div class="navdrawer__foot">
+      <button class="navdrawer__call" id="drawerCall" type="button">اتصل بالفرع</button>
+      <span class="navdrawer__ver" id="drawerVer"></span>
+    </div>
+  </div>
+<script src="/js/motion.js" defer></script>
 </body>
 </html>

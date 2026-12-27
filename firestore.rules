@@ -1,0 +1,447 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function mail() {
+      return signedIn() ? request.auth.token.get('email', '') : '';
+    }
+
+    function isOwner() {
+      return mail() == 'moohaandzz4@gmail.com' || mail() == 'hefnykhaled76@gmail.com';
+    }
+
+    function branchAdminMail(b) {
+      return exists(/databases/$(database)/documents/branchConfigs/$(b))
+        ? get(/databases/$(database)/documents/branchConfigs/$(b)).data.get('authEmail', '')
+        : '';
+    }
+
+    function isBranchAdmin(b) {
+      return isOwner()
+        || (mail() != '' && (
+              mail() == branchAdminMail(b)
+              || (b == '5' && mail() == 'user@mohand.local')
+           ));
+    }
+
+    function isStaff() {
+      return isOwner()
+        || mail() == 'user@mohand.local'
+        || (mail() != '' && exists(/databases/$(database)/documents/staff/$(mail())));
+    }
+
+    function isNum(v) {
+      return v is int || v is float;
+    }
+
+    function validNewOrder(b) {
+      let d = request.resource.data;
+      return d.keys().size() <= 40
+        && d.get('branchId', b) == b
+        && d.get('progress', 0) == 0
+        && d.get('seen', false) == false
+        && d.get('decision', 'pending') == 'pending'
+        && d.get('receivedByCustomer', false) == false
+        && isNum(d.get('total', 0)) && d.get('total', 0) >= 0
+        && (!('items' in d) || (d.items is list && d.items.size() <= 100))
+        && signedIn()
+        && d.get('guestUid', '') == request.auth.uid
+        && d.get('customerUid', null) in [null, request.auth.uid]
+        && isNum(d.get('createdAt', 0));
+    }
+
+    function ownsDoc(d) {
+      return signedIn()
+        && (d.get('guestUid', '') == request.auth.uid
+            || d.get('customerUid', null) == request.auth.uid);
+    }
+
+    function chatAccess(b, chatId) {
+      return isBranchAdmin(b)
+        || ownsDoc(get(/databases/$(database)/documents/branches/$(b)/chats/$(chatId)).data);
+    }
+
+    function onlyKeys(allowed) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowed);
+    }
+
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+
+    match /branchConfigs/{branchId} {
+      allow read: if true;
+      allow create, delete: if isOwner();
+      allow update: if isOwner()
+        || (isBranchAdmin(branchId)
+            && request.resource.data.get('authEmail', '') == resource.data.get('authEmail', ''));
+    }
+
+    match /siteAssets/{key} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+
+    match /paymentMethods/{id} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+
+    /* A failed attempt to delete an order, written by /api/delete-alert with the service
+       account. The owner reads it and dismisses it; nobody else sees it. */
+    match /ownerAlerts/{alertId} {
+      allow read, create, delete: if isOwner();
+      allow update: if isOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen', 'seenAt']);
+    }
+
+    match /staff/{email} {
+      allow read: if isOwner();
+      allow write: if isOwner();
+    }
+
+    match /counters/{id} {
+      allow read: if true;
+      allow write: if isStaff();
+      allow create: if id == 'global'
+        && request.resource.data.keys().hasOnly(['next'])
+        && request.resource.data.next == 844;
+      allow update: if isStaff()
+        && id == 'global'
+        && request.resource.data.keys().hasOnly(['next'])
+        && request.resource.data.next == resource.data.next + 1;
+    }
+
+    match /reviews/{id} {
+      allow read: if true;
+      allow create: if false
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.stars is int
+        && request.resource.data.stars >= 1
+        && request.resource.data.stars <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() <= 1000
+        && isNum(request.resource.data.createdAt);
+      allow update, delete: if isStaff();
+    }
+
+    match /customers/{uid} {
+      allow get: if isStaff() || (signedIn() && request.auth.uid == uid);
+      allow list: if isStaff();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'email', 'provider', 'createdAt'])
+        && request.resource.data.get('name', '') is string
+        && request.resource.data.get('name', '').size() <= 80;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'email', 'provider', 'createdAt']);
+      allow delete: if isOwner();
+
+      match /orders/{orderId} {
+        allow read: if isStaff() || (signedIn() && request.auth.uid == uid);
+        /* The copy in the customer's history is written by the server, next to the order. */
+        allow create: if isStaff();
+        allow update: if isStaff()
+          || (signedIn() && request.auth.uid == uid && onlyKeys(['receivedByCustomer']));
+        /* Deleting an order, here or in the branch copy below, is an owner action. An
+           admin may work an order but may not destroy it. */
+        allow delete: if isOwner();
+      }
+
+      match /favorites/{productId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    match /branches/{branchId} {
+      allow read: if true;
+      allow create, delete: if isOwner();
+      allow update: if isBranchAdmin(branchId);
+
+      match /orders/{orderId} {
+        allow get: if isBranchAdmin(branchId) || ownsDoc(resource.data);
+        allow list: if isBranchAdmin(branchId);
+        /* Orders are created by /api/order-create, which proves the caller and, once the
+           sitekey is set, wants a Turnstile token. The client no longer writes here. */
+        allow create: if isBranchAdmin(branchId);
+        allow update: if isBranchAdmin(branchId)
+          || (onlyKeys(['receivedByCustomer'])
+              && request.resource.data.receivedByCustomer == true
+              && resource.data.get('progress', 0) == 100
+              && ownsDoc(resource.data));
+        /* Only the owner accounts may delete an order. The branch admin can create, read
+           and work orders, and cannot destroy one. */
+        allow delete: if isOwner();
+      }
+
+      match /chats/{chatId} {
+        allow get: if isBranchAdmin(branchId) || ownsDoc(resource.data);
+        allow list: if isBranchAdmin(branchId);
+        allow create: if isBranchAdmin(branchId)
+          || (false
+              && request.resource.data.get('guestUid', '') == request.auth.uid
+              && request.resource.data.keys().hasOnly(['name', 'phone', 'status', 'createdAt', 'lastMessageAt', 'lastMessageText', 'lastSender', 'unreadForAdmin', 'unreadForCustomer', 'guestUid'])
+              && request.resource.data.status == 'open'
+              && request.resource.data.lastSender == 'customer'
+              && request.resource.data.name is string
+              && request.resource.data.name.size() <= 80
+              && request.resource.data.phone is string
+              && request.resource.data.phone.size() <= 30);
+        allow update: if isBranchAdmin(branchId)
+          || (ownsDoc(resource.data)
+              && onlyKeys(['lastMessageAt', 'lastMessageText', 'lastSender', 'unreadForAdmin', 'unreadForCustomer', 'typingCustomerAt', 'lastSeenByCustomerAt'])
+              && request.resource.data.get('lastSender', 'customer') == 'customer'
+              && request.resource.data.get('lastMessageText', '').size() <= 2000);
+        allow delete: if isBranchAdmin(branchId);
+
+        match /messages/{messageId} {
+          allow read: if chatAccess(branchId, chatId);
+          allow create: if isBranchAdmin(branchId)
+            || (false
+                && chatAccess(branchId, chatId)
+                && request.resource.data.keys().hasOnly(['sender', 'text', 'createdAt'])
+                && request.resource.data.sender == 'customer'
+                && request.resource.data.text is string
+                && request.resource.data.text.size() <= 2000
+                && isNum(request.resource.data.createdAt));
+          allow update: if isBranchAdmin(branchId);
+          allow delete: if isBranchAdmin(branchId);
+        }
+      }
+
+      match /messages/{messageId} {
+        allow read: if true;
+        allow write: if isBranchAdmin(branchId);
+      }
+
+      match /presence/{sessionId} {
+        allow read: if isBranchAdmin(branchId);
+        allow create, update: if signedIn()
+          && request.resource.data.keys().hasOnly(['updatedAt'])
+          && isNum(request.resource.data.updatedAt);
+        allow delete: if signedIn();
+      }
+
+      match /fcmTokens/{token} {
+        allow read, delete: if isBranchAdmin(branchId);
+        allow create, update: if signedIn()
+          && request.resource.data.keys().hasOnly(['token', 'updatedAt', 'ua'])
+          && request.resource.data.token == token
+          && request.resource.data.get('ua', '').size() <= 400;
+      }
+    }
+
+
+    /* ================= Vitwar (vitwar.pages.dev) ================= */
+    function vitwarStaff() {
+      return signedIn() && exists(/databases/$(database)/documents/vitwar_staff/$(request.auth.uid));
+    }
+
+    function vitwarOwner() {
+      return vitwarStaff()
+        && get(/databases/$(database)/documents/vitwar_staff/$(request.auth.uid)).data.get('role', '') == 'owner';
+    }
+
+    /* Which branch this account works for. A branch admin is one branch and
+       nothing else: before this, any staff token could read any branch's
+       orders and the panel merely hid the rest. */
+    function vitwarStaffBranch() {
+      return vitwarStaff()
+        ? get(/databases/$(database)/documents/vitwar_staff/$(request.auth.uid)).data.get('branchId', '')
+        : '';
+    }
+
+    match /vitwar_cats/{id} {
+      allow read: if true;
+      allow write: if vitwarStaff();
+    }
+
+    /* The add-ons the item sheet offers. Public to read like the menu, written
+       by staff, so the owner's panel can change a price without a deploy. */
+    match /vitwar_extras/{id} {
+      allow read: if true;
+      allow write: if vitwarStaff();
+    }
+
+    match /vitwar_menu/{id} {
+      allow read: if true;
+      allow write: if vitwarStaff();
+    }
+
+    match /vitwar_branches/{id} {
+      allow read: if true;
+      allow write: if vitwarOwner();
+      /* The branch panel sets its own Telegram destinations, so a branch
+         account may change that one field on its own branch and nothing else. */
+      /* A branch account may change its own branch's switchboard and nothing
+         else: where its alerts go, whether it is open or closed, which services
+         it offers, and the date its day was reported. Every other field, and
+         every other branch, stays owner-only. */
+      allow update: if vitwarOwner() || (vitwarStaffBranch() == id
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'tgChats',
+             'status', 'statusAt', 'statusBy',
+             'closeReportFor',
+             'deliveryEnabled', 'deliveryEnabledAt',
+             'cafeEnabled', 'cafeEnabledAt',
+             'pickupEnabled', 'pickupEnabledAt'
+           ]));
+
+      /* A branch's own report markers. Claiming one of these documents is what
+         stops a second close from sending the same day twice, so it is the
+         branch's own write and nobody else's. */
+      match /pushReports/{key} {
+        allow read, create, update, delete: if vitwarOwner() || vitwarStaffBranch() == id;
+      }
+    }
+
+    match /vitwar_settings/{id} {
+      allow read: if true;
+      allow write: if vitwarOwner();
+    }
+
+    match /vitwar_staff/{uid} {
+      allow read: if vitwarOwner() || (signedIn() && request.auth.uid == uid);
+      allow write: if vitwarOwner();
+    }
+
+    match /vitwar_counters/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && id == 'orders' && request.resource.data.keys().hasOnly(['next']);
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['next'])
+        && request.resource.data.next == resource.data.next + 1;
+    }
+
+    match /vitwar_orders/{id} {
+      allow read: if vitwarOwner()
+        || (vitwarStaff() && resource.data.branchId == vitwarStaffBranch())
+        || (signedIn() && resource.data.customerUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.customerUid == request.auth.uid
+        && request.resource.data.status == 'new'
+        && request.resource.data.keys().hasOnly(['num', 'branchId', 'branchName', 'type', 'pickupIn', 'zone', 'geo', 'customer', 'items', 'subtotal', 'total', 'payment', 'payRef', 'proof', 'orderNote', 'status', 'seen', 'customerUid', 'createdAt', 'updatedAt', 'history']);
+      allow update: if vitwarOwner()
+        || (vitwarStaff() && resource.data.branchId == vitwarStaffBranch())
+        || (signedIn() && resource.data.customerUid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['proof', 'payRef', 'updatedAt']));
+      allow delete: if vitwarOwner();
+    }
+
+    // One profile per signed-in uid. A guest who later creates an account keeps
+    // the same uid, so the orders they placed as a guest stay theirs.
+    match /vitwar_customers/{uid} {
+      allow get, create, update: if signedIn() && request.auth.uid == uid;
+      allow read, list, delete: if vitwarStaff();
+    }
+
+    // Offers are public to read so an active one can show on the site; only staff
+    // write them. Nothing here is invented: an offer exists only when the shop makes one.
+    match /vitwar_offers/{id} {
+      allow read: if true;
+      allow write: if vitwarStaff();
+    }
+
+    // A review goes live the moment the customer writes it - the owner asked for
+    // no moderation queue. The shop's control is the delete button in the panel.
+    // The field allowlist stops anything but a review being written here.
+    /* Who is on the site right now. A visitor may write and update exactly one
+       document - their own, keyed by their uid - and only the two fields the
+       heartbeat sets. The panel lists the collection to count them; nothing here
+       lets anyone touch another person's row. */
+    // Devices that receive a push. A client may register itself and refresh its
+    // own row, and nothing else: the role is written only by the server, with
+    // the service account, or a phone could award itself the owner's alerts.
+    match /vitwar_devices/{token} {
+      allow read: if vitwarStaff();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['token','updatedAt','ua','platform','branchId','uid'])
+        && request.resource.data.token == token
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.get('uid','') == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','ua','platform','branchId']);
+      allow delete: if vitwarOwner();
+    }
+
+    match /vitwar_presence/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['at', 'branchId'])
+        && request.resource.data.at is number;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /vitwar_reviews/{id} {
+      allow get, list: if true;
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 400
+        && request.resource.data.keys().hasOnly(['uid','orderId','num','name','rating','text','items','at','atMs']);
+      allow update, delete: if vitwarStaff();
+    }
+
+    // Shop messages: what the shop sends every customer. Public to read so the
+    // inbox works before anyone signs in; only staff write them, and the field
+    // allowlist keeps the shape the site renders fixed.
+    match /vitwar_msgs/{id} {
+      allow get, list: if true;
+      allow create: if vitwarStaff()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.body is string
+        && request.resource.data.body.size() <= 600
+        && request.resource.data.img is string
+        && request.resource.data.img.size() <= 400000
+        && request.resource.data.atMs is int
+        && request.resource.data.keys().hasOnly(['title','body','emoji','img','cover','push','atMs','untilMs','branch','by','kind']);
+      allow update, delete: if vitwarStaff();
+    }
+
+    match /vitwar_chats/{uid} {
+      allow read: if vitwarStaff() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if (signedIn() && request.auth.uid == uid) || vitwarStaff();
+      /* A branch account may delete a conversation on its own branch and no
+         other: the thread carries the branch it belongs to, and the owner keeps
+         the right to delete any. */
+      allow delete: if vitwarOwner()
+        || (vitwarStaffBranch() != '' && resource.data.get('branchId','') == vitwarStaffBranch());
+      match /messages/{messageId} {
+        allow read: if vitwarStaff() || (signedIn() && request.auth.uid == uid);
+        allow create: if (signedIn() && request.auth.uid == uid) || vitwarStaff();
+        // one person may touch exactly one thing on a message: their own reaction.
+        // The customer on their own thread, or a branch member on any thread.
+        allow update: if vitwarOwner() || (
+          signedIn() && (request.auth.uid == uid || vitwarStaff())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+          && request.resource.data.get('reactions', {}).diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([request.auth.uid])
+          && (
+               !(request.auth.uid in request.resource.data.get('reactions', {}))
+               || (request.resource.data.get('reactions', {})[request.auth.uid] is string
+                   && request.resource.data.get('reactions', {})[request.auth.uid].size() <= 8)
+             )
+        );
+        allow delete: if vitwarOwner()
+          || (vitwarStaffBranch() != ''
+              && get(/databases/$(database)/documents/vitwar_chats/$(uid)).data.get('branchId','') == vitwarStaffBranch());
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
