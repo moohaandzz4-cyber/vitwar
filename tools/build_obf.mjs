@@ -129,8 +129,9 @@ for (const [from, to] of map) {
     }
     s = s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').replace(/\s*([{}:;,>])\s*/g, '$1').trim();
     fs.writeFileSync(dest, s);
-  } else if (from.endsWith('/motion.js')) {
-    /* motion.js is served exactly as the review build shipped it; it is only renamed */
+  } else if (false) {
+    /* nothing is copied verbatim any more: motion.js used to be, and it was the
+       one readable file left in the precache list */
     fs.copyFileSync(src, dest);
   } else {
     const code = fs.readFileSync(src, 'utf8');
