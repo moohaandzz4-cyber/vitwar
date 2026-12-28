@@ -892,3 +892,35 @@ html[data-style="dark"] .chgroup__label,html[data-style="dark"] .chrow__n,html[d
 .tmsg__quote{margin:0 0 6px;padding:5px 9px;border-inline-start:3px solid rgba(var(--brand-rgb),.4);background:rgba(var(--brand-rgb),.07);border-radius:8px;font-size:12px;line-height:1.4}
 .tmsg__quote b{display:block;font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:2px}
 .tmsg__quote span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.85}
+
+/* ---------- the header on a phone ----------
+   The top row held the logo, the name, the connection light, the branch select,
+   the signed-in name and three buttons in one non-wrapping flex row. On a phone
+   the row's content is wider than the screen, so the row overflowed the page -
+   the whole panel became 908px wide inside a 390px screen - and the three
+   buttons were squeezed to nothing. That is why خروج could not be seen at all.
+
+   Two rows instead: the actions stay at the top right where they can be
+   reached, the branch and the signed-in name drop to the second row, and the
+   tab strip stops being sticky so the taller header never covers it. */
+@media (max-width:760px){
+  .top{flex-wrap:wrap;gap:8px;padding:8px 12px}
+  .top__out{order:0;flex:0 0 auto;font-size:12.5px;padding:7px 11px}
+  .top__logo{order:1;height:26px}
+  .top__name{order:2;font-size:14px}
+  .top .dot{order:3}
+  .top__spacer{order:4;flex:1 1 0}
+  #branchSel{order:5;flex:1 1 100%;max-width:none;margin-top:2px}
+  #who{order:6;flex:0 0 auto;font-size:12px}
+  .tabs{position:static;padding-top:10px}
+  .main{padding:12px}
+}
+
+/* On a wide screen the header's actions were glued to the window's left edge,
+   a metre away from everything they act on. The header now lines up with the
+   content column underneath it, so خروج sits at the edge of the panel rather
+   than at the edge of the monitor. */
+@media (min-width:1000px){
+  .top{padding-inline:max(16px,calc((100vw - 1112px)/2))}
+  .tabs{padding-inline:max(16px,calc((100vw - 1112px)/2))}
+}
