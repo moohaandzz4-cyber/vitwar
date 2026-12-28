@@ -1182,6 +1182,14 @@ function wireMenuSearch() {
   run();
 }
 
+const OCCASION_WORD = {
+  ramadan: "رمضان", eid: "العيد", moulid: "المولد", mothers: "عيد الأم",
+  newyear: "سنة جديدة", winter: "الشتاء",
+};
+const OCCASION_WORD_EN = {
+  ramadan: "Ramadan", eid: "Eid", moulid: "Moulid", mothers: "Mother's Day",
+  newyear: "New Year", winter: "Winter",
+};
 function offerCardHTML(o) {
   const { sum, pct, price } = offerPrice(o);
   const parts = offerParts(o);
@@ -1189,8 +1197,13 @@ function offerCardHTML(o) {
   /* An offer carries its own name in both languages, so it reads through the
      same helper the menu items use rather than falling back to Arabic. */
   const name = itemName(o);
+  /* An occasion is a look, not a sticker: the card carries the occasion name so
+     the palette, the frame and the seal all come from one attribute. */
+  const occ = String(o.occasion || "").trim();
+  const occWord = OCCASION_WORD[occ] || "";
   return `
-    <article class="card card--offer" data-offer="${esc(o.id)}">
+    <article class="card card--offer" data-offer="${esc(o.id)}"${occ ? ` data-occ="${esc(occ)}"` : ""}>
+      ${occWord ? `<span class="occ-seal">${esc(isEN() ? (OCCASION_WORD_EN[occ] || occWord) : occWord)}</span>` : ""}
       <div class="card__media">
         <img src="${esc(offerImgSrc(o))}" alt="${esc(name)}" loading="lazy" decoding="async">
         ${pct ? `<span class="card__sale">${esc(saleStrip(pct))}</span>` : ""}

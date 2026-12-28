@@ -2373,3 +2373,73 @@ html[data-style="dark"] #installApp{color:#fff;background:linear-gradient(135deg
   background:linear-gradient(to bottom, rgba(0,0,0,.52), rgba(0,0,0,.30));
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
 }
+
+/* ---------- occasion themes on offer cards ----------
+   An occasion is a look, not a sticker over the photo. Each one brings its own
+   ink, its own metal, its own frame and its own motif, and Vitwar's card shape
+   stays exactly as it is: only the light around the card changes. */
+.card--offer[data-occ]{position:relative}
+.card--offer[data-occ] .card__media{position:relative;overflow:hidden}
+.card--offer[data-occ]::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  border:1.5px solid var(--occ-line);
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.72), inset 0 0 0 4px var(--occ-line-soft);
+}
+.card--offer[data-occ] .card__media::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:var(--occ-motif);background-size:var(--occ-motif-size,18px 18px);
+  opacity:.55;
+}
+.occ-seal{
+  /* on the far corner from the discount strip: the two pills collided */
+  position:absolute;inset-inline-end:12px;top:-11px;z-index:4;
+  font:700 11.5px/1 var(--f-body),system-ui,sans-serif;letter-spacing:.02em;
+  padding:6px 11px;border-radius:999px;
+  background:var(--occ-ink);color:var(--occ-on);border:1px solid var(--occ-line);
+  box-shadow:0 8px 20px -10px rgba(0,0,0,.6);
+}
+.card--offer[data-occ] .card__price{background:var(--occ-ink);color:var(--occ-on)}
+.card--offer[data-occ] .card__sale{background:var(--occ-ink);color:var(--occ-on)}
+.card--offer[data-occ] .card__add{background:var(--occ-ink);color:var(--occ-on);border-color:transparent}
+.card--offer[data-occ] .card__add svg{color:var(--occ-line)}
+
+/* رمضان: ليل أخضر، نحاس، ونور فانوس */
+.card--offer[data-occ="ramadan"]{
+  --occ-ink:#0E2A24;--occ-on:#F4E7C8;--occ-line:#C9A227;--occ-line-soft:rgba(201,162,39,.38);
+  --occ-motif:radial-gradient(circle at 5px 5px, rgba(201,162,39,.6) 1.1px, transparent 1.5px),
+              radial-gradient(circle at 14px 14px, rgba(244,231,200,.35) 1px, transparent 1.4px);
+  --occ-motif-size:19px 19px;
+}
+/* العيد: خمري ڤيتوار ودهب، ومش لافتة حمرا */
+.card--offer[data-occ="eid"]{
+  --occ-ink:#4A1230;--occ-on:#FBEBC8;--occ-line:#E0B24A;--occ-line-soft:rgba(224,178,74,.4);
+  --occ-motif:radial-gradient(circle at 4px 4px, rgba(224,178,74,.65) 1.3px, transparent 1.7px),
+              radial-gradient(circle at 15px 11px, rgba(251,235,200,.4) 1px, transparent 1.4px);
+  --occ-motif-size:22px 22px;
+}
+/* المولد: عنبر وحلوى، خط فوانيس */
+.card--offer[data-occ="moulid"]{
+  --occ-ink:#5A3410;--occ-on:#FBEFD8;--occ-line:#D79A3A;--occ-line-soft:rgba(215,154,58,.42);
+  --occ-motif:radial-gradient(circle at 50% 0, rgba(215,154,58,.55) 1.4px, transparent 1.8px);
+  --occ-motif-size:16px 22px;
+}
+/* عيد الأم: ورد وبلاش، شريط مش زركشة */
+.card--offer[data-occ="mothers"]{
+  --occ-ink:#8E2A52;--occ-on:#FFF2F6;--occ-line:#E7A0BC;--occ-line-soft:rgba(231,160,188,.45);
+  --occ-motif:radial-gradient(circle at 6px 6px, rgba(231,160,188,.6) 1.6px, transparent 2px);
+  --occ-motif-size:20px 20px;
+}
+/* رأس السنة: حبر وذهب وشَرَر */
+.card--offer[data-occ="newyear"]{
+  --occ-ink:#171114;--occ-on:#F7E6B6;--occ-line:#D9B45A;--occ-line-soft:rgba(217,180,90,.38);
+  --occ-motif:radial-gradient(circle at 3px 3px, rgba(247,230,182,.75) 1px, transparent 1.5px),
+              radial-gradient(circle at 12px 14px, rgba(217,180,90,.55) 0.9px, transparent 1.3px);
+  --occ-motif-size:18px 18px;
+}
+/* الشتاء: كاكاو وكريم */
+.card--offer[data-occ="winter"]{
+  --occ-ink:#3E2418;--occ-on:#F8EEDF;--occ-line:#B98A63;--occ-line-soft:rgba(185,138,99,.4);
+  --occ-motif:radial-gradient(circle at 5px 5px, rgba(248,238,223,.5) 1.2px, transparent 1.6px);
+  --occ-motif-size:17px 17px;
+}
+@media (prefers-reduced-motion: reduce){ .card--offer[data-occ]{transition:none} }

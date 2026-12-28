@@ -2840,6 +2840,10 @@ function openOfferEditor(id) {
       <div class="field"><label>اسم العرض بالعربي</label><input id="ofAr" value="${esc(o ? o.ar : "")}" placeholder="مثال: عرض الوافل العائلي"></div>
       <div class="field"><label>Offer name in English</label><input id="ofEn" dir="ltr" value="${esc(o ? o.en : "")}" placeholder="Family waffle deal"></div>
       <div class="field"><label>الخصم ٪</label><input id="ofPct" type="number" min="0" max="90" step="1" value="${esc(o ? o.pct : 20)}"></div>
+      <div class="field"><label>مناسبة العرض</label>
+        <select id="ofOcc">${[["","بدون مناسبة"],["ramadan","رمضان"],["eid","العيد"],["moulid","المولد"],["mothers","عيد الأم"],["newyear","سنة جديدة"],["winter","الشتاء"]].map(([k,l])=>`<option value="${k}"${((o && o.occasion) || "")===k?" selected":""}>${l}</option>`).join("")}</select>
+        <span class="field__hint">المناسبة بتغيّر شكل كارت العرض على الموقع: الإطار، الختم، ولون السعر — مش بس لافتة.</span>
+      </div>
       <div class="field"><label>صورة العرض</label>
         <input id="ofImg" type="file" accept="image/*">
         <div class="offerprev" id="ofPrev">${o && o.img ? `<img src="${esc(offerImgSrc(o))}" alt="">` : ""}</div>
@@ -2893,7 +2897,7 @@ function openOfferEditor(id) {
     const btn = $("#ofSave");
     btn.disabled = true; btn.textContent = "بيتحفظ…";
     try {
-      const data = { ar, en, pct: Math.round(Number($("#ofPct").value) || 0), items, img: imgData, active: o ? o.active !== false : true, sort: o ? (o.sort || 0) : state.offers.length };
+      const data = { ar, en, pct: Math.round(Number($("#ofPct").value) || 0), items, img: imgData, occasion: String(($("#ofOcc") || {}).value || ""), active: o ? o.active !== false : true, sort: o ? (o.sort || 0) : state.offers.length };
       const id2 = await FB.saveOffer(o ? o.id : null, data);
       const saved = { id: id2, ...data };
       state.offers = o ? state.offers.map((x) => (x.id === o.id ? saved : x)) : [...state.offers, saved];
