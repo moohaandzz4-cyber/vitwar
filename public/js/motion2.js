@@ -54,7 +54,7 @@
       { transform: 'translate3d(0,0,0) scale(1)', opacity: 1, offset: 0 },
       { transform: 'translate3d(' + (dx * 0.45) + 'px,' + (dy * 0.45 - lift) + 'px,0) scale(.7)', opacity: 1, offset: .52 },
       { transform: 'translate3d(' + dx + 'px,' + dy + 'px,0) scale(.24)', opacity: .2, offset: 1 }
-    ], { duration: ms || 420, easing: 'cubic-bezier(.32,.06,.24,1)' });
+    ], { duration: ms || 360, easing: 'cubic-bezier(.32,.06,.24,1)' });
     a.finished.finally(() => { el.remove(); ring(to); });
   }
   doc.addEventListener('click', (e) => {
@@ -69,8 +69,8 @@
     const from = img ? img.getBoundingClientRect() : btn.getBoundingClientRect();
     if (!from.width) return;
     flying = true;
-    fly(from, img, to, 420);
-    setTimeout(() => { flying = false; }, 480);
+    fly(from, img, to, 360);
+    setTimeout(() => { flying = false; }, 420);
   }, true);
 
   /* ---------------- 2. the story photo drifts under the scroll ----------------
@@ -110,51 +110,34 @@
   }
 
 
-  /* ---------------- 4. the floating pills never sit on an add button ----------------
-     They leave while the page is moving down, and once the scroll stops they
-     only come back if no add button is under them. Measured, not guessed: the
-     rects of the two pills against the rects of the add buttons on screen. */
-  function fabs() {
-    const chat = doc.getElementById('chatFab');
-    const quick = doc.getElementById('quickFab');
+  /* ---------------- 4. the cart bar steps aside, cheaply ----------------
+     The side buttons never hide: they are stable, on every scroll position.
+     The cart bar is the one thing that can still cover a real button, so at
+     rest it checks what is under its own edge with five hit tests, not by
+     measuring every button on the page. */
+  function barGuard() {
     const bar = doc.getElementById('cartbar');
-    const ftr = doc.querySelector('.ftr');
-    if (!chat && !quick) return;
-    let lastY = scrollY, idle = null;
-    const pills = () => [chat, quick].filter((el) => el && !el.hidden && el.getBoundingClientRect().width > 0);
-    const hits = (box, sel, skip) => {
-      for (const a of doc.querySelectorAll(sel)) {
-        if (skip && a.closest(skip)) continue;
-        const r = a.getBoundingClientRect();
-        if (r.width === 0 || r.bottom < 0 || r.top > innerHeight) continue;
-        if (r.left < box.right + 6 && r.right > box.left - 6 && r.top < box.bottom + 6 && r.bottom > box.top - 6) return true;
-      }
-      return false;
-    };
-    const clear = () => {
-      const away = doc.body.classList.contains('fabs-away') ? 20 : 0;
-      const boxes = pills().map((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top - away, bottom: r.bottom - away }; });
+    if (!bar) return;
+    let idle = null;
+    const check = () => {
+      if (!bar.classList.contains('show')) { doc.body.classList.remove('cartbar-away'); return; }
+      const r = bar.getBoundingClientRect();
+      if (!r.width) return;
       let hit = false;
-      for (const b of boxes) { if (hits(b, '#menuBody .card__add, .card__add, .againcard__btn, .btn')) { hit = true; break; } }
-      if (ftr && ftr.getBoundingClientRect().top < innerHeight - 24) hit = true;
-      doc.body.classList.toggle('fabs-away', hit);
-      doc.body.classList.toggle('in-footer', !!ftr && ftr.getBoundingClientRect().top < innerHeight - 24);
-      if (bar && bar.classList.contains('show')) {
-        const r = bar.getBoundingClientRect();
-        const box = { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
-        doc.body.classList.toggle('cartbar-away', hits(box, 'button, a.btn, .btn', '.cartbar, .obar, .sheet, .hdr, .mnav'));
-      } else {
-        doc.body.classList.remove('cartbar-away');
+      for (const y of [r.top - 8, r.top - 2]) {
+        for (const fx of [0.12, 0.35, 0.5, 0.65, 0.88]) {
+          const el = doc.elementFromPoint(r.left + r.width * fx, y);
+          if (!el || el.closest('.cartbar, .obar, .sheet, .hdr, .mnav')) continue;
+          if (el.closest('button, a.btn, .btn, .card__add, .againcard__btn')) { hit = true; break; }
+        }
+        if (hit) break;
       }
+      doc.body.classList.toggle('cartbar-away', hit);
     };
-    addEventListener('scroll', () => {
-      lastY = scrollY;
-      clearTimeout(idle);
-      idle = setTimeout(clear, 150);
-    }, { passive: true });
-    clear();
-    if (bar && 'MutationObserver' in window) new MutationObserver(clear).observe(bar, { attributes: true, attributeFilter: ['class'] });
-    addEventListener('resize', clear, { passive: true });
+    addEventListener('scroll', () => { clearTimeout(idle); idle = setTimeout(check, 120); }, { passive: true });
+    if ('MutationObserver' in window) new MutationObserver(check).observe(bar, { attributes: true, attributeFilter: ['class'] });
+    addEventListener('resize', check, { passive: true });
+    check();
   }
 
   /* ---------------- 5. one cart bar, and room for it ----------------
@@ -175,7 +158,7 @@
     cartSpace();
     if (reduced()) return;
     drift();
-    fabs();
+    barGuard();
     if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 2500 });
     else setTimeout(warm, 1800);
   }
