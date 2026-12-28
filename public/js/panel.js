@@ -484,9 +484,10 @@ function wireBranchTg() {
     test.disabled = true;
     show("بنبعت…");
     try {
+      const tk = await FB.token();
       const r = await fetch("/api/tg", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...(tk ? { authorization: "Bearer " + tk } : {}) },
         body: JSON.stringify({ branchId: id, chats, text: `رسالة تجريبية من فيتوار — ${b.ar || id}\nلو وصلتك، التنبيهات شغالة.` }),
       });
       const j = await r.json().catch(() => ({}));

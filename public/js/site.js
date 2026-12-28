@@ -2158,9 +2158,10 @@ async function alertBranch(o, branch) {
     .filter((x, i, a) => a.indexOf(x) === i);
   if (!chats.length) return;
   try {
+    const tk = await FB.token();
     await fetch("/api/tg", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...(tk ? { authorization: "Bearer " + tk } : {}) },
       body: JSON.stringify({
         branchId: branch.id,
         chats,

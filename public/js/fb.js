@@ -318,6 +318,14 @@ function published() {
   return publishedOnce;
 }
 
+/* The id token for whatever session this page has, customer or staff. The API
+ * routes take this instead of trusting anything in the request body. */
+export async function token() {
+  const u = auth.currentUser;
+  if (!u || !u.getIdToken) return null;
+  try { return await u.getIdToken(); } catch (e) { return null; }
+}
+
 /* Ask the server to rebuild that document. Fire and forget: a save must never
  * wait on a publish, and a publish that fails changes nothing the panel just
  * did - the next save asks again. The server reads the database itself, so this
