@@ -245,7 +245,11 @@ async function submit() {
     }
     await claimLocalOrders(user, data.phone);
     await loadServerOrders();
-    profileCache = (await FB.getProfile(user.uid)) || { ...data, history: [] };
+    /* what was typed wins over a cached read: the profile write above can come
+       back from Firestore's local cache still showing the old record, and the
+       account sheet must never show "—" for the email just written */
+    const fresh = await FB.getProfile(user.uid);
+    profileCache = { ...(fresh || {}), ...data, history: (fresh && fresh.history) || [] };
     applyProfileToCheckout();
     ctx.toast(mode === "up" ? "الحساب اتعمل ✓" : "أهلاً بيك تاني ✓");
     mode = "in";
