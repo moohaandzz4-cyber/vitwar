@@ -331,7 +331,9 @@ export function normaliseItem(it) {
  * have always taken, which ends at the list in menu-data.js. The site can be
  * slower to open on a bad day; it can never open empty.
  */
-const PUBLISHED_URL = "/api/menu";
+/* The build version is part of the address, so a new build can never be answered
+   with the previous build's cached menu. The route revalidates as well. */
+const PUBLISHED_URL = "/api/menu?v=" + encodeURIComponent(window.SITE_VERSION || "1");
 let publishedOnce = null;
 function published() {
   if (!publishedOnce) {

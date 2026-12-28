@@ -17,7 +17,11 @@ const KEY = "menu:v1";
    cached copy somewhere has to expire before it is seen; a minute is short enough
    that an edit shows up while the panel is still open, and long enough that a
    busy evening is a handful of KV reads rather than one per page load. */
-const CACHE = "public, max-age=60, s-maxage=60, stale-while-revalidate=300";
+/* A menu served stale is a wrong price on a customer's screen: the edge was still
+   handing out yesterday's copy long after the shop had published a new one. So
+   the copy is revalidated on every load instead of trusted for a minute:
+   unchanged costs a 304, changed is fresh at once. */
+const CACHE = "no-cache, must-revalidate";
 
 export async function onRequestGet({ env, request }) {
   try {
