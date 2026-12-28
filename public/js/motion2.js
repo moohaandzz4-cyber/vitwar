@@ -158,7 +158,41 @@
     cartSpace();
     if (reduced()) return;
     drift();
+  /* ---------------- the side pills step aside, never disappear ----------
+     He asked for stable, which means never vanishing - it does not mean a pill
+     may sit on an add button. So a pill keeps its place and only shifts up when
+     its own resting rect would cover an add button in the viewport. Six rects at
+     most, once the scroll settles, and the resting rect is used rather than the
+     animated one so a transition cannot hide the overlap. */
+  function fabGuard() {
+    let idle = null;
+    const check = () => {
+      const pills = doc.querySelectorAll('.chatfab, .quickfab');
+      if (!pills.length) return;
+      const adds = [...doc.querySelectorAll('.card__add, .againcard__btn')]
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width > 0 && r.bottom > 0 && r.top < innerHeight);
+      for (const el of pills) {
+        const cur = parseFloat(el.style.getPropertyValue('--fab-nudge')) || 0;
+        const r0 = el.getBoundingClientRect();
+        const rest = { left: r0.left, right: r0.right, top: r0.top - cur, bottom: r0.bottom - cur };
+        let nudge = 0;
+        for (let step = 0; step <= 3; step += 1) {
+          const top = rest.top - 68 * step, bottom = rest.bottom - 68 * step;
+          const hit = adds.some((a) => !(rest.right < a.left || rest.left > a.right || bottom < a.top || top > a.bottom));
+          if (!hit) { nudge = -68 * step; break; }
+          nudge = -68 * 3;
+        }
+        el.style.setProperty('--fab-nudge', nudge + 'px');
+      }
+    };
+    addEventListener('scroll', () => { clearTimeout(idle); idle = setTimeout(check, 140); }, { passive: true });
+    addEventListener('resize', check, { passive: true });
+    check();
+  }
+
     barGuard();
+    fabGuard();
     if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 2500 });
     else setTimeout(warm, 1800);
   }

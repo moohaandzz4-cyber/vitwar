@@ -26,7 +26,8 @@
    A blur filter across a 69-card grid is the one thing that costs frames on a
    mid-range phone, so the settle is opacity plus a hair of scale. Same feel,
    none of the paint. */
-img.mt-img{opacity:0;filter:none;transform:scale(1.012);transition:opacity 200ms var(--m2-soft),transform 300ms var(--m2-out)}
+/* transform only: a card image that misses the reveal class still shows */
+img.mt-img{opacity:1;filter:none;transform:scale(1.012);transition:transform 300ms var(--m2-out)}
 img.mt-img.mt-in{opacity:1;filter:none;transform:none}
 .card__media img{transition:transform 380ms var(--m2-out),opacity 260ms var(--m2-soft)}
 
@@ -96,3 +97,7 @@ body.cartbar-away .cartbar{transform:translateY(calc(100% + 20px))!important;opa
   :where(.btn,.hdr__ic,.mnav button,.mnav a,.card__add,.card__fav,.sheet__x,.obar__go,.againcard__btn,.seg button,.qty button):active{transform:none}
   ::view-transition-old(root),::view-transition-new(root){animation:none!important}
 }
+
+/* a pill that would cover an add button steps up instead of fading out */
+.chatfab,.quickfab{transform:translateY(var(--fab-nudge,0px));transition:transform .24s var(--m2-out),opacity .2s var(--m2-soft)}
+body.scrolled .chatfab,body.scrolled .quickfab{transform:translateY(var(--fab-nudge,0px))}

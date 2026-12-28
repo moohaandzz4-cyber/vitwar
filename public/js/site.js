@@ -306,10 +306,13 @@ function renderStatus() {
   const s = state.settings || {};
   const hours = lat(s.hours || "");
   const now = cairoMinutes();
-  const byClock = insideHours(clockMinutes(s.hoursFrom), clockMinutes(s.hoursTo), now);
-  const shutByFlag = list.every(b => b.open === false || effectiveStatus(b) === "closed");
-  /* The clock decides. A branch switched off in the panel closes it early. */
-  const isOpen = shutByFlag ? false : (byClock === null ? true : byClock);
+  /* The branch decides, and effectiveStatus() is where that decision lives: a
+     state a human set in the panel (statusBy) wins over the hours, and the hours
+     only answer when nobody set one. The bar used to run its own clock check on
+     top of that, so a branch switched open in the panel still read closed until
+     the schedule agreed, and a busy branch never showed at all. */
+  const states = list.map(b => (b.open === false ? "closed" : effectiveStatus(b)));
+  const isOpen = states.some(st => st !== "closed");
   const dot = $("#statusDot"), t = $("#statusTxt"), sub = $("#statusSub");
   bar.hidden = false;
   if (isOpen) {
