@@ -605,7 +605,11 @@ html:not([data-style="dark"]) .ftr__bottom{border-top-color:rgba(var(--brand-rgb
 .card__price s{opacity:.5;font-weight:600;font-size:11.5px;margin-inline-end:2px}
 /* Offers are few, so they fill the row instead of sitting in a four-column grid
    with empty cells beside them: two offers are half a row each, one is a band. */
-#cat-offers .grid{display:flex;flex-wrap:wrap;gap:clamp(12px,2vw,22px)}
+/* An offer is a card, not a poster: one offer reads as one card in the same
+   row rhythm as the menu, never as a full-width billboard. */
+#cat-offers .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(12px,2vw,22px)}
+@media(min-width:720px){#cat-offers .grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1080px){#cat-offers .grid{grid-template-columns:repeat(4,1fr)}}
 #cat-offers .card{flex:1 1 150px;min-width:0}
 /* On a wide screen a lone offer used to stretch into a full-width billboard
    taller than the viewport. Cards keep a card's width and the row stays a row. */
@@ -2457,3 +2461,9 @@ html[data-style="dark"] #installApp{color:#fff;background:linear-gradient(135deg
   .card--offer .card__price s{opacity:.85;font-size:12px;margin-inline-end:6px;font-weight:700}
   .card--offer[data-occ] .occ-seal{top:9px;inset-inline-end:9px}
 }
+
+/* The floating repeat-order control may sit over the page, but not over a card's
+   words. Inside the menu, where the cards are, it steps aside; it comes back the
+   moment the menu is out of view. */
+body.in-menu .quickfab{opacity:0;pointer-events:none;transform:translateY(6px)}
+@media (prefers-reduced-motion: reduce){ body.in-menu .quickfab{transform:none} }

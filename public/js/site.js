@@ -265,6 +265,7 @@ async function init() {
   guardShop();
 
   if (location.pathname.replace(/\/$/, "") === "/track") setTimeout(openTrackLookup, 300);
+  watchMenuForFab();
   const hash = location.hash.replace("#", "");
   if (hash && hash !== "menu") setTimeout(() => document.getElementById(hash)?.scrollIntoView({ behavior: "smooth" }), 400);
 }
@@ -3665,6 +3666,19 @@ function againLine(line) {
   const choiceTxt = parts.join(" · ");
   const extraTxt = extraNames.filter((n) => !missing.includes(n)).join(" · ");
   return { it, s, unit, choiceTxt, extraTxt, missing, qty: Math.max(1, Number(line.qty) || 1) };
+}
+
+/* The menu is where the cards live, so the floating repeat control steps aside
+   there: a fixed control that covers a card's title is worse than one that
+   waits for you to scroll back up. */
+function watchMenuForFab() {
+  const menu = document.getElementById("menu");
+  if (!menu || typeof IntersectionObserver === "undefined") return;
+  const io = new IntersectionObserver((rows) => {
+    const any = rows.some((r) => r.isIntersecting);
+    document.body.classList.toggle("in-menu", any);
+  }, { rootMargin: "-40px 0px -40px 0px", threshold: 0 });
+  io.observe(menu);
 }
 
 function reorderLast() {
