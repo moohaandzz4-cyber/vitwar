@@ -787,6 +787,10 @@ function wireMnavFade() {
   addEventListener("resize", paint);
   paint();
 }
+/* A card renders its photo about 175px wide, so it should not decode a
+   1000px original. Every menu photo has a 400px sibling; the item sheet keeps
+   the original, which is why this is only wired into the card. */
+function smallOf(f) { return /\.webp$/i.test(f) ? f.replace(/\.webp$/i, "-400.webp") : ""; }
 function imgFor(c) {
   const m = { waffles: "cat-waffles.webp", casseroles: "cat-casseroles.webp", brownies: "cat-brownies.webp", konafa: "cat-konafa.webp", mini: "cat-mini.webp", miniclassic: "cat-mini-classic.webp", classic: "cat-classic.webp", cheesecake: "cat-cheesecake.webp", extras: "cat-extras.webp", drinks: "cat-drinks.webp" };
   return m[c.id] || (c.img || "cat-waffles.webp").replace(".png", ".webp");
@@ -1245,7 +1249,7 @@ function cardHTML(it) {
   return `
     <article class="card ${sold ? "card--sold" : ""}" data-id="${esc(it.id)}">
       <div class="card__media">
-        <img src="/assets/${esc(it.img || imgFor(cat || { id: it.cat }))}" alt="${esc(it.ar)}" data-cat="${esc(it.cat)}" onerror="imgFallback(this)" loading="lazy" decoding="async">
+        <img src="/assets/${esc(it.img || imgFor(cat || { id: it.cat }))}"${smallOf(it.img || imgFor(cat || { id: it.cat })) ? ` srcset="/assets/${esc(smallOf(it.img || imgFor(cat || { id: it.cat })))} 400w, /assets/${esc(it.img || imgFor(cat || { id: it.cat }))} 1000w" sizes="(max-width: 520px) 45vw, 210px"` : ""} alt="${esc(it.ar)}" data-cat="${esc(it.cat)}" onerror="imgFallback(this)" loading="lazy" decoding="async">
         ${sold ? `<span class="card__sold">مش متاح حاليًا</span>`
           : ((it.tags || []).includes("hot") ? `<span class="card__tag">الأكثر طلبًا</span>` : "")}
         <span class="card__price">${priceTxt}</span>
