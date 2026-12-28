@@ -2286,3 +2286,38 @@ html[data-style="dark"] .hdr__logo::before{
    what made the page feel heavy. The intrinsic size keeps the scroll height
    stable while a card is skipped. */
 #menuBody .card{content-visibility:auto;contain-intrinsic-size:auto 290px}
+
+/* ---------- the install prompt, marked as the recommended thing ----------
+   The owner's own words stay; the only new word is the label. Pink glass
+   rather than a generic banner: a soft wash, a hairline edge and a real blur,
+   so it belongs to the page instead of sitting on top of it. */
+.rec-pill{
+  display:inline-flex;align-items:center;gap:5px;flex:none;
+  font-family:var(--f-body);font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.04em;
+  color:#7A1230;
+  background:linear-gradient(135deg,#FFE7EF,#FFC9DB 62%,#FFB4CD);
+  border:1px solid rgba(255,255,255,.8);
+  border-radius:999px;padding:4px 9px 3px;
+  box-shadow:0 6px 14px -8px rgba(158,22,60,.55),inset 0 1px 0 rgba(255,255,255,.85);
+  white-space:nowrap;vertical-align:middle;
+}
+.rec-pill::before{content:"";width:5px;height:5px;border-radius:50%;background:#E23B6D;box-shadow:0 0 0 3px rgba(226,59,109,.18)}
+html[data-style="dark"] .rec-pill{color:#FFE4EC;background:linear-gradient(135deg,rgba(226,59,109,.45),rgba(226,59,109,.20));border-color:rgba(255,255,255,.22);box-shadow:0 8px 18px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.18)}
+
+#installApp{
+  display:inline-flex;align-items:center;gap:8px;
+  font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;
+  padding:9px 13px;border-radius:999px;margin:6px 0 10px;
+  color:var(--maroon-ink);
+  background:linear-gradient(135deg,rgba(255,255,255,.88),rgba(255,231,239,.92));
+  border:1px solid rgba(var(--accent-rgb),.30);
+  -webkit-backdrop-filter:blur(8px) saturate(1.1);backdrop-filter:blur(8px) saturate(1.1);
+  box-shadow:0 10px 22px -14px rgba(var(--accent-rgb),.8),inset 0 1px 0 rgba(255,255,255,.9);
+  transition:transform .16s var(--ease),box-shadow .2s;
+}
+#installApp[hidden]{display:none}
+#installApp:active{transform:scale(.97)}
+html[data-style="dark"] #installApp{color:#fff;background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(226,59,109,.24));border-color:rgba(255,255,255,.22);box-shadow:0 10px 22px -16px #000,inset 0 1px 0 rgba(255,255,255,.16)}
+
+.navdrawer__rec{position:absolute;inset-inline-end:2px;top:50%;transform:translateY(-50%);pointer-events:none}
+@media (prefers-reduced-motion: reduce){ #installApp{transition:none} }

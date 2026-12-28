@@ -400,28 +400,24 @@ async function renderSignedIn(body, foot, user) {
    a mobile account: an address the customer has confirmed. A derived
    @mobile.vitwar.app address is not an inbox, so it reads as none. */
 function emailBlock(em, pend) {
+  /* v6.219: the add/change-email affordance is OFF. Linking an address to a
+     mobile account turns the address into the account's sign-in identifier,
+     which takes the number away from a customer who has always signed in with
+     it, and it also takes away the reset-by-number path. Both were measured on
+     a real account, not assumed. Nothing is offered until the owner decides how
+     he wants this to work; the status line still reports an address if an
+     account ever carries one. */
   if (pend) {
     return `
     <div class="acct__sec">الإيميل</div>
-    <div class="note" style="margin:0 0 10px">بعتنالك لينك تأكيد على <b dir="ltr">${esc(pend)}</b>. افتحه، وبعدها الإيميل ده يبقى على حسابك ولينك تغيير الباسورد يتبعت عليه.</div>
-    <button class="acct__link" id="acctEmailBtn" type="button">غيّر الإيميل</button>`;
+    <div class="note" style="margin:0 0 10px">بعتنالك لينك تأكيد على <b dir="ltr">${esc(pend)}</b>. افتحه، وبعدها الإيميل ده يبقى على حسابك.</div>`;
   }
-  if (em.kind === "confirmed") {
+  if (em.kind === "confirmed" || em.kind === "unconfirmed") {
     return `
     <div class="acct__sec">الإيميل</div>
-    <div class="note" style="margin:0 0 10px"><b dir="ltr">${esc(em.email)}</b> — مؤكد ✓<br>لينك تغيير الباسورد بيتبعت على الإيميل ده.</div>
-    <button class="acct__link" id="acctEmailBtn" type="button">غيّره</button>`;
+    <div class="note" style="margin:0 0 10px"><b dir="ltr">${esc(em.email)}</b> — ${em.kind === "confirmed" ? "مؤكد ✓" : "لسه مش مؤكد"}</div>`;
   }
-  if (em.kind === "unconfirmed") {
-    return `
-    <div class="acct__sec">الإيميل</div>
-    <div class="note" style="margin:0 0 10px"><b dir="ltr">${esc(em.email)}</b> — لسه مش مؤكد. مفيش لينك بيتحسب عليه لحد ما تأكده.</div>
-    <button class="acct__link" id="acctEmailBtn" type="button">غيّره</button>`;
-  }
-  return `
-    <div class="acct__sec">الإيميل (اختياري)</div>
-    <div class="note" style="margin:0 0 10px">مفيش إيميل على حسابك. ضيفه وأكّده، ولو نسيت الباسورد اللينك يتبعت عليه. من غيره بيتغيّر عن طريق الفرع على 01022231335.</div>
-    <button class="acct__link" id="acctEmailBtn" type="button">ضيف إيميل</button>`;
+  return "";
 }
 
 function renderEmailForm(body, foot) {
