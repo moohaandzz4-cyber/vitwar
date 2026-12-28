@@ -10,3 +10,12 @@
 /build/*  /menu/waffles/  301
 /build3/*  /menu/waffles/  301
 /colors/*  /       301
+# retired pages: the branch is fifth only, the extras menu is retired, and the
+# intro page was a test. Deleted from the tree, but the edge can still hold an old
+# copy of the exact URL for up to a week, so these rules answer before it does.
+/branches/tagamoa-1  /branches/tagamoa-5/  301
+/branches/tagamoa-1/*  /branches/tagamoa-5/  301
+/menu/extras  /menu/  301
+/menu/extras/*  /menu/  301
+/intro  /  301
+/intro/*  /  301

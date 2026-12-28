@@ -1,0 +1,7 @@
+# HTML must not sit in the edge cache for a week: a page that is deleted from the
+# tree has to stop being served the moment it is gone, not when its s-maxage runs out.
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/
+  Cache-Control: public, max-age=0, must-revalidate
