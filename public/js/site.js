@@ -1199,7 +1199,7 @@ function offerCardHTML(o) {
       <div class="card__body">
         <h4 class="card__name">${esc(name)}</h4>
         <p class="card__desc">${parts.map((p) => esc(isEN() ? (p.en || p.ar) : p.ar)).join(" · ")}</p>
-        <button class="card__add">${L(`أضف · ${egp(price)}`, `Add · ${egp(price)}`)}
+        <button class="card__add"><bdi>${L("أضف", "Add")}</bdi> · <bdi>${egp(price)}</bdi>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         </button>
       </div>
@@ -1259,7 +1259,7 @@ function cardHTML(it) {
       <div class="card__body">
         <h4 class="card__name">${esc(itemName(it))}</h4>
         <p class="card__desc">${cleanDesc(itemDesc(it))}</p>
-        <button class="card__add">${sold ? L("مش متاح حاليًا", "Sold out") : L(`أضف · ${egp(min)}`, `Add · ${egp(min)}`)}
+        <button class="card__add">${sold ? L("مش متاح حاليًا", "Sold out") : `<bdi>${L("أضف", "Add")}</bdi> · <bdi>${egp(min)}</bdi>`}
           ${sold ? "" : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`}
         </button>
       </div>
