@@ -26,7 +26,8 @@
    A blur filter across a 69-card grid is the one thing that costs frames on a
    mid-range phone, so the settle is opacity plus a hair of scale. Same feel,
    none of the paint. */
-img.mt-img{opacity:0;filter:none;transform:scale(1.012);transition:opacity 260ms var(--m2-soft),transform 420ms var(--m2-out)}
+/* transform only: a card image that misses the reveal class still shows */
+img.mt-img{opacity:1;filter:none;transform:scale(1.012);transition:transform 420ms var(--m2-out)}
 img.mt-img.mt-in{opacity:1;filter:none;transform:none}
 .card__media img{transition:transform 380ms var(--m2-out),opacity 260ms var(--m2-soft)}
 
@@ -77,12 +78,12 @@ img.mt-img.mt-in{opacity:1;filter:none;transform:none}
    add button. While the page is moving down they step aside, and at rest they
    only stay if nothing tappable is under them: the check runs once the scroll
    stops, so an add button is never covered by a floating control at rest. */
-body.fabs-away .chatfab,body.fabs-away .quickfab{opacity:0!important;pointer-events:none!important;transform:translateY(20px)!important}
+/* the side pills never hide on scroll: they used to step aside while the page
+   moved and over the footer, and that read as blinking. One stable state only. */
 @media (prefers-reduced-motion: no-preference){
   .chatfab,.quickfab{transition:opacity .22s var(--m2-soft),transform .26s var(--m2-out),border-color .2s var(--m2-soft)}
 }
 @media (prefers-reduced-motion: reduce){
-  body.fabs-away .chatfab,body.fabs-away .quickfab{opacity:0!important;pointer-events:none!important}
 }
 
 
@@ -112,7 +113,6 @@ body.cartbar-away .cartbar{transform:translateY(calc(100% + 20px))!important;opa
 .cartbar{transition:transform .3s var(--m2-out),opacity .22s var(--m2-soft)}
 
 /* the footer is text, not content to float over: the pills stay out of it */
-body.in-footer .chatfab,body.in-footer .quickfab{opacity:0!important;pointer-events:none!important;transform:translateY(20px)!important}
 
 
 /* ---------- the last thing in a sheet clears its foot ----------

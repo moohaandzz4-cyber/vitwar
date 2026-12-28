@@ -132,13 +132,12 @@
       return false;
     };
     const clear = () => {
-      const away = doc.body.classList.contains('fabs-away') ? 20 : 0;
+      const away = 0; /* the side pills no longer move, so there is no offset to allow for */
       const boxes = pills().map((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top - away, bottom: r.bottom - away }; });
       let hit = false;
       for (const b of boxes) { if (hits(b, '#menuBody .card__add, .card__add, .againcard__btn, .btn')) { hit = true; break; } }
       if (ftr && ftr.getBoundingClientRect().top < innerHeight - 24) hit = true;
-      doc.body.classList.toggle('fabs-away', hit);
-      doc.body.classList.toggle('in-footer', !!ftr && ftr.getBoundingClientRect().top < innerHeight - 24);
+      /* the side pills stay put: no scroll-direction or footer hiding */
       if (bar && bar.classList.contains('show')) {
         const r = bar.getBoundingClientRect();
         const box = { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
