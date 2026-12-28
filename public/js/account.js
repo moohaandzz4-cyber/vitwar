@@ -19,7 +19,13 @@ export function initAccount(context) {
   });
   unsub = FB.watchAccount(async (user) => {
     if (user) {
-      profileCache = (await FB.getProfile(user.uid)) || null;
+      /* only load the record when it is a different account. Re-reading it here
+         right after a sign-in hands back Firestore's cached copy, which can
+         still be the one from before the email was written, and the sheet would
+         show "—" for an email the account already has. */
+      if (!profileCache || profileCache.id !== user.uid) {
+        profileCache = (await FB.getProfile(user.uid)) || null;
+      }
       applyProfileToCheckout();
     } else {
       profileCache = null;
