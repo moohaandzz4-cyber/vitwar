@@ -4,8 +4,8 @@
    is counted. One place for the money format means the daily message and the
    monthly message can never disagree. */
 
-export const PROJECT = "mohand-e526f";
-export const API_KEY = "AIzaSyB3NB597qrc-dV4Em0-iJ0fsM--OHxs6wc";
+export const PROJECT = "vitwar-egypt";
+export const API_KEY = "AIzaSyBSNmsuYYpWppLfFMrKkpC_wPytZl0-DHA";
 export const TZ = "Africa/Cairo";
 
 export function json(o, s = 200) {

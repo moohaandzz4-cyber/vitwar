@@ -1,6 +1,6 @@
 /* Firebase's auth handler served from our own origin.
  *
- * The handler lived on mohand-e526f.firebaseapp.com while the site runs on
+ * The handler lived on vitwar-egypt.firebaseapp.com while the site runs on
  * vitwar.pages.dev. Browsers that partition storage per site would not let the
  * handler read the sign-in state the page wrote, and the round trip came back
  * as "missing initial state". Proxying /__/auth/* here puts the handler on the
@@ -9,7 +9,7 @@
 export async function onRequest(context) {
   const { request } = context;
   const url = new URL(request.url);
-  const target = new URL(url.pathname + url.search, "https://mohand-e526f.firebaseapp.com");
+  const target = new URL(url.pathname + url.search, "https://vitwar-egypt.firebaseapp.com");
 
   const headers = new Headers(request.headers);
   for (const h of ["host", "cf-connecting-ip", "cf-ray", "cf-visitor", "x-forwarded-proto", "x-real-ip"]) headers.delete(h);
