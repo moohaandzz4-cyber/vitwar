@@ -92,15 +92,25 @@ export const ITEMS = [
   { id: "mc-kinder", cat: "miniclassic", ar: "ميني بان كيك كيندر", en: "Mini Classic Kinder", sizes: PML(90, 160, 200), img: "it-mc-kinder-studio.webp" },
   { id: "mc-maple", cat: "miniclassic", ar: "ميني بان كيك ميبل سيرب", en: "Mini Classic Maple Syrup", sizes: PML(75, 130, 160), img: "it-m-maple.webp" },
   { id: "mc-hazelnut", cat: "miniclassic", ar: "ميني بان كيك شيكولاتة بندق", en: "Mini Classic Hazelnut Chocolate", sizes: [{ k: "S", label: "صغير · 8 قطع", price: 50, pieces: 8 }], img: "it-m-hazelnut.webp" },
+  { id: "mc-honey", cat: "miniclassic", ar: "ميني بان كيك عسل", en: "Mini Classic Honey", sizes: PML(70, 120, 150), img: "it-mc-honey.webp" },
+  { id: "mc-plain", cat: "miniclassic", ar: "ميني بان كيك سادة", en: "Mini Classic Plain", sizes: [{ k: "S", label: "صغير · 8 قطع", price: 45, pieces: 8 }, { k: "M", label: "وسط · 16 قطعة", price: 75, pieces: 16 }], img: "it-mc-plain.webp" },
 
   // ---------- وافل كلاسيك ----------
   { id: "cl-special", cat: "classic", ar: "صوصات خاصة", en: "Special Sauce", sizes: S(85),
     choices: [{ label: "اختار الصوص", required: true, options: ["نوتيلا", "لوتس", "شيكولاتة بيضاء", "زبدة فول سوداني", "كراميل"] }], img: "it-cl-special.webp" },
   { id: "cl-premium", cat: "classic", ar: "صوصات مميزة", en: "Premium Sauce", sizes: S(100),
     choices: [{ label: "اختار الصوص", required: true, options: ["صوص كيندر", "صوص فستق"] }], img: "it-cl-premium.webp" },
-  { id: "cl-lotus", cat: "classic", ar: "لوتس فقط", en: "Lotus Only", sizes: S(90), img: "it-cl-lotus.webp" },
-  { id: "cl-maple", cat: "classic", ar: "ميبل سيرب", en: "Maple Syrup", sizes: S(90), img: "it-cl-maple.webp" },
-  { id: "cl-hazelnut", cat: "classic", ar: "شيكولاتة بندق", en: "Hazelnut Chocolate", sizes: S(65), img: "it-cl-hazelnut.webp" },
+  { id: "cl-lotus", cat: "classic", ar: "لوتس فقط", en: "Lotus Only", sizes: S(100), img: "it-cl-lotus.webp" },
+  { id: "cl-maple", cat: "classic", ar: "ميبل سيرب", en: "Maple Syrup", sizes: S(100), img: "it-cl-maple.webp" },
+  { id: "cl-hazelnut", cat: "classic", ar: "شيكولاتة بندق", en: "Hazelnut Chocolate", sizes: S(75), img: "it-cl-hazelnut.webp" },
+  { id: "cl-nutella",   cat: "classic", ar: "وافل نوتيلا",            en: "Nutella",        sizes: S(95),  img: "it-cl-nutella.webp" },
+  { id: "cl-white",     cat: "classic", ar: "وافل وايت",              en: "White Chocolate",sizes: S(95),  img: "it-cl-white.webp" },
+  { id: "cl-caramel",   cat: "classic", ar: "وافل كراميل",            en: "Caramel",        sizes: S(95),  img: "it-cl-caramel.webp" },
+  { id: "cl-kinder",    cat: "classic", ar: "وافل كيندر",             en: "Kinder",         sizes: S(110), img: "it-cl-kinder.webp" },
+  { id: "cl-honey",     cat: "classic", ar: "وافل عسل",               en: "Honey",          sizes: S(95),  img: "it-cl-honey.webp" },
+  { id: "cl-plain",     cat: "classic", ar: "وافل سادة",              en: "Plain",          sizes: S(50),  img: "it-cl-plain.webp" },
+  { id: "cl-pistachio", cat: "classic", ar: "وافل بستاشيو",           en: "Pistachio",      sizes: S(110), img: "it-cl-pistachio.webp" },
+  { id: "cl-pb",        cat: "classic", ar: "وافل زبدة فول سوداني",   en: "Peanut Butter",  sizes: S(95),  img: "" },
 
   // ---------- تشيز كيك ----------
   /* The cheesecake is eight flavours at two prices, not one slice with a

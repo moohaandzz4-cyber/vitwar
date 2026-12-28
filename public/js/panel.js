@@ -4207,7 +4207,9 @@ function wireSettingsExtras() {
   let total = 0;
   let ctrl = null, blobUrl = null, got = 0, stall = null, running = false;
   const MB = 1048576, STALL = 20000;
-  const mb = (n) => (n / MB).toFixed(1);
+  /* the APK is 251 KB, so a size counted in whole MB reads as "0.2"; below a
+     megabyte the label counts in KB, which is the number the file actually is */
+  const sizeLabel = (n) => (n < MB ? Math.round(n / 1024) + " ك.ب" : (n / MB).toFixed(1) + " م.ب");
 
   function state(s) { dl.setAttribute("data-state", s); }
   function paint() {
@@ -4215,7 +4217,7 @@ function wireSettingsExtras() {
     fill.style.transform = "scaleX(" + p + ")";
     bar.setAttribute("aria-valuenow", String(Math.round(p * 100)));
     pctEl.textContent = Math.round(p * 100) + "%";
-    mbEl.textContent = total ? mb(got) + " من " + mb(total) + " م.ب" : mb(got) + " م.ب";
+    mbEl.textContent = total ? sizeLabel(got) + " من " + sizeLabel(total) : sizeLabel(got);
   }
   function armStall() {
     clearTimeout(stall);

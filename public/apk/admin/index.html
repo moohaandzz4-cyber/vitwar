@@ -232,7 +232,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible{
         <p>لوحة الفرع: الطلبات، الشات، والمنيو.</p>
       </div>
     </div>
-    <ul class="app__meta"><li>الإصدار <b data-appver>—</b></li><li><b data-appsize>—</b> م.ب</li><li>أندرويد <b>5.1+</b></li></ul>
+    <ul class="app__meta"><li>الإصدار <b data-appver>—</b></li><li><b data-appsize>—</b></li><li>أندرويد <b>5.1+</b></li></ul>
     <div class="dl" data-state="idle">
       <a class="dl__btn" href="/apk/VitwarAdmin.apk" download="VitwarAdmin.apk">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M5 18h14"/></svg>
@@ -240,7 +240,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible{
       </a>
       <div class="dl__prog">
         <div class="bar" role="progressbar" aria-label="تحميل تطبيق فيتوار أدمن" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="bar__fill"></i></div>
-        <div class="dl__row"><b class="dl__pct">0%</b><span class="dl__mb">0 م.ب</span></div>
+        <div class="dl__row"><b class="dl__pct">0%</b><span class="dl__mb">0 من 251 ك.ب</span></div>
         <div class="dl__row2"><span class="dl__msg">بيبدأ التحميل…</span><button class="dl__x" type="button">إلغاء</button></div>
       </div>
       <div class="dl__done">
@@ -284,7 +284,8 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible{
      behind that disagrees with the bytes on the other side of the button. */
 
 
-  function mb(n) { return (n / MB).toFixed(1); }
+  /* 251 KB shown as whole MB is "0.2"; under a megabyte the label counts KB */
+  function sizeLabel(n) { return n < MB ? Math.round(n / 1024) + " ك.ب" : (n / MB).toFixed(1) + " م.ب"; }
 
   document.querySelectorAll("[data-app]").forEach(function (card) {
     var dl = card.querySelector(".dl");
@@ -309,7 +310,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible{
     fetch("/apk/version.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       var sz = j && j.size && (j.size[appKey] || j.size);
       if (verEl && j && j.version) verEl.textContent = j.version;
-      if (sizeEl && sz) sizeEl.textContent = mb(sz);
+      if (sizeEl && sz) sizeEl.textContent = sizeLabel(sz);
     }).catch(function () {});
     var total = parseInt(card.getAttribute("data-bytes"), 10) || 0;
     var ctrl = null, blobUrl = null, got = 0, stall = null, running = false;
@@ -321,7 +322,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible{
       fill.style.transform = "scaleX(" + p + ")";
       bar.setAttribute("aria-valuenow", String(Math.round(p * 100)));
       pct.textContent = Math.round(p * 100) + "%";
-      mbEl.textContent = mb(got) + " من " + mb(total || got) + " م.ب";
+      mbEl.textContent = sizeLabel(got) + " من " + sizeLabel(total || got);
     }
 
     function armStall() {
@@ -337,7 +338,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible{
       open.href = blobUrl;
       got = blob.size || got;
       if (!total) total = got;
-      if (sizeEl && got) sizeEl.textContent = mb(got);
+      if (sizeEl && got) sizeEl.textContent = sizeLabel(got);
       paint();
       pct.textContent = "100%";
       state("done");
