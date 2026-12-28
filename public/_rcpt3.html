@@ -1,5 +1,6 @@
 <!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><title>size cases</title>
 <link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/motion2.css">
 <style>body{background:#fff;margin:0}#stage{width:80mm;margin:0 auto}</style></head>
 <body><div id="stage"></div>
 <script type="module">
@@ -15,4 +16,5 @@ const order={ num:1016, branchId:"first", type:"pickup", status:"new", createdAt
 const { html } = receiptHtml(order,{branches,settings:{phone:"01022231335"}, only:"kitchen"});
 document.getElementById("stage").innerHTML = html;
 window.__txt = document.querySelector(".vt").innerText;
-</script></body></html>
+</script><script src="/js/motion2.js" defer></script>
+</body></html>

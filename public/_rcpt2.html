@@ -1,5 +1,6 @@
 <!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><title>payment cases</title>
 <link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/motion2.css">
 <style>body{background:#fff;margin:0}#stage{width:80mm;margin:0 auto}</style></head>
 <body><div id="stage"></div>
 <script type="module">
@@ -14,4 +15,5 @@ const insta={...base, num:1015, payment:"instapay", payRef:"VITWAR-9911", proof:
 const a=receiptHtml(cash,{branches,settings:{phone:"01022231335"}});
 const b=receiptHtml(insta,{branches,settings:{phone:"01022231335"}});
 document.getElementById("stage").innerHTML = `<div class="vt">${a.html.replace(/^<div class="vt">|<\/div>$/g,"")}${b.html.replace(/^<div class="vt">|<\/div>$/g,"")}</div>`;
-</script></body></html>
+</script><script src="/js/motion2.js" defer></script>
+</body></html>

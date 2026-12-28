@@ -1,0 +1,140 @@
+/* ============================================================
+   Vitwar — motion pass 2 (v6.183-m2)
+   Additive on top of motion.css. Timing, easing and three
+   signature moments only: a dish that flies to the cart, a cart
+   that answers, a rail that reacts. No copy, no layout, no
+   palette, no new controls. Everything drops for reduced motion.
+   ============================================================ */
+
+:root{
+  /* the same scale as motion.css, tightened: everything lands sooner */
+  --mt-1:110ms;
+  --mt-2:170ms;
+  --mt-3:250ms;
+  --mt-4:380ms;
+  --m2-out:cubic-bezier(.22,1,.36,1);
+  --m2-soft:cubic-bezier(.4,0,.2,1);
+}
+
+/* ---------- the first screen builds faster ---------- */
+.hero__bg img{animation-duration:1.05s}
+.hero__h1 .w > i{animation-duration:.62s}
+.hero__cta .btn{animation-duration:.5s}
+.hero__marks{animation-delay:.7s;animation-duration:.55s}
+
+/* ---------- photos arrive: a settle, not a blur ----------
+   A blur filter across a 69-card grid is the one thing that costs frames on a
+   mid-range phone, so the settle is opacity plus a hair of scale. Same feel,
+   none of the paint. */
+img.mt-img{opacity:0;filter:none;transform:scale(1.012);transition:opacity 260ms var(--m2-soft),transform 420ms var(--m2-out)}
+img.mt-img.mt-in{opacity:1;filter:none;transform:none}
+.card__media img{transition:transform 380ms var(--m2-out),opacity 260ms var(--m2-soft)}
+
+/* ---------- sheets: quicker, and the content lands with it ---------- */
+.sheet{transition:transform var(--mt-3) var(--m2-out),visibility 0s linear var(--mt-3)}
+.sheet.show{transition:transform var(--mt-3) var(--m2-out),visibility 0s}
+.ov{transition:opacity 160ms var(--m2-soft)}
+:where(.sheet.show) :where(.sheet__body,.sheet__foot) > *{animation-duration:var(--mt-3);animation-timing-function:var(--m2-out)}
+:where(.sheet.show) :where(.sheet__body,.sheet__foot) > *:nth-child(2){animation-delay:24ms}
+:where(.sheet.show) :where(.sheet__body,.sheet__foot) > *:nth-child(3){animation-delay:48ms}
+:where(.sheet.show) :where(.sheet__body,.sheet__foot) > *:nth-child(4){animation-delay:72ms}
+:where(.sheet.show) :where(.sheet__body,.sheet__foot) > *:nth-child(n+5){animation-delay:96ms}
+
+/* ---------- the cart bar grows sooner ---------- */
+.obar{transition:height .3s var(--m2-out),bottom .3s var(--m2-out),opacity .2s var(--m2-soft),background .3s}
+.obar__in{transition:opacity .22s var(--m2-soft) .04s,transform .3s var(--m2-out) .04s}
+.cartbar{transition:transform var(--mt-3) var(--m2-out)}
+
+/* ---------- the rail answers a tap ---------- */
+@keyframes m2chip{0%{transform:scale(.93)}62%{transform:scale(1.035)}100%{transform:scale(1)}}
+.mnav button.on,.mnav__in a.on{animation:m2chip 240ms var(--m2-out)}
+.mnav--stuck{animation:m2rail 220ms var(--m2-out)}
+@keyframes m2rail{from{box-shadow:0 0 0 rgba(var(--chrome-rgb),0)}}
+
+/* ---------- every tap answers ---------- */
+@media (prefers-reduced-motion: no-preference){
+  :where(.btn,.hdr__ic,.mnav button,.mnav a,.card__add,.card__fav,.sheet__x,.obar__go,.againcard__btn,.seg button,.qty button,.trust3 i){
+    transition:transform 110ms var(--m2-out);
+  }
+  :where(.btn,.hdr__ic,.mnav button,.mnav a,.card__add,.card__fav,.sheet__x,.obar__go,.againcard__btn,.seg button,.qty button):active{
+    transform:scale(.955);
+  }
+}
+
+/* ---------- a dish flies to the cart ----------
+   One small photo, fixed on the layer above the page, thrown from the card it
+   came from to the cart button on a short arc. It is decoration: the add has
+   already happened, the count is already right, and the element removes
+   itself. */
+.m2-fly{position:fixed;z-index:9998;pointer-events:none;border-radius:16px;background-size:cover;background-position:center;
+  border:2px solid rgba(255,255,255,.92);box-shadow:0 16px 30px -12px rgba(0,0,0,.6);will-change:transform,opacity}
+.m2-ring{position:fixed;z-index:9998;pointer-events:none;border-radius:999px;border:2px solid var(--accent);
+  will-change:transform,opacity}
+
+
+/* ---------- the floating pills get out of the way ----------
+   اطلب تاني and the chat bubble sit over the grid, where every card ends in an
+   add button. While the page is moving down they step aside, and at rest they
+   only stay if nothing tappable is under them: the check runs once the scroll
+   stops, so an add button is never covered by a floating control at rest. */
+body.fabs-away .chatfab,body.fabs-away .quickfab{opacity:0!important;pointer-events:none!important;transform:translateY(20px)!important}
+@media (prefers-reduced-motion: no-preference){
+  .chatfab,.quickfab{transition:opacity .22s var(--m2-soft),transform .26s var(--m2-out),border-color .2s var(--m2-soft)}
+}
+@media (prefers-reduced-motion: reduce){
+  body.fabs-away .chatfab,body.fabs-away .quickfab{opacity:0!important;pointer-events:none!important}
+}
+
+
+/* ---------- the bottom of the page clears the cart bar ----------
+   The site's own cart bar is the one cart bar: the extra strip the first pass
+   added underneath it is removed in js, and the page keeps a gutter equal to
+   the bar so the last row of cards, the footer and the شوف المنيو button are
+   never half under it. */
+body.has-cartbar{padding-bottom:86px}
+
+/* ---------- the toast reads as a toast ----------
+   It was a near-black slab over a light page, sitting on whatever card was
+   under it. Same place, same words, same timing: a light glass pill with the
+   site's own ink, so the line behind it stays readable through it. */
+.toast{background:rgba(252,250,251,.94);color:var(--ink);border:1px solid rgba(var(--brand-rgb),.14);
+  box-shadow:0 18px 44px -20px rgba(var(--chrome-rgb),.5);backdrop-filter:blur(16px) saturate(140%);
+  -webkit-backdrop-filter:blur(16px) saturate(140%);font-weight:600}
+html[data-style="dark"] .toast{background:rgba(26,21,24,.94);color:#F7F3F5;border-color:rgba(255,255,255,.14)}
+
+
+/* ---------- the cart bar steps aside too ----------
+   Same rule as the pills: while the bar is up, if a real button sits under it
+   the bar slides away, and it comes back the moment the way is clear. Only its
+   visibility changes - the cart itself is untouched, and the 86px gutter stays
+   so the end of the page still clears it. */
+body.cartbar-away .cartbar{transform:translateY(calc(100% + 20px))!important;opacity:0!important;pointer-events:none!important}
+.cartbar{transition:transform .3s var(--m2-out),opacity .22s var(--m2-soft)}
+
+/* the footer is text, not content to float over: the pills stay out of it */
+body.in-footer .chatfab,body.in-footer .quickfab{opacity:0!important;pointer-events:none!important;transform:translateY(20px)!important}
+
+
+/* ---------- the last thing in a sheet clears its foot ----------
+   Every sheet is a column: the body scrolls, the foot (التالي, أضف للسلة,
+   أكمل الطلب) is its own row under it. The body's own bottom padding was 20px,
+   which left the last card's edge flush against that row and read as clipped.
+   This gives the scroll its own landing room, safe-area included. */
+.sheet__body{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+
+/* ---------- page to page: the next page rises into place ---------- */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:m2pageOut 140ms var(--m2-soft) both}
+::view-transition-new(root){animation:m2pageIn 230ms var(--m2-out) both}
+@keyframes m2pageOut{to{opacity:0;transform:translateY(-6px)}}
+@keyframes m2pageIn{from{opacity:0;transform:translateY(10px)}}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce){
+  .hero__bg img,.hero__h1 .w > i,.hero__cta .btn,.hero__marks{animation:none!important}
+  img.mt-img{opacity:1!important;transform:none!important;transition:none!important}
+  .m2-fly,.m2-ring{display:none!important}
+  .mnav button.on,.mnav__in a.on,.mnav--stuck{animation:none!important}
+  :where(.btn,.hdr__ic,.mnav button,.mnav a,.card__add,.card__fav,.sheet__x,.obar__go,.againcard__btn,.seg button,.qty button):active{transform:none}
+  ::view-transition-old(root),::view-transition-new(root){animation:none!important}
+}
