@@ -96,7 +96,7 @@ input,select,textarea{font:inherit;color:inherit}
 .dot{width:8px;height:8px;border-radius:50%;background:#4ADE80;box-shadow:0 0 0 3px rgba(74,222,128,.2)}
 .dot.off{background:#F87171;box-shadow:0 0 0 3px rgba(248,113,113,.2)}
 
-.tabs{display:flex;gap:6px;padding:12px 16px 0;overflow-x:auto;-webkit-mask-image:linear-gradient(to left,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(to left,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);background:var(--cream-2);position:sticky;top:52px;z-index:15;scroll-padding-inline:16px;-webkit-overflow-scrolling:touch}
+.tabs{scrollbar-width:none;display:flex;gap:6px;padding:12px 16px 0;overflow-x:auto;-webkit-mask-image:linear-gradient(to left,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(to left,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);background:var(--cream-2);position:sticky;top:52px;z-index:15;scroll-padding-inline:16px;-webkit-overflow-scrolling:touch}
 .tabs button{padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--maroon);background:rgba(var(--accent-rgb),.07);white-space:nowrap}
 .tabs button.on{background:var(--maroon);color:var(--on-accent);box-shadow:0 10px 22px -16px rgba(var(--accent-rgb),1)}
 .tabs::-webkit-scrollbar{height:0}
