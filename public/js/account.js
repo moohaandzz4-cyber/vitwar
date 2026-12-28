@@ -10,19 +10,6 @@ let mode = "in";         // "in" | "up"
 let busy = false;
 let profileCache = null;
 let unsub = null;
-let emailForm = false;    // the account sheet is showing the email form instead of the list
-
-/* The address a confirmation link was just sent to. Firebase keeps the account
-   on its old address until the link is opened, so this is the only way the page
-   can say "waiting on that one" between the send and the click. */
-const PENDING_KEY = "vitwar_email_pending";
-function pendingEmail() {
-  try { return localStorage.getItem(PENDING_KEY) || ""; } catch (e) { return ""; }
-}
-function setPendingEmail(v) {
-  try { if (v) localStorage.setItem(PENDING_KEY, v); else localStorage.removeItem(PENDING_KEY); } catch (e) {}
-}
-
 export function initAccount(context) {
   ctx = context;
   if (unsub) return;
@@ -126,8 +113,12 @@ function renderSignedOut(body, foot) {
     </div>
     ${mode === "up" ? `<div class="field"><label>الاسم</label><input id="acctName" autocomplete="name" placeholder="اسمك"></div>` : ""}
     <div class="field">
-      <label>الموبايل أو الإيميل</label>
-      <input id="acctId" inputmode="text" autocomplete="username" placeholder="01xxxxxxxxx أو you@mail.com">
+      <label>الموبايل</label>
+      <input id="acctPhone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="01xxxxxxxxx">
+    </div>
+    <div class="field">
+      <label>الإيميل</label>
+      <input id="acctEmail" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="you@mail.com">
     </div>
     <div class="field">
       <label>الباسورد</label>
@@ -150,7 +141,7 @@ function renderSignedOut(body, foot) {
   body.querySelector("#acctForgot").onclick = () => forgot();
   const gbtn = body.querySelector("#acctGoogle");
   if (gbtn) gbtn.onclick = () => google();
-  const idEl = body.querySelector("#acctId");
+  const idEl = body.querySelector("#acctPhone");
   if (idEl) idEl.focus();
 }
 
@@ -171,7 +162,7 @@ const ERROR_AR = {
   "auth/email-already-in-use": "الرقم أو الإيميل ده عليه حساب بالفعل. جرّب تدخل.",
   "auth/too-many-requests": "محاولات كتير. استنى شوية وجرّب تاني.",
   "auth/network-request-failed": "النت مش مظبوط. جرّب تاني.",
-  "mobile-no-reset": "الحساب ده على الموبايل من غير إيميل، فمفيش رسالة تتاعته. كلّم الفرع على واتساب ونظبطها معاك.",
+  "acct/email-mismatch": "الإيميل مش مطابق لللي على الحساب. اكتب نفس الإيميل، أو كلّم الفرع على 01022231335.",
 };
 
 function errorText(e) {
@@ -214,11 +205,13 @@ async function google() {
 
 async function submit() {
   if (busy) return;
-  const id = document.getElementById("acctId").value.trim();
-  const pw = document.getElementById("acctPw").value;
   const nameEl = document.getElementById("acctName");
   const name = nameEl ? nameEl.value.trim() : "";
-  if (!id) return err("اكتب الموبايل أو الإيميل");
+  const phone = (document.getElementById("acctPhone").value || "").trim();
+  const email = (document.getElementById("acctEmail").value || "").trim().toLowerCase();
+  const pw = document.getElementById("acctPw").value;
+  if (!phone || !FB.isMobileId(phone)) return err("اكتب رقم موبايل مظبوط");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err("اكتب إيميل مظبوط");
   if (!pw || pw.length < 6) return err("الباسورد 6 حروف على الأقل");
   if (mode === "up" && !name) return err("اكتب اسمك");
 
@@ -227,23 +220,25 @@ async function submit() {
   if (btn) { btn.disabled = true; btn.textContent = "لحظة…"; }
   try {
     const user = mode === "up"
-      ? await FB.accountSignUp({ id, password: pw, name })
-      : await FB.accountSignIn({ id, password: pw });
-    const data = { name: name || (profileCache && profileCache.name) || "" };
-    if (FB.isMobileId(id)) data.phone = localPhone(id);
-    else data.email = String(id).trim().toLowerCase();
+      ? await FB.accountSignUp({ phone, email, password: pw })
+      : await FB.accountSignIn({ phone, email, password: pw });
+    const data = { name: name || (profileCache && profileCache.name) || "", phone: localPhone(phone), email };
     // the account itself is the important part; a profile write that fails must
     // not turn a successful sign-up into an error the customer sees
     try {
-      // the customer book first: it stamps firstSeen only on a fresh record
       await FB.recordCustomer({ name: data.name, phone: data.phone, email: data.email });
     } catch (e) { console.warn("customer book", e); }
     try {
-      if (mode === "up") {
+      const existing = await FB.getProfile(user.uid);
+      if (mode === "up" || !existing) {
         await FB.saveProfile(user.uid, { ...data, createdAt: FB.serverTimestamp() });
       } else {
-        const existing = await FB.getProfile(user.uid);
-        if (!existing) await FB.saveProfile(user.uid, data);
+        /* an account from before this change has no email on it: the one typed
+           at sign-in becomes the account's, which is the whole gate */
+        const patch = {};
+        if (!existing.email && data.email) patch.email = data.email;
+        if (!existing.phone && data.phone) patch.phone = data.phone;
+        if (Object.keys(patch).length) await FB.saveProfile(user.uid, patch);
       }
     } catch (e) {
       console.warn("profile", e);
@@ -258,13 +253,9 @@ async function submit() {
   } catch (e) {
     console.warn("account", e);
     const code = (e && e.code) || "";
-    /* an account that has confirmed an email signs in with that email, so a
-       mobile number that used to work reads as a wrong password. Say what
-       changed instead of leaving them at "البيانات مش صح". */
-    const moved = mode === "in" && FB.isMobileId(id) &&
-      (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found");
-    err(moved
-      ? "البيانات مش صح. لو كنت ضفت إيميل على حسابك وأكّدته، الدخول بقى بالإيميل ده بدل الموبايل. أو اضغط نسيت الباسورد."
+    /* the mismatch is the one refusal that needs a way out, not an error code */
+    err(code === "acct/email-mismatch"
+      ? "الباسورد صح، بس الإيميل ده مش الإيميل المسجّل على الرقم. اكتب نفس الإيميل اللي على حسابك، أو كلّم الفرع على 01022231335 وهما يظبطوهولك."
       : errorText(e));
     if (btn) { btn.disabled = false; btn.textContent = mode === "up" ? "أنشئ الحساب" : "دخول"; }
   } finally {
@@ -273,28 +264,27 @@ async function submit() {
 }
 
 async function forgot() {
-  const id = document.getElementById("acctId").value.trim();
-  if (!id) return err("اكتب الموبايل أو الإيميل الأول");
-  /* A mobile account's own address is derived from the number and has no
-     mailbox. If the customer has confirmed an address on the account, the link
-     goes there and the sheet names it; with no confirmed address there is
-     nowhere to send it, and the honest answer is the shop's number. */
-  if (FB.isMobileId(id)) {
-    let r = null;
-    try { r = await FB.resetForMobile(id); } catch (e) { r = null; }
-    if (r && r.sent) return ctx.toast("بعتنالك لينك على " + r.masked + " تعمل منه باسورد جديد");
-    if (r && r.reason === "throttled") return err("بعتنالك لينك قريب. استنى دقيقة وجرّب تاني.");
-    if (r && r.reason === "no_email") {
-      return err("الحساب على رقم موبايل ومفيش إيميل مؤكد عليه، فمفيش لينك يتبعت. ضيف إيميل من حسابك وأكّده، أو كلّم الفرع على 01022231335 تليفون أو واتساب وهو هيغيّرهولك.");
-    }
-    return err("مش عارفين نبعت اللينك دلوقتي. جرّب تاني، أو كلّم الفرع على 01022231335.");
+  const phone = (document.getElementById("acctPhone").value || "").trim();
+  const email = (document.getElementById("acctEmail").value || "").trim().toLowerCase();
+  if (!phone || !FB.isMobileId(phone)) return err("اكتب رقم الموبايل بتاع الحساب");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err("اكتب الإيميل اللي على حسابك");
+  let r = null;
+  try { r = await FB.resetByAccount({ phone, email }); } catch (e) { r = null; }
+  if (r && r.ok) {
+    await FB.accountReset(email);
+    return ctx.toast("بعتنالك لينك تغيير الباسورد على " + email);
   }
-  try {
-    await FB.accountReset(id);
-    ctx.toast("بعتنالك رسالة فيها لينك تغيير الباسورد");
-  } catch (e) {
-    err(errorText(e));
+  const why = (r && r.error) || "";
+  if (why === "no-email") {
+    return err("الحساب ده لسه مفيش إيميل عليه، فمفيش لينك يتبعت. ادخل بالموبايل والإيميل والباسورد مرة واحدة وهيتحفظ، أو كلّم الفرع على 01022231335 وهما يغيّروهولك.");
   }
+  if (why === "email-mismatch") {
+    return err("الإيميل ده مش الإيميل اللي على الحساب. اكتب نفس الإيميل اللي سجلت بيه، أو كلّم الفرع على 01022231335 وهما يظبطوهولك.");
+  }
+  if (why === "no-account") {
+    return err("مفيش حساب بالرقم ده. اتأكد من الرقم، أو كلّم الفرع على 01022231335.");
+  }
+  return err("مش عارفين نبعت اللينك دلوقتي. جرّب تاني، أو كلّم الفرع على 01022231335.");
 }
 
 /* A customer can order as a guest and only then make an account. The guest
@@ -347,11 +337,6 @@ async function renderSignedIn(body, foot, user) {
   const p = profileCache || {};
   const who = p.name || "أهلاً";
   const contact = p.phone || p.email || "";
-  if (emailForm) return renderEmailForm(body, foot);
-  const em = FB.accountEmail();
-  const pending = pendingEmail();
-  if (pending && em.kind === "confirmed" && em.email === pending) setPendingEmail("");
-  const pend = pending && !(em.kind === "confirmed" && em.email === pending) ? pending : "";
   /* the history lives in its own field; an older profile that still carries a
      numeric orders counter must never take the sheet down - it reads as empty */
   const orders = mergeOrders(Array.isArray(p.history) ? p.history : []);
@@ -361,12 +346,10 @@ async function renderSignedIn(body, foot, user) {
       <b>${esc(who)}</b>
       ${contact ? `<span dir="ltr">${esc(contact)}</span>` : ""}
     </div>
-    ${emailBlock(em, pend)}
+    ${p.phone || p.email ? `<div class="note" style="margin:0 0 12px">الموبايل: <b dir="ltr">${esc(p.phone || "—")}</b><br>الإيميل: <b dir="ltr">${esc(p.email || "—")}</b></div>` : ""}
     <div class="acct__sec">طلباتي</div>
     <div id="acctOrders">${orders.length ? `<div class="empty"><b>بنحمّل طلباتك…</b></div>` : `<div class="empty"><b>مفيش طلبات لسه</b>أول ما تطلب، طلبك هيظهر هنا.</div>`}</div>`;
   foot.innerHTML = `<button class="btn btn--line btn--block" id="acctOut">تسجيل الخروج</button>`;
-  const emBtn = body.querySelector("#acctEmailBtn");
-  if (emBtn) emBtn.onclick = () => { emailForm = true; render(); };
   foot.querySelector("#acctOut").onclick = async () => {
     await FB.accountSignOut();
     profileCache = null;
@@ -394,69 +377,4 @@ async function renderSignedIn(body, foot, user) {
   box.querySelectorAll("[data-open]").forEach((b) => {
     b.onclick = () => { ctx.closeAll(); ctx.showTracking(b.dataset.open); };
   });
-}
-
-/* The address on the account, and the only thing that makes a reset possible for
-   a mobile account: an address the customer has confirmed. A derived
-   @mobile.vitwar.app address is not an inbox, so it reads as none. */
-function emailBlock(em, pend) {
-  /* v6.219: the add/change-email affordance is OFF. Linking an address to a
-     mobile account turns the address into the account's sign-in identifier,
-     which takes the number away from a customer who has always signed in with
-     it, and it also takes away the reset-by-number path. Both were measured on
-     a real account, not assumed. Nothing is offered until the owner decides how
-     he wants this to work; the status line still reports an address if an
-     account ever carries one. */
-  if (pend) {
-    return `
-    <div class="acct__sec">الإيميل</div>
-    <div class="note" style="margin:0 0 10px">بعتنالك لينك تأكيد على <b dir="ltr">${esc(pend)}</b>. افتحه، وبعدها الإيميل ده يبقى على حسابك.</div>`;
-  }
-  if (em.kind === "confirmed" || em.kind === "unconfirmed") {
-    return `
-    <div class="acct__sec">الإيميل</div>
-    <div class="note" style="margin:0 0 10px"><b dir="ltr">${esc(em.email)}</b> — ${em.kind === "confirmed" ? "مؤكد ✓" : "لسه مش مؤكد"}</div>`;
-  }
-  return "";
-}
-
-function renderEmailForm(body, foot) {
-  const em = FB.accountEmail();
-  const pend = pendingEmail();
-  const cur = (em.kind === "confirmed" || em.kind === "unconfirmed") ? em.email : pend;
-  body.innerHTML = `
-    <button class="acct__link" id="emBack" type="button">→ رجوع</button>
-    <div class="field"><label>الإيميل</label><input id="emAddr" type="email" dir="ltr" autocomplete="email" placeholder="you@mail.com" value="${esc(cur)}"></div>
-    <div class="field"><label>الباسورد الحالي</label><input id="emPw" type="password" dir="ltr" autocomplete="current-password" placeholder="للتأكيد"></div>
-    <div class="note" id="emMsg">هنبعتلك لينك تأكيد على الإيميل ده. أول ما تفتحه، الإيميل يبقى على حسابك، والدخول يبقى بيه بدل الموبايل، ولو نسيت الباسورد اللينك يتبعت عليه.</div>`;
-  foot.innerHTML = `<button class="btn btn--maroon btn--block" id="emGo">ابعت لينك التأكيد</button>`;
-  body.querySelector("#emBack").onclick = () => { emailForm = false; render(); };
-  foot.querySelector("#emGo").onclick = () => sendEmailChange();
-}
-
-async function sendEmailChange() {
-  const addr = (document.getElementById("emAddr").value || "").trim().toLowerCase();
-  const pw = document.getElementById("emPw").value || "";
-  const msg = document.getElementById("emMsg");
-  const say = (t) => { if (msg) { msg.textContent = t; msg.style.color = "var(--maroon, #6E0F2A)"; } };
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(addr)) return say("اكتب إيميل مظبوط");
-  if (pw.length < 6) return say("اكتب الباسورد الحالي للتأكيد");
-  const btn = document.getElementById("emGo");
-  if (btn) { btn.disabled = true; btn.textContent = "بنبعت…"; }
-  try {
-    await FB.changeAccountEmail(addr, pw);
-    setPendingEmail(addr);
-    emailForm = false;
-    ctx.toast("بعتنالك لينك تأكيد على " + addr);
-    render();
-  } catch (e) {
-    const code = (e && e.code) || "";
-    if (code === "auth/email-already-in-use") say("الإيميل ده مستخدم في حساب تاني.");
-    else if (code === "auth/invalid-email") say("الإيميل مش مظبوط.");
-    else if (code === "auth/wrong-password" || code === "auth/invalid-credential") say("الباسورد مش صح. جرّب تاني.");
-    else if (code === "auth/requires-recent-login") say("لازم تدخل من جديد وبعدها جرّب.");
-    else if (code === "auth/too-many-requests") say("محاولات كتير. استنى شوية وجرّب تاني.");
-    else say("حصلت مشكلة، جرّب تاني.");
-    if (btn) { btn.disabled = false; btn.textContent = "ابعت لينك التأكيد"; }
-  }
 }

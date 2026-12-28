@@ -10,8 +10,7 @@ import {
   getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword,
   signOut, createUserWithEmailAndPassword, linkWithCredential, EmailAuthProvider,
   sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
-  getRedirectResult, setPersistence, browserLocalPersistence,
-  verifyBeforeUpdateEmail, reauthenticateWithCredential
+  getRedirectResult, setPersistence, browserLocalPersistence, updateEmail
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const cfg = {
@@ -144,21 +143,17 @@ async function ensureAnon() {
   return ensureAuth();
 }
 
-export async function accountSignUp({ id, password, name }) {
-  const email = emailForId(id);
+export async function accountSignUp({ phone, email, password }) {
+  const addr = String(email || "").trim().toLowerCase();
   const user = await ensureAnon();
-  try {
-    if (user.isAnonymous) {
-      // upgrade in place: uid stays, guest orders stay attached
-      const cred = EmailAuthProvider.credential(email, password);
-      const res = await linkWithCredential(user, cred);
-      return res.user;
-    }
-    const res = await createUserWithEmailAndPassword(auth, email, password);
+  if (user && user.isAnonymous) {
+    // upgrade in place: uid stays, guest orders stay attached
+    const cred = EmailAuthProvider.credential(addr, password);
+    const res = await linkWithCredential(user, cred);
     return res.user;
-  } catch (e) {
-    throw e;
   }
+  const res = await createUserWithEmailAndPassword(auth, addr, password);
+  return res.user;
 }
 
 /* Google on the customer side only. The panels take an address and a password
@@ -188,10 +183,31 @@ export async function googleRedirectResult() {
   } catch (e) { return null; }
 }
 
-export async function accountSignIn({ id, password }) {
-  const email = emailForId(id);
-  const res = await signInWithEmailAndPassword(auth, email, password);
-  return res.user;
+/* The account is mobile + email + password, all three. Firebase keeps one
+   address per password account, so the address is the email; the number is
+   resolved to it by the server route, which only answers when the password is
+   right. That is what lets the number keep working after the address changes. */
+export async function accountSignIn({ phone, email, password }) {
+  const typed = String(email || "").trim().toLowerCase();
+  const r = await fetch("/api/signin", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ phone, email: typed, password }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) {
+    const e = new Error(j.error || "signin-failed");
+    e.code = j.error === "bad-password" ? "auth/wrong-password"
+      : j.error === "throttled" ? "auth/too-many-requests"
+      : j.error === "email-mismatch" ? "acct/email-mismatch"
+      : j.error === "no-account" ? "auth/user-not-found"
+      : "auth/invalid-credential";
+    throw e;
+  }
+  const address = String(j.email || "");
+  const res = await signInWithEmailAndPassword(auth, address, password);
+  const user = res.user;
+  return user;
 }
 
 /* The account's orders as the server sees them, which is the only way to see
@@ -218,17 +234,16 @@ export async function accountReset(id) {
   await sendPasswordResetEmail(auth, email);
 }
 
-/* A mobile account's address is derived from the number and has no mailbox, so
-   the link has to be aimed at an address the customer confirmed. The server
-   does that lookup and the sending; the page only ever says the number. */
-export async function resetForMobile(mobile) {
-  const r = await fetch("/api/reset", {
+/* Does this number's account carry an email, and is it the one typed? The page
+   asks before promising a link, so nobody is told "we sent it" when there is no
+   address to send it to. */
+export async function resetByAccount({ phone, email }) {
+  const r = await fetch("/api/signin", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ mobile }),
+    body: JSON.stringify({ phone, email: String(email || "").trim().toLowerCase(), mode: "reset" }),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || "reset-failed");
   return j;
 }
 
@@ -252,25 +267,7 @@ export async function refreshAccount() {
   return u;
 }
 
-/* Changing the address the account carries is what makes the reset reachable:
-   the link goes wherever the account's address is. Firebase mails the new
-   address a confirmation link and only switches the account over when that link
-   is opened, so an address nobody can receive mail at never becomes the
-   account's address. The current password is asked for because Firebase
-   requires a fresh sign-in for this. */
-export async function changeAccountEmail(email, password) {
-  const u = auth.currentUser;
-  if (!u) {
-    const e = new Error("no-account");
-    e.code = "no-account";
-    throw e;
-  }
-  const cur = String(u.email || "");
-  if (cur && password) {
-    await reauthenticateWithCredential(u, EmailAuthProvider.credential(cur, password));
-  }
-  await verifyBeforeUpdateEmail(u, String(email || "").trim().toLowerCase());
-}
+
 
 /* ---------- profile ---------- */
 /* ---------- the customer book ----------
