@@ -39,8 +39,18 @@ function applyProfileToCheckout() {
   if (!co.address && profileCache.address) co.address = profileCache.address;
 }
 
-export function openAccount() {
+export async function openAccount() {
   ctx.openSheet("acctSheet");
+  /* the history write at checkout is fire-and-forget, so the sheet reads the
+     profile fresh on open instead of trusting what was loaded at sign-in */
+  const u = FB.currentAccount();
+  if (u && !u.isAnonymous) {
+    try {
+      const fresh = await FB.getProfile(u.uid);
+      if (fresh) profileCache = fresh;
+    } catch (e) { console.warn("profile", e); }
+    await loadServerOrders();
+  }
   render();
 }
 
@@ -223,6 +233,8 @@ async function submit() {
     } catch (e) {
       console.warn("profile", e);
     }
+    await claimLocalOrders(user, data.phone);
+    await loadServerOrders();
     profileCache = (await FB.getProfile(user.uid)) || { ...data, history: [] };
     applyProfileToCheckout();
     ctx.toast(mode === "up" ? "الحساب اتعمل ✓" : "أهلاً بيك تاني ✓");
@@ -240,6 +252,12 @@ async function submit() {
 async function forgot() {
   const id = document.getElementById("acctId").value.trim();
   if (!id) return err("اكتب الموبايل أو الإيميل الأول");
+  /* A phone account's address is derived from the number and has no mailbox, so
+     a reset link can never arrive. Telling him "we sent you a message" would be
+     a promise that cannot be kept; give him the shop's number instead. */
+  if (FB.isMobileId(id)) {
+    return err("الحساب على رقم موبايل، ومفيش إيميل نبعت عليه لينك تغيير الباسورد. كلّم الفرع على 01022231335 تليفون أو واتساب وهو هيغيّرهولك.");
+  }
   try {
     await FB.accountReset(id);
     ctx.toast("بعتنالك رسالة فيها لينك تغيير الباسورد");
@@ -248,13 +266,59 @@ async function forgot() {
   }
 }
 
+/* A customer can order as a guest and only then make an account. The guest
+   order was written under the anonymous uid, so it would never appear under the
+   account; this copies the orders this device placed with the same mobile
+   number into the account's history, once each. */
+async function claimLocalOrders(user, phone) {
+  const want = FB.digitsOnly(phone || "");
+  if (!user || !want) return;
+  let local = [];
+  try { local = JSON.parse(localStorage.getItem("vitwar_my_orders") || "[]"); } catch (e) { return; }
+  if (!Array.isArray(local) || !local.length) return;
+  let have = {};
+  try {
+    const p = await FB.getProfile(user.uid);
+    (Array.isArray(p && p.history) ? p.history : []).forEach((h) => { if (h && h.id) have[h.id] = 1; });
+  } catch (e) {}
+  for (const o of local.slice(0, 20)) {
+    if (!o || !o.id || have[o.id]) continue;
+    const full = await FB.getOrder(o.id).catch(() => null);
+    const ph = full && full.customer ? FB.digitsOnly(full.customer.phone || "") : "";
+    if (ph !== want) continue;
+    await FB.addOrderToHistory(user.uid, { id: o.id, num: o.num, total: o.total, at: o.at || Date.now() });
+  }
+}
+
+/* The account's own orders, from two places: the history written at checkout,
+   and the server route that also finds the orders this customer placed as a
+   guest under the same mobile number (the rules stop the page reading those
+   itself). One row per order, newest first. */
+let serverOrders = [];
+function mergeOrders(history) {
+  const seen = {};
+  const out = [];
+  for (const o of [...(serverOrders || []), ...history]) {
+    if (!o || !o.id || seen[o.id]) continue;
+    seen[o.id] = 1;
+    out.push(o);
+  }
+  return out.sort((a, b) => (b.at || 0) - (a.at || 0));
+}
+
+async function loadServerOrders() {
+  try {
+    serverOrders = await FB.myOrders();
+  } catch (e) { serverOrders = []; }
+}
+
 async function renderSignedIn(body, foot, user) {
   const p = profileCache || {};
   const who = p.name || "أهلاً";
   const contact = p.phone || p.email || "";
   /* the history lives in its own field; an older profile that still carries a
      numeric orders counter must never take the sheet down - it reads as empty */
-  const orders = (Array.isArray(p.history) ? p.history : []).slice().sort((a, b) => (b.at || 0) - (a.at || 0));
+  const orders = mergeOrders(Array.isArray(p.history) ? p.history : []);
 
   body.innerHTML = `
     <div class="acct__hi">
@@ -265,7 +329,7 @@ async function renderSignedIn(body, foot, user) {
     <div id="acctOrders">${orders.length ? `<div class="empty"><b>بنحمّل طلباتك…</b></div>` : `<div class="empty"><b>مفيش طلبات لسه</b>أول ما تطلب، طلبك هيظهر هنا.</div>`}</div>`;
   foot.innerHTML = `<button class="btn btn--line btn--block" id="acctOut">تسجيل الخروج</button>`;
   foot.querySelector("#acctOut").onclick = async () => {
-    await FB.signOut(FB.auth);
+    await FB.accountSignOut();
     profileCache = null;
     ctx.toast("خرجت من الحساب");
     mode = "in";

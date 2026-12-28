@@ -84,6 +84,17 @@ export function ensureAuth() {
 }
 export { onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword };
 
+/* Signing out leaves the page with no identity at all, and an order needs one:
+   the rules want a signed-in uid that matches the order's customerUid. So the
+   guest session is made again straight away - signing out of an account must
+   never leave a customer unable to order as a guest. */
+export async function accountSignOut() {
+  authPromise = null;
+  try { await signOut(auth); } catch (e) { console.warn("signOut", e); }
+  authPromise = null;
+  try { return await ensureAuth(); } catch (e) { return null; }
+}
+
 /* ---------- customer accounts ----------
  * Firebase only knows email + password. A customer who signs up with a mobile
  * number gets a private, non-deliverable address derived from it, so the thing
@@ -180,6 +191,20 @@ export async function accountSignIn({ id, password }) {
   const email = emailForId(id);
   const res = await signInWithEmailAndPassword(auth, email, password);
   return res.user;
+}
+
+/* The account's orders as the server sees them, which is the only way to see
+   an order placed as a guest under the same mobile number: the rules do not let
+   the page read an order that was written under another uid. */
+export async function myOrders() {
+  const u = auth.currentUser;
+  if (!u) return [];
+  const t = await u.getIdToken().catch(() => null);
+  if (!t) return [];
+  const r = await fetch("/api/myorders", { method: "POST", headers: { authorization: "Bearer " + t } });
+  if (!r.ok) return [];
+  const j = await r.json().catch(() => ({}));
+  return Array.isArray(j.orders) ? j.orders : [];
 }
 
 export async function accountReset(id) {
