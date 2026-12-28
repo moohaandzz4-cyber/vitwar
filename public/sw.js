@@ -45,7 +45,7 @@ function offlinePage() {
   /* Matches the app's own no-connection screen: deep maroon, the plaque with the
      one-colour mark in cream, the same words, one gold action. */
   const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>فيتوار — مفيش اتصال بالنت</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ڤيتوار — مفيش اتصال بالنت</title>
 <meta name="theme-color" content="#4B0919">
 <style>
   *{box-sizing:border-box}
@@ -67,7 +67,7 @@ function offlinePage() {
 <body><div class="of">
   <div class="of__plaque"><img src="/assets/logo-cream.png" alt="Vitwar"></div>
   <h1>مفيش اتصال بالنت</h1>
-  <p>فيتوار محتاج نت عشان يجيب المنيو والطلبات. اتأكد من الواي فاي أو الداتا وجرب تاني.</p>
+  <p>ڤيتوار محتاج نت عشان يجيب المنيو والطلبات. اتأكد من الواي فاي أو الداتا وجرب تاني.</p>
   <button onclick="location.reload()">جرّب تاني</button>
 </div></body></html>`;
   return new Response(html, { status: 503, statusText: "Offline", headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
@@ -115,7 +115,7 @@ self.addEventListener("push", (e) => {
   try { d = e.data ? e.data.json() : {}; } catch (err) { try { d = { title: e.data.text() }; } catch (e2) { d = {}; } }
   const n = d.notification || {};
   const x = d.data || d;
-  const title = n.title || x.title || "فيتوار";
+  const title = n.title || x.title || "ڤيتوار";
   const body = n.body || x.body || "";
   const icon = n.icon || x.icon || "/assets/icon-192.png";
   const url = (d.fcmOptions && d.fcmOptions.link) || x.url || "/";

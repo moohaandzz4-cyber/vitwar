@@ -137,7 +137,7 @@ export function receiptModel(order, { branches = [], settings = {} } = {}) {
   return {
     num: order.num,
     branchEn: branch.en || "",
-    branchAr: branch.ar || order.branchName || "فيتوار",
+    branchAr: branch.ar || order.branchName || "ڤيتوار",
     branchPhone: branch.phone || "",
     type: TYPE_EN[order.type] || TYPE_EN.pickup,
     isDelivery: order.type === "delivery",
@@ -453,7 +453,7 @@ export function openReceipt(order, opts) {
       const blob = await toPng(customerNode());
       const file = new File([blob], fileName, { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: `فاتورة طلب #${model.num} — فيتوار` });
+        await navigator.share({ files: [file], title: `فاتورة طلب #${model.num} — ڤيتوار` });
         return;
       }
     } catch (e) {}

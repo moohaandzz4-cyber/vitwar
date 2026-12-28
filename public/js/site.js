@@ -1416,7 +1416,7 @@ function renderInbox() {
   if (!list.length) {
     body.innerHTML = `<div class="empty">
       <b>مفيش رسائل</b>
-      <p>أي عرض أو خبر من فيتوار هيوصلك هنا، وتقدر تقرا الرسايل من أي جهاز.</p>
+      <p>أي عرض أو خبر من ڤيتوار هيوصلك هنا، وتقدر تقرا الرسايل من أي جهاز.</p>
     </div>`;
     return;
   }
@@ -3233,7 +3233,7 @@ function openDeepLinkedItem() {
       ${safari ? "" : `<li>افتح الصفحة في <b>سفاري</b> الأول (مش من جوه فيسبوك أو كروم)</li>`}
       <li>دوس زرار <b>المشاركة</b> اللي تحت في النص (مربع وسهم لفوق)</li>
       <li>انزل لتحت واختار <b>«إضافة إلى الشاشة الرئيسية»</b></li>
-      <li>دوس <b>«إضافة»</b> فوق — وهتلاقي أيقونة فيتوار على شاشتك</li>
+      <li>دوس <b>«إضافة»</b> فوق — وهتلاقي أيقونة ڤيتوار على شاشتك</li>
     </ol>`;
   }
   function androidWebSteps() {
@@ -3258,7 +3258,7 @@ function openDeepLinkedItem() {
     if (!box) return;
     const inner = box.querySelector(".installhint__box");
     if (name === "phone") {
-      inner.innerHTML = `<h4>ثبّت فيتوار على موبايلك</h4>
+      inner.innerHTML = `<h4>ثبّت ڤيتوار على موبايلك</h4>
         <p style="margin:0 0 4px;font-size:14px;color:var(--muted)">أنت على أي موبايل؟</p>
         <div class="installpick">
           <button type="button" data-v="ios">${IPHONE}آيفون</button>
@@ -3266,11 +3266,11 @@ function openDeepLinkedItem() {
         </div>
         <button class="installhint__back" type="button" data-x>إلغاء</button>`;
     } else if (name === "ios") {
-      inner.innerHTML = `<h4>ثبّت فيتوار على الآيفون</h4>${iosSteps()}
+      inner.innerHTML = `<h4>ثبّت ڤيتوار على الآيفون</h4>${iosSteps()}
         <button class="btn btn--maroon btn--block" type="button" data-x>تمام</button>
         <button class="installhint__back" type="button" data-back>رجوع</button>`;
     } else {
-      inner.innerHTML = `<h4>ثبّت فيتوار على الأندرويد</h4>
+      inner.innerHTML = `<h4>ثبّت ڤيتوار على الأندرويد</h4>
         <p style="margin:0 0 4px;font-size:14px;color:var(--muted)">عايز تطبيق ويب ولا تطبيق أندرويد؟</p>
         <div class="installpick">
           <button type="button" data-v="web">${WEB}تطبيق ويب</button>
@@ -3350,7 +3350,7 @@ function openDeepLinkedItem() {
   const again = dl.querySelector(".apkdl__again");
   const open = dl.querySelector(".apkdl__open");
   const url = btn.getAttribute("href");
-  const name = btn.getAttribute("download") || "Vitwar.apk";
+  const name = btn.getAttribute("download") || "vitwar-customer-1.0.apk";
   /* the total comes from the response content-length; there is no
      hardcoded size to fall out of date after a rebuild */
   let total = 0;

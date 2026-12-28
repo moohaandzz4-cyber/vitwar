@@ -488,7 +488,7 @@ function wireBranchTg() {
       const r = await fetch("/api/tg", {
         method: "POST",
         headers: { "content-type": "application/json", ...(tk ? { authorization: "Bearer " + tk } : {}) },
-        body: JSON.stringify({ branchId: id, chats, text: `رسالة تجريبية من فيتوار — ${b.ar || id}\nلو وصلتك، التنبيهات شغالة.` }),
+        body: JSON.stringify({ branchId: id, chats, text: `رسالة تجريبية من ڤيتوار — ${b.ar || id}\nلو وصلتك، التنبيهات شغالة.` }),
       });
       const j = await r.json().catch(() => ({}));
       if (j.error === "no-token") show("البوت بتاع الفرع ده مش متظبط لسه");
@@ -3425,7 +3425,7 @@ if ($("#custXlsx")) {
     const btn = $("#custPdf");
     btn.disabled = true;
     try {
-      const bytes = await CUST.toPdf(rows, { title: "عملاء فيتوار" });
+      const bytes = await CUST.toPdf(rows, { title: "عملاء ڤيتوار" });
       CUST.saveBlob(`vitwar-customers-${CUST.stamp()}.pdf`, bytes, "application/pdf");
     } catch (e) {
       console.warn("pdf", e);
@@ -3602,7 +3602,7 @@ function wirePay() {
   };
 }
 function paintBrandPreview() {
-  const ar = ($("#brandAr") ? $("#brandAr").value : "").trim() || "فيتوار";
+  const ar = ($("#brandAr") ? $("#brandAr").value : "").trim() || "ڤيتوار";
   const a = $("#brandPreviewAr");
   if (a) a.textContent = `${ar} — وافل، بان كيك، براونيز وكنافة.`;
 }
