@@ -10,7 +10,8 @@ import {
   getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword,
   signOut, createUserWithEmailAndPassword, linkWithCredential, EmailAuthProvider,
   sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
-  getRedirectResult, setPersistence, browserLocalPersistence
+  getRedirectResult, setPersistence, browserLocalPersistence,
+  verifyBeforeUpdateEmail, reauthenticateWithCredential
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const cfg = {
@@ -215,6 +216,60 @@ export async function accountReset(id) {
     throw e;
   }
   await sendPasswordResetEmail(auth, email);
+}
+
+/* A mobile account's address is derived from the number and has no mailbox, so
+   the link has to be aimed at an address the customer confirmed. The server
+   does that lookup and the sending; the page only ever says the number. */
+export async function resetForMobile(mobile) {
+  const r = await fetch("/api/reset", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ mobile }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "reset-failed");
+  return j;
+}
+
+/* What address the account carries, and whether the customer proved they can
+   receive mail there. A derived address counts as none: it is not an inbox. */
+export function accountEmail() {
+  const u = currentAccount();
+  if (!u) return { kind: "none" };
+  const em = String(u.email || "");
+  if (!em || /@mobile\.vitwar\.app$/i.test(em)) return { kind: "none" };
+  return { kind: u.emailVerified ? "confirmed" : "unconfirmed", email: em };
+}
+
+/* Firebase keeps the record the server reads, so the page refreshes it before
+   saying anything about the address: a confirmation opened on another device
+   must show up here without a sign-out. */
+export async function refreshAccount() {
+  const u = auth.currentUser;
+  if (!u) return null;
+  await u.reload().catch(() => {});
+  return u;
+}
+
+/* Changing the address the account carries is what makes the reset reachable:
+   the link goes wherever the account's address is. Firebase mails the new
+   address a confirmation link and only switches the account over when that link
+   is opened, so an address nobody can receive mail at never becomes the
+   account's address. The current password is asked for because Firebase
+   requires a fresh sign-in for this. */
+export async function changeAccountEmail(email, password) {
+  const u = auth.currentUser;
+  if (!u) {
+    const e = new Error("no-account");
+    e.code = "no-account";
+    throw e;
+  }
+  const cur = String(u.email || "");
+  if (cur && password) {
+    await reauthenticateWithCredential(u, EmailAuthProvider.credential(cur, password));
+  }
+  await verifyBeforeUpdateEmail(u, String(email || "").trim().toLowerCase());
 }
 
 /* ---------- profile ---------- */
