@@ -5,3 +5,8 @@
 
 /
   Cache-Control: public, max-age=0, must-revalidate
+
+# The apps read this file to decide whether to offer an update, so it must never
+# be answered from a stale edge copy.
+/apk/version.json
+  Cache-Control: public, max-age=0, must-revalidate
