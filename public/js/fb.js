@@ -214,7 +214,7 @@ export async function recordCustomer({ name, phone, email, branchId, branchName,
     if (em) patch.email = em;
     if (branchId) { patch.lastBranch = branchId; patch.lastBranchName = branchName || ""; }
     if (typeof spent === "number" && isFinite(spent)) {
-      patch.orders = increment(1);
+      patch.orderCount = increment(1);
       patch.spent = increment(Math.round(spent));
       patch.lastOrderAt = serverTimestamp();
     }
@@ -247,7 +247,7 @@ export async function saveProfile(uid, data) {
 export async function addOrderToHistory(uid, entry) {
   try {
     await setDoc(doc(db, "vitwar_customers", uid), {
-      orders: arrayUnion(entry),
+      history: arrayUnion(entry),
       updatedAt: serverTimestamp()
     }, { merge: true });
   } catch (e) {
@@ -690,7 +690,7 @@ export function watchChat(uid, cb) {
   return onSnapshot(q, (snap) => cb(snap.docs.map(d => ({ id: d.id, ...d.data() }))), (e) => console.warn("chat", e));
 }
 
-export async function sendChat(uid, text, from, profile) {
+export async function sendChat(uid, text, from, profile, reply) {
   await ensureAuth();
   const now = Date.now();
   const docData = {
@@ -714,7 +714,11 @@ export async function sendChat(uid, text, from, profile) {
      opens a new one in the same thread, with the history still above it */
   if (from === "customer") { docData.status = "open"; docData.closedAt = null; }
   await setDoc(doc(db, "vitwar_chats", uid), docData, { merge: true });
-  await addDoc(collection(db, "vitwar_chats", uid, "messages"), { text, from, at: now, atTs: serverTimestamp() });
+  const msg = { text, from, at: now, atTs: serverTimestamp() };
+  /* a reply points at the message it answers. older messages carry no replyTo at
+     all, so every renderer has to treat it as optional */
+  if (reply && reply.id) msg.replyTo = { id: String(reply.id), text: String(reply.text || "").slice(0, 140), kind: reply.kind === "voice" ? "voice" : "text", name: String(reply.name || "") };
+  await addDoc(collection(db, "vitwar_chats", uid, "messages"), msg);
 }
 
 /* a conversation the shop has closed still belongs to the customer: it is
@@ -767,7 +771,7 @@ export async function saveChatProfile(uid, profile) {
 
 /* a voice note: the recording travels as a data URL on the message, because the
    project has no storage bucket wired up and a short note is small. */
-export async function sendVoice(uid, dataUrl, seconds, from, profile) {
+export async function sendVoice(uid, dataUrl, seconds, from, profile, reply) {
   await ensureAuth();
   const now = Date.now();
   const docData = {
@@ -784,10 +788,12 @@ export async function sendVoice(uid, dataUrl, seconds, from, profile) {
   }
   if (from === "customer") { docData.status = "open"; docData.closedAt = null; }
   await setDoc(doc(db, "vitwar_chats", uid), docData, { merge: true });
-  await addDoc(collection(db, "vitwar_chats", uid, "messages"), {
+  const vmsg = {
     text: "", kind: "voice", audio: dataUrl, dur: Math.max(1, Math.round(seconds || 0)),
     from, at: now, atTs: serverTimestamp(),
-  });
+  };
+  if (reply && reply.id) vmsg.replyTo = { id: String(reply.id), text: String(reply.text || "").slice(0, 140), kind: reply.kind === "voice" ? "voice" : "text", name: String(reply.name || "") };
+  await addDoc(collection(db, "vitwar_chats", uid, "messages"), vmsg);
 }
 
 /* ---------- who is on the site now ----------

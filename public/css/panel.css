@@ -888,3 +888,7 @@ html[data-style="dark"] .chgroup__label,html[data-style="dark"] .chrow__n,html[d
 .odt__items{margin-top:10px}
 .odt__acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 .odt__acts .btn{width:100%;justify-content:center}
+
+.tmsg__quote{margin:0 0 6px;padding:5px 9px;border-inline-start:3px solid rgba(var(--brand-rgb),.4);background:rgba(var(--brand-rgb),.07);border-radius:8px;font-size:12px;line-height:1.4}
+.tmsg__quote b{display:block;font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.tmsg__quote span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.85}

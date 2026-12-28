@@ -48,7 +48,7 @@ export async function recordOrder(entry) {
   const u = FB.currentAccount();
   if (!u) return;
   await FB.addOrderToHistory(u.uid, entry);
-  if (profileCache) profileCache.orders = [...(profileCache.orders || []), entry];
+  if (profileCache) profileCache.history = [...(Array.isArray(profileCache.history) ? profileCache.history : []), entry];
 }
 
 /* ---------- rendering ---------- */
@@ -172,7 +172,7 @@ async function google() {
       const existing = await FB.getProfile(user.uid);
       if (!existing) await FB.saveProfile(user.uid, { name, email, createdAt: FB.serverTimestamp() });
     } catch (e) { console.warn("profile", e); }
-    profileCache = (await FB.getProfile(user.uid)) || { name, email, orders: [] };
+    profileCache = (await FB.getProfile(user.uid)) || { name, email, history: [] };
     applyProfileToCheckout();
     ctx.toast(`أهلاً ${name || "بيك"} ✓`);
     mode = "in";
@@ -223,7 +223,7 @@ async function submit() {
     } catch (e) {
       console.warn("profile", e);
     }
-    profileCache = (await FB.getProfile(user.uid)) || { ...data, orders: [] };
+    profileCache = (await FB.getProfile(user.uid)) || { ...data, history: [] };
     applyProfileToCheckout();
     ctx.toast(mode === "up" ? "الحساب اتعمل ✓" : "أهلاً بيك تاني ✓");
     mode = "in";
@@ -252,7 +252,9 @@ async function renderSignedIn(body, foot, user) {
   const p = profileCache || {};
   const who = p.name || "أهلاً";
   const contact = p.phone || p.email || "";
-  const orders = (p.orders || []).slice().sort((a, b) => (b.at || 0) - (a.at || 0));
+  /* the history lives in its own field; an older profile that still carries a
+     numeric orders counter must never take the sheet down - it reads as empty */
+  const orders = (Array.isArray(p.history) ? p.history : []).slice().sort((a, b) => (b.at || 0) - (a.at || 0));
 
   body.innerHTML = `
     <div class="acct__hi">

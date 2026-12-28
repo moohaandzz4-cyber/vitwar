@@ -500,6 +500,7 @@ function closeAll() {
   clearInterval(trackTimer); clearInterval(trackPoll);
   closeSheets();
   $("#chatPanel").classList.remove("show");
+  stopSay();
   // the chat's own close button used to leave #ov.show behind, which kept the
   // backdrop blur and the scroll lock on a screen with nothing open
   $("#ov").classList.remove("show");
@@ -2507,6 +2508,8 @@ function mmss(sec) {
 
 const RX = ["👍", "🩷", "🤗", "❓", "✅", "👋", "🙏"];
 const RX_HEART = "🩷";
+const SPEAK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18 6a8.5 8.5 0 0 1 0 12"/></svg>`;
+const MIC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`;
 const SMILE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.6 14.2c.9 1.2 2 1.8 3.4 1.8s2.5-.6 3.4-1.8"/><circle cx="9.2" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10" r="1" fill="currentColor" stroke="none"/></svg>`;
 
 /* the reactions a message carries, grouped, with mine marked */
@@ -2764,24 +2767,123 @@ function renderMsgs(msgs) {
     const body = voice
       ? `<button class="vmsg" type="button" data-voice="${esc(m.audio)}" data-dur="${Number(m.dur) || 0}">${PLAY}<span class="vmsg__dur">${mmss(m.dur)}</span><span class="vmsg__bar"><i></i></span></button>`
       : esc(m.text);
+    /* a reply carries the line it answers. older messages have no reply field at
+       all, so this renders nothing for them instead of an empty box */
+    const rq = m.replyTo && (m.replyTo.text || m.replyTo.kind);
+    const quote = rq
+      ? `<div class="msg__quote"><b>${esc(m.replyTo.name || (m.from === "customer" ? "العميل" : "الدعم"))}</b><span>${esc(m.replyTo.kind === "voice" ? "🎤 رسالة صوتية" : (m.replyTo.text || ""))}</span></div>`
+      : "";
     /* with a reaction on the message the control beside it goes away: the chip
        is the control, and it opens the same picker */
     const chips = rxChips(m, myUid);
     return `
     <div class="msgrow ${mine ? "msgrow--me" : "msgrow--them"}">
       <div class="msg ${mine ? "msg--me" : "msg--them"}" data-rxmsg="${m.id}">
+        ${quote}
         ${body}
         ${mine ? "" : `<span class="msg__badge" title="الدعم">${HEADSET}</span>`}
         ${chips}
         <small>${new Date(m.at || Date.now()).toLocaleTimeString(isEN() ? "en-GB" : "ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" })}</small>
       </div>
       ${chips ? "" : `<button class="msg__rxbtn" type="button" data-rxopen="${m.id}" aria-label="تفاعل">${SMILE}</button>`}
+      ${mine ? "" : (voice ? "" : `<button class="msg__say" type="button" data-say="${m.id}" aria-label="اسمع الرسالة">${SPEAK}</button>`)}
+      ${mine ? "" : `<button class="msg__mic" type="button" data-replymic="${m.id}" aria-label="رد بصوت">${MIC}</button>`}
     </div>`;
   }).join("");
   wireVoiceBubbles(box);
   wireReactions(box, state.chatUid);
+  wireSay(box);
+  wireReplyMic(box);
   box.scrollTop = box.scrollHeight;
 }
+
+/* ---------------- reading a message aloud ----------------
+   The shop's messages can be spoken. Devices do not all carry an Arabic voice,
+   so the button never pretends: with no Arabic voice it says so on screen
+   instead of doing nothing. */
+let sayBtn = null, sayIO = null;
+function arabicVoice() {
+  if (!("speechSynthesis" in window)) return null;
+  const all = speechSynthesis.getVoices() || [];
+  const ar = all.filter((v) => /^ar[-_]/i.test(v.lang));
+  if (!ar.length) return null;
+  return ar.find((v) => /ar[-_]EG/i.test(v.lang)) || ar.find((v) => /ar[-_]SA/i.test(v.lang)) || ar[0];
+}
+function stopSay() {
+  if (sayIO) { sayIO.disconnect(); sayIO = null; }
+  if ("speechSynthesis" in window) { try { speechSynthesis.cancel(); } catch (e) {} }
+  if (sayBtn) { sayBtn.classList.remove("is-saying"); sayBtn = null; }
+}
+function speakMsg(id, btn) {
+  const m = (state.msgsById || {})[id];
+  if (!m) return;
+  if (sayBtn === btn) { stopSay(); return; }
+  stopSay();
+  if (!("speechSynthesis" in window)) { toast("المتصفح ده مش بيقرأ بصوت"); return; }
+  const text = String(m.text || "").trim();
+  if (!text) { toast("الرسالة دي صوتية — دوس عليها تسمعها"); return; }
+  const voice = arabicVoice();
+  if (!voice) { toast("الجهاز ده مفيهوش صوت عربي — نزّل صوت عربي من إعدادات الجهاز عشان تسمع الرسائل"); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.voice = voice; u.lang = voice.lang; u.rate = 0.95; u.pitch = 1;
+  u.onend = () => { if (sayBtn === btn) stopSay(); };
+  u.onerror = () => { if (sayBtn === btn) stopSay(); };
+  sayBtn = btn; btn.classList.add("is-saying");
+  speechSynthesis.speak(u);
+  /* scrolled away or closed: stop. a voice that keeps talking from a bubble the
+     customer can no longer see is worse than no voice at all */
+  if ("IntersectionObserver" in window) {
+    const row = btn.closest(".msgrow");
+    if (row) {
+      sayIO = new IntersectionObserver((ents) => {
+        ents.forEach((e) => { if (!e.isIntersecting) stopSay(); });
+      }, { threshold: 0.15 });
+      sayIO.observe(row);
+    }
+  }
+}
+function wireSay(root) {
+  root.querySelectorAll("[data-say]").forEach((btn) => {
+    btn.addEventListener("click", (ev) => { ev.stopPropagation(); speakMsg(btn.dataset.say, btn); });
+  });
+}
+/* iOS loads voices late: the first call returns an empty list, so warm it up */
+if ("speechSynthesis" in window) {
+  try { speechSynthesis.getVoices(); } catch (e) {}
+  if (speechSynthesis.addEventListener) {
+    speechSynthesis.addEventListener("voiceschanged", () => { try { speechSynthesis.getVoices(); } catch (e) {} });
+  }
+}
+
+/* ---------------- answering one message with a voice note ---------------- */
+let pendingReply = null;
+let startVoiceNote = null;
+function paintReply() {
+  const box = $("#chatReply"), txt = $("#chatReplyText");
+  if (!box || !txt) return;
+  box.hidden = !pendingReply;
+  if (pendingReply) txt.textContent = pendingReply.kind === "voice" ? "رسالة صوتية" : String(pendingReply.text || "").slice(0, 90);
+}
+function clearReply() { pendingReply = null; paintReply(); }
+function wireReplyMic(root) {
+  root.querySelectorAll("[data-replymic]").forEach((btn) => {
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const m = (state.msgsById || {})[btn.dataset.replymic];
+      if (!m) return;
+      if (!startVoiceNote) { toast("التسجيل مش متاح دلوقتي"); return; }
+      pendingReply = {
+        id: m.id,
+        text: m.kind === "voice" ? "" : String(m.text || "").slice(0, 120),
+        kind: m.kind === "voice" ? "voice" : "text",
+        name: "الدعم"
+      };
+      paintReply();
+      startVoiceNote();
+    });
+  });
+}
+if ($("#chatReplyX")) $("#chatReplyX").onclick = () => clearReply();
 
 /* one recording plays at a time, and starting one stops the other */
 let voiceAudio = null, voiceBtn = null;
@@ -2857,7 +2959,7 @@ function wireVoiceRecorder() {
     canceled = !send;
     try { rec.stop(); } catch (e) {}
   };
-  mic.onclick = async () => {
+  const start = async () => {
     if (rec) return;
     if (!navigator.mediaDevices || !window.MediaRecorder) { toast("جهازك مش بيسجّل صوت من هنا"); return; }
     try {
@@ -2881,7 +2983,8 @@ function wireVoiceRecorder() {
       if (blob.size > 900000) { toast("التسجيل طويل أوي — جرّب أقصر"); return; }
       const reader = new FileReader();
       reader.onload = async () => {
-        try { await FB.sendVoice(state.uid, reader.result, secs, "customer", state.contact); }
+        const rep = pendingReply;
+        try { await FB.sendVoice(state.uid, reader.result, secs, "customer", state.contact, rep); clearReply(); }
         catch (e) { toast("التسجيل مبعتش"); }
       };
       reader.readAsDataURL(blob);
@@ -2895,8 +2998,10 @@ function wireVoiceRecorder() {
       if (s >= 60) stop(true);
     }, 250);
   };
+  startVoiceNote = start;
+  mic.onclick = () => { clearReply(); start(); };
   $("#chatRecStop").onclick = () => stop(true);
-  $("#chatRecCancel").onclick = () => stop(false);
+  $("#chatRecCancel").onclick = () => { clearReply(); stop(false); };
   addEventListener("offline", () => { if (rec) stop(false); });
 }
 
@@ -2921,7 +3026,8 @@ async function sendChatMsg() {
   const st = await FB.chatStatus(state.uid);
   if (st === "closed") { paintChatLocked(true); toast("المحادثة دي مقفولة — افتح محادثة جديدة"); return; }
   inp.value = "";
-  try { await FB.sendChat(state.uid, text, "customer", { ...(state.contact || {}), branchId: (state.co && state.co.branchId) || "" }); } catch { toast("الرسالة مبعتتش"); }
+  const rep = pendingReply;
+  try { await FB.sendChat(state.uid, text, "customer", { ...(state.contact || {}), branchId: (state.co && state.co.branchId) || "" }, rep); clearReply(); } catch { toast("الرسالة مبعتتش"); }
 }
 
 /* the closed state, on the customer's side: the composer goes away and a line

@@ -30,7 +30,8 @@ export function groupCustomers(docs) {
     const name = String(d.name || "").trim();
     const phone = String(d.phone || "").trim();
     const email = String(d.email || "").trim();
-    const orders = Number(d.orders) || 0;
+    /* orderCount is the counter now; older records still carry it as orders */
+    const orders = Number(d.orderCount != null ? d.orderCount : d.orders) || 0;
     const spent = Number(d.spent) || 0;
     const last = asDate(d.lastOrderAt);
     const first = asDate(d.firstSeen) || asDate(d.createdAt);

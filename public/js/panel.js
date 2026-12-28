@@ -1708,6 +1708,12 @@ function openThread(uid) {
         ? `<button class="tvmsg" type="button" data-voice="${esc(m.audio)}">${TICON_PLAY}<span>${tmmss(m.dur)}</span></button>`
         : esc(m.text);
       /* what the customer left on this message, so the branch sees it too */
+      /* a reply carries the line it answers; messages from before this existed
+         have no replyTo, and must render exactly as they did */
+      const rq = m.replyTo && (m.replyTo.text || m.replyTo.kind);
+      const quote = rq
+        ? `<div class="tmsg__quote"><b>${esc(m.replyTo.name || (m.from === "staff" ? "الفرع" : "العميل"))}</b><span>${esc(m.replyTo.kind === "voice" ? "🎤 رسالة صوتية" : (m.replyTo.text || ""))}</span></div>`
+        : "";
       const rx = m.reactions || {};
       const counts = new Map();
       for (const e of Object.values(rx)) { if (e) counts.set(e, (counts.get(e) || 0) + 1); }
@@ -1715,7 +1721,7 @@ function openThread(uid) {
         ? `<div class="tmsg__rx">${[...counts.entries()].map(([e, n]) => `<span class="trx">${e}${n > 1 ? `<b>${n}</b>` : ""}</span>`).join("")}</div>`
         : "";
       return `<div class="tmsgrow ${m.from === "staff" ? "tmsgrow--out" : "tmsgrow--in"}">
-        <div class="tmsg ${m.from === "staff" ? "tmsg--out" : "tmsg--in"}">${body}${chips}
+        <div class="tmsg ${m.from === "staff" ? "tmsg--out" : "tmsg--in"}">${quote}${body}${chips}
           <small>${new Date(m.at || Date.now()).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}</small>
         </div>
         <button class="tmsg__rxbtn" type="button" data-trx="${esc(m.id)}" aria-label="تفاعل">${TRX_SMILE}</button>
