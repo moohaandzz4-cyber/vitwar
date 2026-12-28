@@ -924,3 +924,15 @@ html[data-style="dark"] .chgroup__label,html[data-style="dark"] .chrow__n,html[d
   .top{padding-inline:max(16px,calc((100vw - 1112px)/2))}
   .tabs{padding-inline:max(16px,calc((100vw - 1112px)/2))}
 }
+
+/* ---------- owner pane cards on a phone ----------
+   The branch card put its facts and its six controls in one grid row. At 390
+   the controls take almost the whole width, so the name and the address were
+   squeezed into a sliver and wrapped one word per line. On a phone the card
+   stacks: facts first, then the controls under them, wrapping as they need. */
+@media (max-width:760px){
+  .brow{grid-template-columns:minmax(0,1fr);gap:12px;padding:14px}
+  .brow .orow__main{order:-1;min-width:0}
+  .brow .orow__acts{justify-content:flex-start;gap:7px}
+  .brow .orow__name{font-size:15px;line-height:1.35}
+}
