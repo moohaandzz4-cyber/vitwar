@@ -2202,6 +2202,7 @@ async function submitOrder() {
       queued: branchStatus(branch.id) === "busy"
     });
     alertBranch({ num, type: co.type, pickupIn: Number(co.pickupIn) || 0, customer: { name: co.name, phone: co.phone, address: co.address, cafe: co.cafe, note: co.note }, orderNote: co.orderNote || "", items: state.cart.map(c => ({ qty: c.qty, name: c.name, sizeLabel: c.sizeLabel, line: c.unit * c.qty })), total: placedTotal, payment: co.payment, payRef: co.ref || "", proof: co.proof || "", geo: co.geo || null }, branch);
+    FB.notifyOrder("order_new", id).catch(() => {});
     const snap = state.cart.map(c => ({ id: c.id, name: c.name, size: c.size, sizeLabel: c.sizeLabel,
       qty: c.qty, unit: c.unit, extras: c.extras || "", choices: c.choices || "" }));
     state.cart = []; saveCart(); renderCart();

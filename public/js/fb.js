@@ -326,6 +326,21 @@ export async function token() {
   try { return await u.getIdToken(); } catch (e) { return null; }
 }
 
+/* Tell the phones about an order. Fire and forget: the order is already saved,
+ * and a notification that fails must never fail the order or the Telegram alert
+ * that is sent next to it. */
+export async function notifyOrder(kind, orderId, status) {
+  try {
+    const t = await token();
+    if (!t || !orderId) return null;
+    return await fetch("/api/push", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + t },
+      body: JSON.stringify({ action: "notify", kind, orderId, status: status || "" }),
+    });
+  } catch (e) { return null; }
+}
+
 /* Ask the server to rebuild that document. Fire and forget: a save must never
  * wait on a publish, and a publish that fails changes nothing the panel just
  * did - the next save asks again. The server reads the database itself, so this

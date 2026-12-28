@@ -1441,6 +1441,7 @@ async function act(kind, id, next, what) {
         status: "rejected", rejectReason: reason, updatedAt: FB.serverTimestamp(),
         history: [...(o.history || []), { status: "rejected", at: Date.now(), reason }]
       });
+      FB.notifyOrder("order_status", id, "rejected").catch(() => {});
       pevent("order_rejected", `#${o.num} · ${reason}`);
     }
     if (kind === "print") return printReceipt(o, what || "both");
@@ -1512,6 +1513,7 @@ async function setStatus(o, status) {
     status, seen: true, updatedAt: FB.serverTimestamp(),
     history: [...(o.history || []), { status, at: Date.now() }]
   });
+  FB.notifyOrder("order_status", o.id, status).catch(() => {});
   pevent(STATUS_EVENT[status] || "order_accepted", `#${o.num}`);
   if (navigator.vibrate) navigator.vibrate(10);
 }

@@ -124,6 +124,77 @@ async function broadcast(sa, me, body) {
   return json({ ok: true, sent, failed, pruned, devices: devices.length, errors });
 }
 
+/* An order, not a broadcast. The caller names the order and nothing else; the
+   branch, the customer, the number and the status all come from the document,
+   so a caller cannot point a notification at someone else's phone. Sent once:
+   the send is claimed by a field on the order with a compare-and-set, so a
+   double tap, a retry, or two devices calling ends in one notification. */
+async function notify(sa, me, body) {
+  const kind = String(body.kind || "");
+  if (kind !== "order_new" && kind !== "order_status") return json({ error: "bad-kind" }, 400);
+  const orderId = String(body.orderId || "").trim();
+  if (!orderId) return json({ error: "no-order" }, 400);
+
+  const order = await saGet(sa, "vitwar_orders/" + encodeURIComponent(orderId)).catch(() => null);
+  if (!order) return json({ error: "no-such-order" }, 404);
+
+  const branchId = String(order.branchId || "");
+  const num = String(order.num || "");
+  const customerUid = String(order.customerUid || "");
+  const status = kind === "order_status" ? String(body.status || order.status || "") : String(order.status || "new");
+
+  const staff = await saGet(sa, "vitwar_staff/" + me.uid).catch(() => null);
+  if (kind === "order_new") {
+    /* the order must be the caller's own: otherwise anyone could name a real
+       order id and buzz every admin phone in the branch */
+    if (!customerUid || customerUid !== me.uid) return json({ error: "not-your-order" }, 403);
+  } else {
+    if (!staff) return json({ error: "not-staff" }, 403);
+    const owner = staff.role === "owner";
+    const mine = String(staff.branchId || "");
+    if (!owner && mine && branchId && mine !== branchId) return json({ error: "other-branch" }, 403);
+  }
+
+  const field = kind === "order_new" ? "pushedNewAt" : "pushedStatus";
+  const value = kind === "order_new" ? V.ts(Date.now()) : V.s(status);
+  /* once only: the order already carries the mark, so this send has happened */
+  if (kind === "order_new" && order.pushedNewAt) return json({ error: "already_sent" }, 409);
+  if (kind === "order_status" && String(order.pushedStatus || "") === status) return json({ error: "already_sent" }, 409);
+  const claim = await saPatch(sa, "vitwar_orders/" + encodeURIComponent(orderId),
+    { [field]: value }, [field], { updateTime: order.updateTime });
+  if (!claim.ok) return json({ error: claim.status === 409 ? "already_sent" : "claim-failed", status: claim.status }, 409);
+
+  let devices = [];
+  try { devices = await saQuery(sa, COLLECTION); } catch (e) { return json({ error: "devices-read" }, 502); }
+  devices = devices.filter((d) => {
+    if (!d.token) return false;
+    if (kind === "order_status") return d.role === "customer" && String(d.uid || "") === customerUid;
+    return (d.role === "admin" || d.role === "owner")
+      && (!d.branchId || d.branchId === "all" || d.branchId === branchId);
+  }).slice(0, MAX_DEVICES);
+
+  if (!devices.length) return json({ ok: true, kind, sent: 0, devices: 0, note: "no-devices" });
+
+  const data = { kind, orderId, num, status, route: "track" };
+  let sent = 0, failed = 0, pruned = 0;
+  const errors = [];
+  for (let i = 0; i < devices.length; i += BATCH) {
+    const chunk = devices.slice(i, i + BATCH);
+    const results = await Promise.all(chunk.map(async (d) => ({
+      d, r: await fcmSend(sa, { token: d.token, data, android: { priority: "high" }, webpush: { headers: { Urgency: "high", TTL: "3600" } } }),
+    })));
+    for (const { d, r } of results) {
+      if (r.ok) { sent++; continue; }
+      failed++;
+      if (errors.length < 5) errors.push(r.code || r.status);
+      if (r.code === "UNREGISTERED" || r.code === "NOT_FOUND") {
+        if (await saDelete(sa, COLLECTION + "/" + encodeURIComponent(d.token))) pruned++;
+      }
+    }
+  }
+  return json({ ok: true, kind, sent, failed, pruned, devices: devices.length, errors });
+}
+
 export async function onRequestPost({ request, env }) {
   const sa = serviceAccount(env);
   if (!sa) return json({ error: "not_configured", detail: "Set FCM_SERVICE_ACCOUNT on the Pages project, then redeploy." }, 503);
@@ -139,6 +210,7 @@ export async function onRequestPost({ request, env }) {
   const action = String(body.action || "");
   if (action === "register") return register(request, sa, me, body);
   if (action === "broadcast") return broadcast(sa, me, body);
+  if (action === "notify") return notify(sa, me, body);
   return json({ error: "bad-action" }, 400);
 }
 
