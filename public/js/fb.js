@@ -243,17 +243,17 @@ export async function accountReset(id) {
   await sendPasswordResetEmail(auth, email);
 }
 
-/* Does this number's account carry an email, and is it the one typed? The page
-   asks before promising a link, so nobody is told "we sent it" when there is no
-   address to send it to. */
-export async function resetByAccount({ phone, email }) {
-  const r = await fetch("/api/signin", {
+/* Which state this account's email is in, asked before anyone is signed in.
+   The route answers a state and nothing else: ok, no-email, email-mismatch,
+   unknown-number. */
+export async function accountCheck({ phone, email }) {
+  const r = await fetch("/api/account-check", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ phone, email: String(email || "").trim().toLowerCase(), mode: "reset" }),
+    body: JSON.stringify({ phone, email: String(email || "").trim().toLowerCase() }),
   });
   const j = await r.json().catch(() => ({}));
-  return j;
+  return j && j.state ? j : { state: "" };
 }
 
 /* What address the account carries, and whether the customer proved they can

@@ -303,20 +303,19 @@ async function forgot() {
   const email = (document.getElementById("acctEmail").value || "").trim().toLowerCase();
   if (!phone || !FB.isMobileId(phone)) return err("اكتب رقم الموبايل بتاع الحساب");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err("اكتب الإيميل اللي على حسابك");
-  let r = null;
-  try { r = await FB.resetByAccount({ phone, email }); } catch (e) { r = null; }
-  if (r && r.ok) {
+  let state = "";
+  try { state = (await FB.accountCheck({ phone, email })).state || ""; } catch (e) { state = ""; }
+  if (state === "ok") {
     await FB.accountReset(email);
     return ctx.toast("بعتنالك لينك تغيير الباسورد على " + email);
   }
-  const why = (r && r.error) || "";
-  if (why === "no-email") {
+  if (state === "no-email") {
     return err("الحساب ده لسه مفيش إيميل عليه، فمفيش لينك يتبعت. ادخل بالموبايل والإيميل والباسورد مرة واحدة وهيتحفظ، أو كلّم الفرع على 01022231335 وهما يغيّروهولك.");
   }
-  if (why === "email-mismatch") {
+  if (state === "email-mismatch") {
     return err("الإيميل ده مش الإيميل اللي على الحساب. اكتب نفس الإيميل اللي سجلت بيه، أو كلّم الفرع على 01022231335 وهما يظبطوهولك.");
   }
-  if (why === "no-account") {
+  if (state === "unknown-number") {
     return err("مفيش حساب بالرقم ده. اتأكد من الرقم، أو كلّم الفرع على 01022231335.");
   }
   return err("مش عارفين نبعت اللينك دلوقتي. جرّب تاني، أو كلّم الفرع على 01022231335.");

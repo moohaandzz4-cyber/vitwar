@@ -47,17 +47,6 @@ export async function onRequestPost({ request, env }) {
   const until = Number(hit.signinBlockedUntil || 0);
   if (until && now < until) return json({ ok: false, error: "throttled" }, 429);
 
-  /* A reset needs no password: it asks whether this number's account has an
-     email on it, and whether the one typed is that email. Nothing is sent from
-     here - the page sends Firebase's own reset mail to the address it typed, so
-     no address is ever disclosed by this route. */
-  if (body.mode === "reset") {
-    const stored = String(hit.email || "").trim().toLowerCase();
-    if (!stored) return json({ ok: false, error: "no-email" }, 409);
-    if (typed && stored !== typed) return json({ ok: false, error: "email-mismatch" }, 409);
-    return json({ ok: true, email: stored });
-  }
-
   const at = await accessToken(sa);
   const lr = await fetch("https://identitytoolkit.googleapis.com/v1/projects/" + PROJECT + "/accounts:lookup", {
     method: "POST",
