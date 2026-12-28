@@ -2997,7 +2997,7 @@ function renderBranches() {
     const staff = branchStaff(b.id);
     const badge = (t) => `<span class="orow__off">${t}</span>`;
     return `
-      <div class="brow" data-br="${esc(b.id)}">
+      <div class="brow${b.hidden ? " is-hidden" : ""}" data-br="${esc(b.id)}">
         <div class="orow__main">
           <div class="orow__name">${esc(b.ar || "فرع")}
             ${b.primary ? badge("رئيسي") : ""}

@@ -936,3 +936,10 @@ html[data-style="dark"] .chgroup__label,html[data-style="dark"] .chrow__n,html[d
   .brow .orow__acts{justify-content:flex-start;gap:7px}
   .brow .orow__name{font-size:15px;line-height:1.35}
 }
+
+/* A hidden branch is not a disabled one: it still takes orders through its own
+   link and every control on the row still works. So the row is never dimmed -
+   it says "not on the site" with a dashed edge and a faint tint instead, and
+   the controls keep their full strength because they are live. */
+.brow.is-hidden{border-style:dashed;border-color:rgba(var(--accent-rgb),.30);background:#FFFBF6}
+.brow.is-hidden .orow__off{color:var(--accent-deep,#7A183C);border-color:currentColor}
