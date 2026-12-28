@@ -429,6 +429,24 @@ export async function notifyOrder(kind, orderId, status) {
   } catch (e) { return null; }
 }
 
+
+/* The phones that are not looking at the page. Each one names a document and
+ * nothing else: the server reads the document for the recipients and the words,
+ * so a page cannot put its own text on someone's lock screen, and each send is
+ * claimed on that document so it happens once. Fire and forget - a save must
+ * never fail because a notification could not go out. */
+export async function notifyDoc(kind, ids) {
+  try {
+    const t = await token();
+    if (!t) return null;
+    return await fetch("/api/push", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + t },
+      body: JSON.stringify({ action: "notify", kind, ...(ids || {}) }),
+    });
+  } catch (e) { return null; }
+}
+
 /* Ask the server to rebuild that document. Fire and forget: a save must never
  * wait on a publish, and a publish that fails changes nothing the panel just
  * did - the next save asks again. The server reads the database itself, so this
@@ -829,7 +847,8 @@ export async function sendChat(uid, text, from, profile, reply) {
   /* a reply points at the message it answers. older messages carry no replyTo at
      all, so every renderer has to treat it as optional */
   if (reply && reply.id) msg.replyTo = { id: String(reply.id), text: String(reply.text || "").slice(0, 140), kind: reply.kind === "voice" ? "voice" : "text", name: String(reply.name || "") };
-  await addDoc(collection(db, "vitwar_chats", uid, "messages"), msg);
+  const ref = await addDoc(collection(db, "vitwar_chats", uid, "messages"), msg);
+  return ref.id;
 }
 
 /* a conversation the shop has closed still belongs to the customer: it is

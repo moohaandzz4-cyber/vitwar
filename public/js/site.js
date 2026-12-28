@@ -3036,7 +3036,11 @@ async function sendChatMsg() {
   if (st === "closed") { paintChatLocked(true); toast("المحادثة دي مقفولة — افتح محادثة جديدة"); return; }
   inp.value = "";
   const rep = pendingReply;
-  try { await FB.sendChat(state.uid, text, "customer", { ...(state.contact || {}), branchId: (state.co && state.co.branchId) || "" }, rep); clearReply(); } catch { toast("الرسالة مبعتتش"); }
+  try {
+    const msgId = await FB.sendChat(state.uid, text, "customer", { ...(state.contact || {}), branchId: (state.co && state.co.branchId) || "" }, rep);
+    clearReply();
+    if (msgId) FB.notifyDoc("chat", { chatUid: state.uid, messageId: msgId }).catch(() => {});
+  } catch { toast("الرسالة مبعتتش"); }
 }
 
 /* the closed state, on the customer's side: the composer goes away and a line

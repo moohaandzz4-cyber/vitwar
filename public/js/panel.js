@@ -1458,6 +1458,7 @@ async function act(kind, id, next, what) {
         history: [...(o.history || []), { status: "deleted", at: Date.now(), by: (state.staff && state.staff.email) || "" }]
       });
       pevent("order_deleted", `#${o.num}`);
+      FB.notifyDoc("order_delete", { orderId: id }).catch(() => {});
     }
     if (kind === "restore") {
       const back = (o.history || []).slice().reverse().find((h) => h.status && h.status !== "deleted");
@@ -1826,7 +1827,10 @@ $("#threadSend").onclick = async () => {
      which is one tap and leaves a record of who opened it */
   if (threadClosed()) { ptoast("المحادثة مقفولة — افتحها الأول عشان ترد"); return; }
   inp.value = "";
-  try { await FB.sendChat(state.chatUid, text, "staff", { branchId: (state.staff && state.staff.branchId) || "" }); }
+  try {
+    const msgId = await FB.sendChat(state.chatUid, text, "staff", { branchId: (state.staff && state.staff.branchId) || "" });
+    if (msgId) FB.notifyDoc("chat", { chatUid: state.chatUid, messageId: msgId }).catch(() => {});
+  }
   catch (e) { ptoast("الرسالة مبعتتش"); }
 };
 
@@ -3070,6 +3074,9 @@ function renderBranches() {
         try {
           await FB.saveBranch(id, { status, statusAt: Date.now(), statusBy: "owner" });
           ptoast(status === "closed" ? "الفرع اتقفل — الموقع هيقول للعميل مقفول" : status === "busy" ? "الفرع بقى مشغول" : "الفرع مفتوح");
+          /* closing the branch is the one moment the owner wants the day's
+             number: one notice with the closure and that branch's takings */
+          if (status === "closed") FB.notifyDoc("branch_closed", { branchId: id }).catch(() => {});
         } catch (e) {
           const back = (state.branchesAll || []).find((x) => x.id === id);
           if (back) back.status = before;

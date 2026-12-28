@@ -21,6 +21,7 @@
 
 import {
   json, PROJECT, serviceAccount, whoIs, V, saGet, saPatch, saDelete, saQuery, fcmSend,
+  accessToken, cairo, cairoMidnight, egp,
 } from "./_core.js";
 
 const COLLECTION = "vitwar_devices";
@@ -195,6 +196,208 @@ async function notify(sa, me, body) {
   return json({ ok: true, kind, sent, failed, pruned, devices: devices.length, errors });
 }
 
+
+const PUSHES = "vitwar_pushes";
+
+/* Today's revenue for one branch, read here rather than sent by the panel: a
+   caller that could state its own total could put any number on the owner's
+   lock screen. Orders are filtered by branch and by the Cairo day, so the
+   figure matches what the panel shows. */
+async function branchToday(sa, branchId) {
+  const at = await accessToken(sa);
+  const now = cairo(Date.now());
+  const from = cairoMidnight(now.y, now.m, now.d);
+  const sq = {
+    from: [{ collectionId: "vitwar_orders" }],
+    where: {
+      compositeFilter: {
+        op: "AND",
+        filters: [
+          { fieldFilter: { field: { fieldPath: "branchId" }, op: "EQUAL", value: { stringValue: branchId } } },
+          { fieldFilter: { field: { fieldPath: "createdAt" }, op: "GREATER_THAN_OR_EQUAL", value: { timestampValue: new Date(from).toISOString() } } },
+        ],
+      },
+    },
+    limit: 500,
+  };
+  const r = await fetch("https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents:runQuery", {
+    method: "POST",
+    headers: { authorization: "Bearer " + at, "content-type": "application/json" },
+    body: JSON.stringify({ structuredQuery: sq }),
+  });
+  if (!r.ok) return { total: 0, count: 0, unknown: true };
+  const rows = await r.json().catch(() => []);
+  let total = 0, count = 0;
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const f = row && row.document && row.document.fields;
+    if (!f) continue;
+    const status = f.status && f.status.stringValue;
+    if (status === "rejected") continue;
+    total += Number(f.total && (f.total.doubleValue !== undefined ? f.total.doubleValue : f.total.integerValue)) || 0;
+    count++;
+  }
+  return { total, count, unknown: false };
+}
+
+/* One notice, two facts: the branch went closed, and this is what it took
+   today. He asked for them together, so they leave as one notification and
+   never as a stream of per-order revenue pushes. */
+async function branchClosed(sa, me, body) {
+  const branchId = String(body.branchId || "").trim();
+  if (!branchId) return json({ error: "no-branch" }, 400);
+  const b = await saGet(sa, "vitwar_branches/" + encodeURIComponent(branchId)).catch(() => null);
+  if (!b) return json({ error: "no-such-branch" }, 404);
+  const staff = await saGet(sa, "vitwar_staff/" + me.uid).catch(() => null);
+  if (!staff) return json({ error: "not-staff" }, 403);
+  if (staff.role !== "owner" && String(staff.branchId || "") !== branchId) return json({ error: "other-branch" }, 403);
+  if (String(b.status || "") !== "closed") return json({ error: "not-closed" }, 400);
+
+  const now = cairo(Date.now());
+  const day = now.y + "-" + now.m + "-" + now.d;
+  if (String(b.pushedClosedDay || "") === day) return json({ error: "already_sent", day }, 409);
+  const claim = await saPatch(sa, "vitwar_branches/" + encodeURIComponent(branchId),
+    { pushedClosedDay: V.s(day) }, ["pushedClosedDay"], { updateTime: b.updateTime });
+  if (!claim.ok) return json({ error: claim.status === 409 ? "already_sent" : "claim-failed", status: claim.status }, 409);
+
+  const rev = await branchToday(sa, branchId);
+  let devices = [];
+  try { devices = await saQuery(sa, COLLECTION); } catch (e) { return json({ error: "devices-read" }, 502); }
+  devices = devices.filter((d) => d.token && d.role === "owner").slice(0, MAX_DEVICES);
+  const data = {
+    kind: "branch_closed", branchId, branchName: String(b.ar || b.en || ""),
+    total: String(Math.round(rev.total)), count: String(rev.count),
+    totalText: egp(rev.total), route: "revenue",
+  };
+  if (!devices.length) return json({ ok: true, kind: "branch_closed", sent: 0, devices: 0, note: "no-devices", revenue: rev });
+  return sendAll(sa, devices, data, "branch_closed");
+}
+
+/* A chat message, from the message document, never from the caller's words.
+   The customer's message goes to that branch's staff; staff's reply goes to the
+   customer whose chat it is. One claim on the message, so a page that calls
+   twice, or a phone that retries, buzzes once. */
+async function chatNotify(sa, me, body) {
+  const chatUid = String(body.chatUid || "").trim();
+  const messageId = String(body.messageId || "").trim();
+  if (!chatUid || !messageId) return json({ error: "no-message" }, 400);
+  const path = "vitwar_chats/" + encodeURIComponent(chatUid) + "/messages/" + encodeURIComponent(messageId);
+  const msg = await saGet(sa, path).catch(() => null);
+  if (!msg) return json({ error: "no-such-message" }, 404);
+  if (msg.pushedAt) return json({ error: "already_sent" }, 409);
+  /* a broadcast document and a chat message are different things; refuse to
+     send the same words twice if one ever lands in the other's shape */
+  if (msg.kind === "broadcast" || msg.broadcast === true) return json({ error: "not-a-chat-message" }, 400);
+
+  const from = String(msg.from || "customer");
+  const staff = await saGet(sa, "vitwar_staff/" + me.uid).catch(() => null);
+  if (from === "customer") {
+    if (me.uid !== chatUid) return json({ error: "not-your-chat" }, 403);
+  } else {
+    if (!staff) return json({ error: "not-staff" }, 403);
+  }
+  const claim = await saPatch(sa, path, { pushedAt: V.ts(Date.now()) }, ["pushedAt"], { updateTime: msg.updateTime });
+  if (!claim.ok) return json({ error: claim.status === 409 ? "already_sent" : "claim-failed", status: claim.status }, 409);
+
+  const chat = await saGet(sa, "vitwar_chats/" + encodeURIComponent(chatUid)).catch(() => null);
+  const branchId = String((chat && chat.branchId) || "");
+  let devices = [];
+  try { devices = await saQuery(sa, COLLECTION); } catch (e) { return json({ error: "devices-read" }, 502); }
+  devices = devices.filter((d) => {
+    if (!d.token) return false;
+    if (from === "customer") {
+      if (d.role !== "admin" && d.role !== "owner") return false;
+      if (!branchId) return true;
+      return !d.branchId || d.branchId === "all" || d.branchId === branchId;
+    }
+    return d.role === "customer" && String(d.uid || "") === chatUid;
+  }).slice(0, MAX_DEVICES);
+
+  const data = { kind: "chat", chatUid, from, route: "chat", text: String(msg.text || "").slice(0, 120) };
+  if (!devices.length) return json({ ok: true, kind: "chat", sent: 0, devices: 0, note: "no-devices" });
+  return sendAll(sa, devices, data, "chat");
+}
+
+/* A deletion is a state in this shop, not a hole, so nobody loses an order
+   quietly: the owner hears about every delete attempt that is not their own. */
+async function orderDelete(sa, me, body) {
+  const orderId = String(body.orderId || "").trim();
+  if (!orderId) return json({ error: "no-order" }, 400);
+  const order = await saGet(sa, "vitwar_orders/" + encodeURIComponent(orderId)).catch(() => null);
+  if (!order) return json({ error: "no-such-order" }, 404);
+  const staff = await saGet(sa, "vitwar_staff/" + me.uid).catch(() => null);
+  if (!staff) return json({ error: "not-staff" }, 403);
+  const branchId = String(order.branchId || "");
+  if (staff.role !== "owner" && String(staff.branchId || "") && String(staff.branchId) !== branchId) {
+    return json({ error: "other-branch" }, 403);
+  }
+  /* the owner deleting their own order is not news to the owner */
+  if (staff.role === "owner") return json({ ok: true, kind: "order_delete", sent: 0, devices: 0, note: "own-action" });
+  if (order.pushedDeleteAt) return json({ error: "already_sent" }, 409);
+  const claim = await saPatch(sa, "vitwar_orders/" + encodeURIComponent(orderId),
+    { pushedDeleteAt: V.ts(Date.now()) }, ["pushedDeleteAt"], { updateTime: order.updateTime });
+  if (!claim.ok) return json({ error: claim.status === 409 ? "already_sent" : "claim-failed", status: claim.status }, 409);
+
+  let devices = [];
+  try { devices = await saQuery(sa, COLLECTION); } catch (e) { return json({ error: "devices-read" }, 502); }
+  devices = devices.filter((d) => d.token && d.role === "owner").slice(0, MAX_DEVICES);
+  const data = { kind: "order_delete", orderId, num: String(order.num || ""), branchId, route: "orders", by: String(staff.email || staff.username || "") };
+  if (!devices.length) return json({ ok: true, kind: "order_delete", sent: 0, devices: 0, note: "no-devices" });
+  return sendAll(sa, devices, data, "order_delete");
+}
+
+/* A new build: the words and the numbers come from the version file the site
+   serves, never from the caller, so the phone is told what is actually there. */
+async function appUpdate(sa, me, env, request, body) {
+  const staff = await saGet(sa, "vitwar_staff/" + me.uid).catch(() => null);
+  if (!staff || staff.role !== "owner") return json({ error: "not-owner" }, 403);
+  const key = String(body.app || "customer");
+  let v = null;
+  try {
+    const r = await env.ASSETS.fetch(new URL("/apk/version.json", request.url).toString());
+    if (r.ok) v = await r.json();
+  } catch (e) { v = null; }
+  if (!v || !v.apps || !v.apps[key]) return json({ error: "no-version-file" }, 502);
+  const a = v.apps[key];
+  const versionCode = Number(a.versionCode) || 0;
+  const marker = PUSHES + "/app_update_" + key + "_v" + versionCode;
+  const prev = await saGet(sa, marker).catch(() => null);
+  if (prev && prev.sentAt) return json({ error: "already_sent", versionCode, at: prev.sentAt }, 409);
+  await saPatch(sa, marker, { app: V.s(key), versionCode: V.n(versionCode), sentAt: V.ts(Date.now()) },
+    ["app", "versionCode", "sentAt"]).catch(() => {});
+
+  let devices = [];
+  try { devices = await saQuery(sa, COLLECTION); } catch (e) { return json({ error: "devices-read" }, 502); }
+  devices = devices.filter((d) => d.token).slice(0, MAX_DEVICES);
+  const data = {
+    kind: "app_update", app: key, versionCode: String(versionCode),
+    versionName: String(a.versionName || ""), apkUrl: String(a.apkUrl || ""),
+    bytes: String(a.bytes || ""), route: "update", tag: "vt-upd-" + key + "-" + versionCode,
+  };
+  if (!devices.length) return json({ ok: true, kind: "app_update", sent: 0, devices: 0, note: "no-devices", versionCode });
+  return sendAll(sa, devices, data, "app_update");
+}
+
+/* one send loop, so every kind prunes the same way and reports the same shape */
+async function sendAll(sa, devices, data, kind) {
+  let sent = 0, failed = 0, pruned = 0;
+  const errors = [];
+  for (let i = 0; i < devices.length; i += BATCH) {
+    const chunk = devices.slice(i, i + BATCH);
+    const results = await Promise.all(chunk.map(async (d) => ({
+      d, r: await fcmSend(sa, { token: d.token, data, android: { priority: "high" }, webpush: { headers: { Urgency: "high", TTL: "3600" } } }),
+    })));
+    for (const { d, r } of results) {
+      if (r.ok) { sent++; continue; }
+      failed++;
+      if (errors.length < 5) errors.push(r.code || r.status);
+      if (r.code === "UNREGISTERED" || r.code === "NOT_FOUND") {
+        if (await saDelete(sa, COLLECTION + "/" + encodeURIComponent(d.token))) pruned++;
+      }
+    }
+  }
+  return json({ ok: true, kind, sent, failed, pruned, devices: devices.length, errors });
+}
+
 export async function onRequestPost({ request, env }) {
   const sa = serviceAccount(env);
   if (!sa) return json({ error: "not_configured", detail: "Set FCM_SERVICE_ACCOUNT on the Pages project, then redeploy." }, 503);
@@ -210,7 +413,14 @@ export async function onRequestPost({ request, env }) {
   const action = String(body.action || "");
   if (action === "register") return register(request, sa, me, body);
   if (action === "broadcast") return broadcast(sa, me, body);
-  if (action === "notify") return notify(sa, me, body);
+  if (action === "notify") {
+    const kind = String(body.kind || "");
+    if (kind === "chat") return chatNotify(sa, me, body);
+    if (kind === "branch_closed") return branchClosed(sa, me, body);
+    if (kind === "order_delete") return orderDelete(sa, me, body);
+    return notify(sa, me, body);
+  }
+  if (action === "app_update") return appUpdate(sa, me, env, request, body);
   return json({ error: "bad-action" }, 400);
 }
 
