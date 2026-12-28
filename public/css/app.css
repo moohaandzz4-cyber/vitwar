@@ -2280,3 +2280,9 @@ html[data-style="dark"] .hdr__logo::before{
 .chat__reply-txt span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chat__reply button{width:30px;height:30px;flex:0 0 auto;border:0;border-radius:50%;background:rgba(var(--brand-rgb),.1);color:var(--ink,inherit);cursor:pointer}
 @media (prefers-reduced-motion: reduce){.msg__say.is-saying svg{animation:none}}
+
+/* a card off screen does not paint or build a layer: the menu is 69 cards of
+   large photos, and decoding plus layerising them all as they scroll past is
+   what made the page feel heavy. The intrinsic size keeps the scroll height
+   stable while a card is skipped. */
+#menuBody .card{content-visibility:auto;contain-intrinsic-size:auto 330px}

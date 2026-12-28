@@ -532,7 +532,7 @@ function renderCats(cats) {
   const live = (cats || []).filter(c => !state.items || state.items.some(i => i.cat === c.id));
   $("#catsRail").innerHTML = live.map(c => `
     <a class="cat" href="#cat-${esc(c.id)}">
-      <div class="cat__img"><img src="/assets/${esc(imgFor(c))}" alt="${esc(itemName(c))}" loading="lazy"></div>
+      <div class="cat__img"><img src="/assets/${esc(imgFor(c))}" alt="${esc(itemName(c))}" loading="lazy" decoding="async"></div>
       <div class="cat__name">${esc(itemName(c))}</div>
     </a>`).join("");
 }
@@ -1188,7 +1188,7 @@ function offerCardHTML(o) {
   return `
     <article class="card card--offer" data-offer="${esc(o.id)}">
       <div class="card__media">
-        <img src="${esc(offerImgSrc(o))}" alt="${esc(name)}" loading="lazy">
+        <img src="${esc(offerImgSrc(o))}" alt="${esc(name)}" loading="lazy" decoding="async">
         ${pct ? `<span class="card__sale">${esc(saleStrip(pct))}</span>` : ""}
         <span class="card__price">${saved > 0 ? `<s>${egp(sum)}</s> ` : ""}${egp(price)}</span>
       </div>
@@ -1245,7 +1245,7 @@ function cardHTML(it) {
   return `
     <article class="card ${sold ? "card--sold" : ""}" data-id="${esc(it.id)}">
       <div class="card__media">
-        <img src="/assets/${esc(it.img || imgFor(cat || { id: it.cat }))}" alt="${esc(it.ar)}" data-cat="${esc(it.cat)}" onerror="imgFallback(this)" loading="lazy">
+        <img src="/assets/${esc(it.img || imgFor(cat || { id: it.cat }))}" alt="${esc(it.ar)}" data-cat="${esc(it.cat)}" onerror="imgFallback(this)" loading="lazy" decoding="async">
         ${sold ? `<span class="card__sold">مش متاح حاليًا</span>`
           : ((it.tags || []).includes("hot") ? `<span class="card__tag">الأكثر طلبًا</span>` : "")}
         <span class="card__price">${priceTxt}</span>
@@ -1297,7 +1297,7 @@ function favRowHTML(it) {
   const min = Math.min(...prices);
   return `
     <div class="cline" data-open="${esc(it.id)}">
-      <img class="cline__img" src="/assets/${esc(it.img || imgFor({ id: it.cat }))}" alt="${esc(it.ar)}" data-cat="${esc(it.cat)}" onerror="imgFallback(this)" loading="lazy">
+      <img class="cline__img" src="/assets/${esc(it.img || imgFor({ id: it.cat }))}" alt="${esc(it.ar)}" data-cat="${esc(it.cat)}" onerror="imgFallback(this)" loading="lazy" decoding="async">
       <div class="cline__main">
         <div class="cline__name">${esc(itemName(it))}</div>
         <div class="cline__meta">${min === Math.max(...prices) ? egp(min) : L(`من ${egp(min)}`, `from ${egp(min)}`)}</div>
@@ -1689,7 +1689,7 @@ function openCart() {
 function renderCartSheet() {
   $("#cartBody").innerHTML = state.cart.map((c, i) => `
     <div class="cline">
-      ${c.img ? `<img class="cline__img" src="${esc(imgSrc(c.img))}" alt="" loading="lazy">` : `<span class="cline__img cline__img--none" aria-hidden="true"></span>`}
+      ${c.img ? `<img class="cline__img" src="${esc(imgSrc(c.img))}" alt="" loading="lazy" decoding="async">` : `<span class="cline__img cline__img--none" aria-hidden="true"></span>`}
       <div class="cline__main">
         <div class="cline__name">${esc(isEN() ? (c.en || c.name) : c.name)}</div>
         <div class="cline__meta">${esc(c.isOffer ? (c.parts || []).map((p) => (isEN() ? (p.en || p.ar) : p.ar)).join(" · ") : [c.sizeLabel, c.choices, extraText(c.extras)].filter(Boolean).join(" · "))}</div>
@@ -3479,7 +3479,7 @@ function qkAdd(it, sizeK, qty) {
 }
 function qkRow(it, meta, end) {
   return `<div class="cline">
-    <img class="cline__img" src="/assets/${esc(it.img || imgFor({ id: it.cat }))}" alt="${esc(it.ar)}" data-cat="${esc(it.cat)}" onerror="imgFallback(this)" loading="lazy">
+    <img class="cline__img" src="/assets/${esc(it.img || imgFor({ id: it.cat }))}" alt="${esc(it.ar)}" data-cat="${esc(it.cat)}" onerror="imgFallback(this)" loading="lazy" decoding="async">
     <div class="cline__main"><div class="cline__name">${esc(itemName(it))}</div><div class="cline__meta">${meta}</div></div>
     <div class="cline__end">${end}</div>
   </div>`;
@@ -3517,7 +3517,7 @@ function renderQuick(order) {
       if (!it || it.available === false) {
         gone++;
         rows.push(`<div class="cline">
-          <img class="cline__img" src="/assets/${esc((it && it.img) || imgFor({ id: (it && it.cat) || "waffle" }))}" alt="" loading="lazy">
+          <img class="cline__img" src="/assets/${esc((it && it.img) || imgFor({ id: (it && it.cat) || "waffle" }))}" alt="" loading="lazy" decoding="async">
           <div class="cline__main"><div class="cline__name">${esc(l.name || "صنف")}</div><div class="cline__meta">${esc(l.sizeLabel || "")}</div></div>
           <div class="cline__end"><span class="qk__off">مش متاح</span></div>
         </div>`);
