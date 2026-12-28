@@ -14,12 +14,12 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const cfg = {
-  apiKey: "AIzaSyB3NB597qrc-dV4Em0-iJ0fsM--OHxs6wc",
-  authDomain: "mohand-e526f.firebaseapp.com",
-  projectId: "mohand-e526f",
-  storageBucket: "mohand-e526f.firebasestorage.app",
-  messagingSenderId: "282019448619",
-  appId: "1:282019448619:web:0a7952d57632ab3e14e76e"
+  apiKey: "AIzaSyBSNmsuYYpWppLfFMrKkpC_wPytZl0-DHA",
+  authDomain: "vitwar-egypt.firebaseapp.com",
+  projectId: "vitwar-egypt",
+  storageBucket: "vitwar-egypt.firebasestorage.app",
+  messagingSenderId: "483688257148",
+  appId: "1:483688257148:web:693fa2e92adcde91ab9bf9"
 };
 
 /* Three different people can be signed in on one phone: the owner, a branch

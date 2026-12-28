@@ -5,8 +5,8 @@
    numbers in place. If the read fails the page stays exactly as written, which is
    the same page it was before this script existed. */
 (function () {
-  var KEY = "AIzaSyB3NB597qrc-dV4Em0-iJ0fsM--OHxs6wc";
-  var URL_ = "https://firestore.googleapis.com/v1/projects/mohand-e526f/databases/(default)/documents/vitwar_menu?key=" + KEY + "&pageSize=300";
+  var KEY = "AIzaSyBSNmsuYYpWppLfFMrKkpC_wPytZl0-DHA";
+  var URL_ = "https://firestore.googleapis.com/v1/projects/vitwar-egypt/databases/(default)/documents/vitwar_menu?key=" + KEY + "&pageSize=300";
   /* The shop asked for Western numerals across the site, so this page speaks
      the same numerals the menu on the home page does. */
   function ar(n) { return String(n); }
