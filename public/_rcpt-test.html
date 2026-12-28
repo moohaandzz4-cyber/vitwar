@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>receipt harness</title>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  body{background:#888;margin:0;padding:0}
+  #stage{background:#888}
+  .vt{background:#fff}
+  @media print{@page{size:80mm 297mm;margin:0}html,body,#stage{background:#fff!important;margin:0!important;padding:0!important;width:80mm}}
+  #stage{width:80mm;margin:0 auto}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script type="module">
+import { receiptHtml, mountReceiptStyles } from "/js/receipt.js";
+mountReceiptStyles();
+const q = new URLSearchParams(location.search);
+const which = q.get("p") || "both";
+const scale = Number(q.get("s") || 1);
+const branches=[
+  {id:"first",ar:"التجمع الأول",en:"First Settlement",phone:"01066403999",address:"التجمع الأول"},
+  {id:"fifth",ar:"التجمع الخامس",en:"5th Settlement",phone:"01080802914",address:"التجمع الخامس"}
+];
+const order={
+  num:1042, branchId:"first", type:"delivery", status:"new",
+  createdAt:new Date("2026-12-26T05:12:00+02:00"),
+  customer:{name:"أحمد سمير", phone:"01012345678", address:"شارع تجريبي، عمارة 12، الدور الرابع", cafe:"", note:"من غير سكر زيادة، وكتر النوتيلا"},
+  items:[
+    {id:"w-lotus-nutella",name:"لوتس آند نوتيلا",sizeLabel:"كبير",choices:"شوكولاتة بيضاء",extras:"نوتيلا زيادة · فسدق",qty:2,unit:120,line:240},
+    {id:"w-oreo-cream",name:"أوريو كريم",sizeLabel:"صغير",choices:"",extras:"كريمة",qty:1,unit:90,line:90},
+    {id:"mc-hazelnut",name:"شيكولاتة بندق",sizeLabel:"صغير · 8 قطع",choices:"",extras:"",qty:2,unit:50,line:100},
+    {name:"طاجن وافل بالبراونيز",sizeLabel:"وسط · 16 قطعة",choices:"عسل",extras:"",qty:3,unit:55,line:165}
+  ],
+  subtotal:495, total:495, payment:"instapay", payRef:"VITWAR-8891", proof:"x"
+};
+const { html } = receiptHtml(order,{branches,settings:{phone:"01022231335"}});
+const stage = document.getElementById("stage");
+stage.innerHTML = html;
+const vt = stage.querySelector(".vt");
+if (which !== "both") {
+  const keep = which === "kitchen" ? ".kitchen" : ".customer";
+  vt.querySelectorAll(".page").forEach(p => { if (!p.matches(keep)) p.remove(); });
+}
+vt.style.margin = "0 auto";
+if (scale !== 1) vt.style.zoom = String(scale);
+document.title = "harness " + which + " x" + scale;
+</script>
+</body>
+</html>

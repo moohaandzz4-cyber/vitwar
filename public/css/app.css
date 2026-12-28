@@ -187,14 +187,14 @@ button:disabled:hover,
   content:"";position:absolute;inset:0;z-index:-1;
   background:
     radial-gradient(120% 80% at 80% 0%, rgba(var(--brand-rgb),.10), transparent 60%),
-    linear-gradient(to top, rgba(var(--chrome-rgb),.97) 0%, rgba(var(--chrome-rgb),.90) 26%, rgba(var(--chrome-rgb),.70) 46%, rgba(var(--chrome-rgb),.50) 66%, rgba(var(--chrome-rgb),.62) 100%);
+    linear-gradient(to top, rgba(var(--chrome-rgb),.80) 0%, rgba(var(--chrome-rgb),.64) 26%, rgba(var(--chrome-rgb),.46) 46%, rgba(var(--chrome-rgb),.30) 66%, rgba(var(--chrome-rgb),.44) 100%);
 }
 /* The headline is the most important line on the page, so it gets its own
    separation from the photograph instead of relying on the photo being calm
    where the type happens to land. */
 .hero__in::before{
   content:"";position:absolute;inset:4% -10% 0 -10%;z-index:-1;pointer-events:none;
-  background:radial-gradient(72% 64% at 66% 52%, rgba(var(--chrome-rgb),.66), rgba(var(--chrome-rgb),.30) 58%, transparent 78%);
+  background:radial-gradient(72% 64% at 66% 52%, rgba(var(--chrome-rgb),.46), rgba(var(--chrome-rgb),.20) 58%, transparent 78%);
   filter:blur(10px);
 }
 .hero__in{position:relative;padding:84px 0 56px}
@@ -322,11 +322,15 @@ button:disabled:hover,
   position:absolute;top:10px;inset-inline-start:10px;z-index:2;background:var(--maroon-fill);color:var(--on-accent);
   font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;letter-spacing:.02em;
   box-shadow:0 6px 14px -8px rgba(0,0,0,.6);
+  max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;
 }
 .card__price{
   position:absolute;bottom:10px;inset-inline-end:10px;z-index:2;
   background:rgba(var(--on-chrome-rgb),.94);color:var(--accent-text);font-weight:700;font-size:14px;
   padding:5px 11px;border-radius:999px;backdrop-filter:blur(6px);font-family:var(--f-display);
+  /* never wider than the photo it sits on: a long price is cut with an ellipsis
+     inside the card instead of running past its edge */
+  max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;
 }
 .card__body{padding:13px 14px 15px;display:flex;flex-direction:column;gap:5px;flex:1}
 .card__name{font-family:var(--f-display);font-weight:700;font-size:17px;line-height:1.25;color:var(--maroon-ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
@@ -1986,8 +1990,14 @@ body{ -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
 
 .grid{ gap:11px; }
 .card{ border-radius:15px; background:var(--card); border:1px solid rgba(var(--brand-rgb),.10); box-shadow:0 14px 26px -24px rgba(23,17,20,.85); overflow:hidden; }
-.card__price{ top:9px; bottom:auto; inset-inline-start:9px; inset-inline-end:auto; padding:4px 8px; font-size:11px; border-radius:7px; background:rgba(255,255,255,.95); color:var(--accent-deep); font-weight:700; letter-spacing:0; }
-.card__tag{ top:9px; inset-inline-end:9px; inset-inline-start:auto; font-size:9.5px; padding:4px 7px; border-radius:7px; letter-spacing:0; }
+/* On a short screen the price moves to the top corner, which is where the
+   «الأكثر طلبًا» badge already lives. Two pills in one corner collide on a
+   narrow card, so the badge takes the row under it, and both are capped to the
+   card's own width so neither can be clipped by the card edge. */
+.card__price{ top:9px; bottom:auto; inset-inline-start:9px; inset-inline-end:auto; padding:4px 8px; font-size:11px; border-radius:7px; background:rgba(255,255,255,.95); color:var(--accent-deep); font-weight:700; letter-spacing:0;
+  max-width:calc(100% - 18px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-sizing:border-box; }
+.card__tag{ top:37px; inset-inline-start:9px; inset-inline-end:auto; font-size:9.5px; padding:4px 7px; border-radius:7px; letter-spacing:0;
+  max-width:calc(100% - 18px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-sizing:border-box; }
 .card__fav{ bottom:7px; inset-inline-end:7px; }
 .card__body{ padding:10px 11px 11px; }
 .card__name{ font-size:14px; line-height:1.4; letter-spacing:-.005em; }
@@ -2035,4 +2045,217 @@ body{ -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
 @media (min-width:760px){
   .againcard{ max-width:560px; margin-inline:auto; }
   .extrasrail__head, .extrasrail__chips, .extrasrail__note{ max-width:760px; margin-inline:auto; }
+}
+
+/* ==========================================================================
+   Dark mode: the top bar follows the theme.
+   The light header is the brand's raspberry with white on it. Dark mode kept
+   falling back to the cream bar from the old build while every icon and label
+   on it had already switched to light-theme ink, so the top of the page read as
+   a white strip with white marks on it. Dark now gets its own near-black
+   chrome, and the capsule, its icons and the wordmark follow it.
+   ========================================================================== */
+html[data-style="dark"] .hdr{
+  background:linear-gradient(180deg,#1C1519,#14100E);
+  border-bottom:1px solid rgba(255,255,255,.10);
+  color:var(--on-chrome);
+}
+html[data-style="dark"] .hdr--solid{
+  background:#14100E;
+  box-shadow:0 14px 34px -28px #000;
+}
+html[data-style="dark"] .hdr__nav,
+html[data-style="dark"] .hdr__nav a{color:rgba(255,255,255,.78)}
+html[data-style="dark"] .hdr__nav a:hover{color:#fff}
+html[data-style="dark"] .hdr__nav a::after{background:#fff}
+html[data-style="dark"] .hdr__logo img{filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}
+html[data-style="dark"] .hdr__acts{
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.12);
+}
+html[data-style="dark"] .hdr__acts .hdr__ic{color:#F7F3F5}
+html[data-style="dark"] .hdr__acts .hdr__ic:hover{background:rgba(255,255,255,.12);box-shadow:none}
+html[data-style="dark"] .hdr__acts .hdr__ic svg{color:inherit}
+html[data-style="dark"] .hdr__ic .hdr__count{background:var(--maroon-fill);color:var(--on-accent)}
+/* the category chips keep their own dark treatment, but their labels must be
+   the theme's ink and not the light theme's */
+html[data-style="dark"] .mnav a,
+html[data-style="dark"] .menu__nav a,
+html[data-style="dark"] .cats a,
+html[data-style="dark"] .cats button{color:var(--ink)}
+
+/* ==========================================================================
+   The top bar: real glass, and room to breathe.
+   Two problems, one pass. The items were jammed: below 900px the capsule gap
+   went to 0 and below 400px the icons shrank to 29px with no gap at all, so
+   five controls sat shoulder to shoulder. And the "glass" was a flat
+   translucent fill - a colour with a blur behind it, no edge, no light.
+   This is a layered surface instead: a translucent gradient, a real backdrop
+   blur with saturation, a hairline bottom edge, and an inset highlight along
+   the top so the bar reads as a piece of glass rather than a tinted strip.
+   ========================================================================== */
+.hdr{
+  background:linear-gradient(180deg, rgba(255,255,255,.68), rgba(255,255,255,.44));
+  -webkit-backdrop-filter:blur(22px) saturate(185%);
+  backdrop-filter:blur(22px) saturate(185%);
+  border-bottom:1px solid rgba(255,255,255,.62);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.88), 0 12px 30px -22px rgba(23,17,20,.55);
+  transition:background .32s var(--ease), box-shadow .32s var(--ease), height .32s var(--ease);
+}
+/* once the page moves under it, the glass thickens: the bar keeps its contrast
+   against whatever photograph is passing behind it. That is the whole motion -
+   it earns its place by keeping the labels readable, not by decorating. */
+.hdr--scrolled{
+  background:linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.64));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.92), 0 18px 36px -20px rgba(23,17,20,.5);
+}
+html[data-style="dark"] .hdr{
+  background:linear-gradient(180deg, rgba(30,22,27,.74), rgba(20,16,14,.60));
+  border-bottom:1px solid rgba(255,255,255,.11);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10), 0 12px 30px -22px #000;
+}
+html[data-style="dark"] .hdr--scrolled{
+  background:linear-gradient(180deg, rgba(30,22,27,.90), rgba(18,14,12,.80));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 18px 36px -20px #000;
+}
+/* the capsule is glass too: a lighter pane inside the bar, with its own edge */
+.hdr__acts{
+  background:rgba(255,255,255,.50);
+  border:1px solid rgba(255,255,255,.70);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75), 0 8px 18px -16px rgba(23,17,20,.8);
+  transition:background .3s var(--ease), box-shadow .3s var(--ease);
+}
+html[data-style="dark"] .hdr__acts{
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.13);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
+}
+/* the icons answer the thumb: a soft pane under the one being pressed */
+.hdr__acts .hdr__ic{transition:background .2s var(--ease), color .2s var(--ease), transform .18s var(--ease), box-shadow .2s var(--ease)}
+.hdr__acts .hdr__ic:active{transform:scale(.92)}
+
+/* ---- room between the items ---- */
+.hdr__in{gap:12px}
+.hdr__acts{gap:6px;padding:5px}
+.hdr__acts .hdr__ic{width:34px;height:34px}
+.hdr__style{gap:4px}
+@media(max-width:899px){
+  .hdr__in{height:62px;gap:12px;padding:0 14px}
+  .hdr__acts{gap:5px;padding:5px}
+  .hdr__acts .hdr__ic{width:33px;height:33px}
+  #hdrCart{padding:0 11px}
+  .hdr__style{gap:4px}
+}
+@media(max-width:400px){
+  .hdr__in{gap:10px;padding:0 12px}
+  .hdr__logo img{height:25px}
+  .hdr__acts{gap:4px;padding:4px}
+  .hdr__acts .hdr__ic{width:31px;height:31px}
+  .hdr__acts .hdr__ic svg{width:18px;height:18px}
+  #hdrCart{padding:0 10px}
+  .hdr__style{gap:4px}
+}
+@media (prefers-reduced-motion: reduce){
+  .hdr, .hdr__acts, .hdr__acts .hdr__ic{transition:none}
+}
+
+/* The light theme carried a nearly opaque cream on the bar from the old build,
+   and it had the specificity to win, so the glass only ever showed in dark.
+   These two rules give the light theme the same layered surface: enough tint to
+   keep the labels readable, enough transparency that the photograph behind the
+   bar is visibly blurred through it. */
+html:not([data-style="dark"]) .hdr{
+  background:linear-gradient(180deg, rgba(255,255,255,.58), rgba(255,255,255,.32));
+  border-bottom:1px solid rgba(255,255,255,.62);
+}
+html:not([data-style="dark"]) .hdr--scrolled{
+  /* over the white menu the page text behind the bar was reading through the
+     wordmark. The tint goes up just enough that the bar's own content wins,
+     while the blur still shows the page moving underneath it. */
+  background:linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.74));
+}
+
+/* ==========================================================================
+   The controls on the light glass, readable over a white page.
+   The light theme used to draw its header in the brand raspberry, so white
+   icons on it were right. The header is glass now, and on the white menu - most
+   of the page - white line icons on a light pane read as ghosts. On the light
+   theme the resting controls are the brand's ink, the picked theme is a white
+   chip with a maroon mark, and the cart keeps its filled maroon.
+   ========================================================================== */
+html:not([data-style="dark"]) .hdr__acts .hdr__ic:not(#hdrCart){
+  background:transparent;
+  border:1px solid transparent;
+  color:var(--accent-deep);
+}
+html:not([data-style="dark"]) .hdr__acts .hdr__ic:not(#hdrCart):hover{
+  background:rgba(var(--brand-rgb),.12);
+  color:var(--accent-deep);
+}
+html:not([data-style="dark"]) .hdr__acts .hdr__ic:not(#hdrCart):active{
+  background:rgba(var(--brand-rgb),.20);
+}
+html:not([data-style="dark"]) .hdr__acts .hdr__ic svg{color:inherit;stroke:currentColor}
+html:not([data-style="dark"]) #hdrCart{color:#fff;background:var(--accent-fill);border:1px solid transparent}
+html:not([data-style="dark"]) #hdrCart svg{stroke:#fff}
+html:not([data-style="dark"]) #hdrCart .hdr__count{background:#fff;color:var(--accent-deep)}
+/* the picked theme chip: a solid white pill with a maroon mark, so the active
+   state reads at a glance against the glass */
+html:not([data-style="dark"]) .hdr__acts .hdr__style-ic.on{
+  background:#fff;
+  color:var(--accent-deep);
+  border:1px solid rgba(var(--brand-rgb),.14);
+  box-shadow:0 4px 12px -8px rgba(23,17,20,.6);
+}
+html:not([data-style="dark"]) .hdr__acts .hdr__style-ic:not(.on){opacity:.9}
+
+/* the page text under the bar was still legible through the glass over the
+   white menu, which made the wordmark fight it. Scrolled, the blur goes up as
+   well as the tint, so what passes underneath becomes a wash rather than words. */
+.hdr--scrolled{
+  -webkit-backdrop-filter:blur(30px) saturate(190%);
+  backdrop-filter:blur(30px) saturate(190%);
+}
+
+/* Last word on the bar's opacity: a page heading passing under it must not be
+   readable inside the band. At .92 the words still came through, so scrolled
+   the surface goes to .96 with a heavier blur, and the bar carries a solid
+   enough tint that its own content always wins. */
+html:not([data-style="dark"]) .hdr--scrolled{
+  background:linear-gradient(180deg, rgba(253,251,252,.97), rgba(250,247,248,.93));
+  -webkit-backdrop-filter:blur(40px) saturate(200%);
+  backdrop-filter:blur(40px) saturate(200%);
+}
+html[data-style="dark"] .hdr--scrolled{
+  background:linear-gradient(180deg, rgba(26,19,23,.97), rgba(17,13,11,.94));
+  -webkit-backdrop-filter:blur(40px) saturate(200%);
+  backdrop-filter:blur(40px) saturate(200%);
+}
+
+/* The bar over page content is opaque. This is not a retreat from the glass:
+   the at-rest state over the hero is still a translucent, blurred pane, and the
+   capsule inside it is still glass. But once a heading can pass under the band,
+   a translucent surface at any alpha I tried left its glyphs readable through
+   it - and a header whose own wordmark competes with the page behind it is a
+   legibility bug, not a material. The edge, the top highlight, the shadow and
+   the capsule keep it reading as a surface rather than a painted strip. */
+html:not([data-style="dark"]) .hdr--scrolled{
+  /* translucent again, but heavy: .88/.78 over a 40px blur turns a heading that
+     passes underneath into a faint grey shape rather than readable words, and
+     the wordmark sits on its own soft light halo so it never competes with it */
+  background:linear-gradient(180deg, rgba(253,251,252,.90), rgba(250,247,248,.78));
+}
+html[data-style="dark"] .hdr--scrolled{
+  background:linear-gradient(180deg, rgba(26,19,23,.92), rgba(17,13,11,.82));
+}
+/* the wordmark carries a small local scrim: a soft light halo behind the logo
+   only, so the plaque reads on glass whatever passes under it */
+.hdr__logo{position:relative;isolation:isolate}
+.hdr__logo::before{
+  content:"";position:absolute;inset:-6px -10px;z-index:-1;border-radius:14px;
+  background:radial-gradient(60% 120% at 50% 50%, rgba(255,255,255,.72), rgba(255,255,255,0) 72%);
+  pointer-events:none;
+}
+html[data-style="dark"] .hdr__logo::before{
+  background:radial-gradient(60% 120% at 50% 50%, rgba(20,16,14,.72), rgba(20,16,14,0) 72%);
 }

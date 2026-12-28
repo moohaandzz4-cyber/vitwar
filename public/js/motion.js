@@ -170,3 +170,225 @@
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();
 })();
+
+/* ============================================================
+   the merged directions (v6.163)
+   A builds the first screen, B opens a dish out of its own photo, C turns the
+   cart into a bar that grows once there is something in it. The product grid
+   is not touched by any of this.
+   ============================================================ */
+(() => {
+  'use strict';
+  const doc = document;
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------------- A: split the headline into masked words ---------------- */
+  function splitHero() {
+    const h1 = doc.querySelector('.hero__h1');
+    if (!h1 || h1.dataset.split) return;
+    h1.dataset.split = '1';
+    const out = [];
+    h1.childNodes.forEach((node) => {
+      if (node.nodeType === 3) {
+        node.textContent.split(/(\s+)/).forEach((piece) => {
+          if (!piece.trim()) { out.push(doc.createTextNode(piece)); return; }
+          const w = doc.createElement('span'); w.className = 'w';
+          const i = doc.createElement('i'); i.textContent = piece;
+          w.appendChild(i); out.push(w);
+        });
+      } else if (node.nodeType === 1) {
+        if (node.tagName === 'BR') { out.push(node); return; }
+        const w = doc.createElement('span'); w.className = 'w';
+        const i = doc.createElement('i'); i.innerHTML = node.outerHTML;
+        w.appendChild(i); out.push(w);
+      }
+    });
+    h1.innerHTML = '';
+    out.forEach((n) => h1.appendChild(n));
+    [...h1.querySelectorAll('.w > i')].forEach((el, idx) => { el.style.animationDelay = (0.2 + idx * 0.07) + 's'; });
+  }
+  const startA = () => setTimeout(() => { if (!reduced()) splitHero(); }, 500);
+  if (doc.readyState === 'complete') startA(); else window.addEventListener('load', startA);
+
+  /* ---------------- B: a dish photo grows out of its row ----------------
+     The card's own photo and the sheet's photo carry the same view-transition
+     name, so the browser moves one into the other instead of sliding a sheet
+     over the page. Taps on the add and favourite buttons are left alone. */
+  let inside = false;
+  doc.addEventListener('click', (e) => {
+    if (inside || reduced() || !doc.startViewTransition) return;
+    const card = e.target.closest && e.target.closest('.card');
+    if (!card || e.target.closest('.card__add') || e.target.closest('.card__fav')) return;
+    const img = card.querySelector('.card__media img');
+    if (!img) return;
+    e.preventDefault(); e.stopPropagation();
+    img.style.viewTransitionName = 'dish';
+    inside = true;
+    const t = doc.startViewTransition(() => {
+      card.click();
+      const hero = doc.querySelector('#isBody .isheet__hero img');
+      if (hero) hero.style.viewTransitionName = 'dish';
+      img.style.viewTransitionName = '';
+    });
+    t.finished.finally(() => { inside = false; });
+  }, true);
+
+  /* ---------------- C: the order bar ----------------
+     A hairline at the bottom that grows into the cart button. It reads the same
+     cart the site keeps, so it never disagrees with the header count. */
+  function orderBar() {
+    if (doc.querySelector('.obar') || !doc.getElementById('hdrCart')) return;
+    const bar = doc.createElement('div');
+    bar.className = 'obar';
+    bar.innerHTML = '<div class="obar__pulse"></div><div class="obar__in"><span class="obar__n" id="obarN">0</span><span class="obar__t" id="obarT">0 ج.م</span><button class="obar__go" type="button">السلة</button></div>';
+    doc.body.appendChild(bar);
+    let last = -1;
+    const read = () => { try { return JSON.parse(localStorage.getItem('vitwar_cart') || '[]'); } catch (e) { return []; } };
+    function sync() {
+      const cart = read();
+      const n = cart.reduce((a, c) => a + (Number(c.qty) || 0), 0);
+      const total = cart.reduce((a, c) => a + (Number(c.unit) || 0) * (Number(c.qty) || 0), 0);
+      bar.classList.toggle('has', n > 0);
+      doc.body.classList.toggle('has-obar', n > 0);
+      const nn = doc.getElementById('obarN'), tt = doc.getElementById('obarT');
+      if (nn) nn.textContent = String(n);
+      if (tt) tt.textContent = total + ' ج.م';
+      if (n > 0 && n !== last && last >= 0) { bar.classList.add('bump'); setTimeout(() => bar.classList.remove('bump'), 520); }
+      last = n;
+    }
+    bar.querySelector('.obar__go').onclick = () => { const c = doc.getElementById('hdrCart'); if (c) c.click(); };
+    setInterval(sync, 600);
+    sync();
+    window.addEventListener('vitwar:cart', sync);
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', orderBar); else orderBar();
+})();
+
+/* ============================================================
+   the motion pass (v6.166)
+   A category change staggers its cards in, the add button answers the thumb,
+   the hero gains depth as the page scrolls, and closing the item sheet is the
+   reverse of opening it: the photo travels back to the card it came from.
+   All of it is dropped for anyone who asks for less motion.
+   ============================================================ */
+(() => {
+  'use strict';
+  const doc = document;
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const raf = requestAnimationFrame.bind(window);
+
+  /* ---------------- 1. a category change arrives in a stagger ---------------- */
+  const CAT_SEL = '[data-cat], .mnav a, .mnav button, .menu__nav a, .menu__nav button, .cats a, .cats button';
+  doc.addEventListener('click', (e) => {
+    const chip = e.target.closest && e.target.closest(CAT_SEL);
+    if (!chip || reduced()) return;
+    /* the site re-renders the grid inside its own handler, so read the new
+       cards on the next task, not now */
+    setTimeout(() => {
+      const cards = [...doc.querySelectorAll('#menuBody .card')];
+      if (!cards.length || cards.length > 120) return;
+      cards.forEach((c, i) => {
+        if (c.classList.contains('cat-in')) return;
+        c.style.animationDelay = Math.min(i * 18, 240) + 'ms';
+        c.classList.add('cat-in');
+        c.addEventListener('animationend', () => {
+          c.classList.remove('cat-in');
+          c.style.animationDelay = '';
+        }, { once: true });
+      });
+    }, 0);
+  }, true);
+
+  /* ---------------- 2. the add button answers ---------------- */
+  doc.addEventListener('click', (e) => {
+    const btn = e.target.closest && e.target.closest('.card__add');
+    if (!btn || reduced()) return;
+    btn.classList.remove('add-ok');
+    void btn.offsetWidth;
+    btn.classList.add('add-ok');
+    btn.addEventListener('animationend', () => btn.classList.remove('add-ok'), { once: true });
+  }, true);
+
+  /* ---------------- 3. the hero gains depth on scroll ----------------
+     The photo sits in its own wrapper, so it can be moved without fighting the
+     entrance animation on the image itself. One transform, written on a frame,
+     only while the hero is on screen. */
+  (function heroDepth() {
+    const bg = doc.querySelector('.hero__bg');
+    if (!bg) return;
+    let last = -1, queued = false;
+    const draw = () => {
+      queued = false;
+      const y = scrollY;
+      if (Math.abs(y - last) < 2) return;
+      last = y;
+      const span = Math.max(320, innerHeight * 0.9);
+      const p = Math.min(1, y / span);
+      bg.style.transform = 'translate3d(0,' + (p * 22).toFixed(1) + 'px,0) scale(' + (1 + p * 0.05).toFixed(3) + ')';
+      bg.style.willChange = p < 1 ? 'transform' : 'auto';
+    };
+    addEventListener('scroll', () => { if (!queued) { queued = true; raf(draw); } }, { passive: true });
+  })();
+
+  /* ---------------- 4. closing the item sheet is the reverse of opening ----------------
+     The sheet's photo and the card's photo carry the same transition name, so
+     the photo travels back to the row it came from. Only when the card is still
+     on screen and only when the browser can do it; otherwise the sheet closes
+     the way it always did. */
+  let closing = false;
+  doc.addEventListener('click', (e) => {
+    if (closing || reduced() || !doc.startViewTransition) return;
+    const t = e.target;
+    if (!t.closest) return;
+    const closer = t.closest('.sheet__x') || t.closest('#ov') || t.closest('[data-close]');
+    if (!closer) return;
+    const sheet = closer.closest('.sheet') || doc.querySelector('.sheet.show');
+    if (!sheet || (sheet.id !== 'isSheet' && sheet.id !== 'itemSheet')) return;
+    const hero = doc.querySelector('#isBody .isheet__hero img');
+    if (!hero) return;
+    const src = hero.getAttribute('src');
+    const cardImg = [...doc.querySelectorAll('#menuBody .card__media img')].find((i) => i.getAttribute('src') === src);
+    if (!cardImg) return;
+    const r = cardImg.getBoundingClientRect();
+    if (r.bottom < 40 || r.top > innerHeight - 40) return;   /* off screen: just close */
+    e.preventDefault(); e.stopPropagation();
+    closing = true;
+    hero.style.viewTransitionName = 'dish';
+    cardImg.style.viewTransitionName = 'dish';
+    const vt = doc.startViewTransition(() => {
+      hero.style.viewTransitionName = '';
+      cardImg.style.viewTransitionName = '';
+      closing = true;
+      closer.click();
+    });
+    vt.finished.finally(() => {
+      closing = false;
+      hero.style.viewTransitionName = '';
+      cardImg.style.viewTransitionName = '';
+    });
+  }, true);
+})();
+
+/* ============================================================
+   the top bar answers the scroll (v6.169)
+   One class, toggled from a passive scroll listener on a frame, so the glass
+   thickens and the shadow deepens once the page is moving under it. Nothing
+   else changes, and it does nothing at all for a reader who asked for less
+   motion.
+   ============================================================ */
+(() => {
+  'use strict';
+  const hdr = document.getElementById('hdr');
+  if (!hdr) return;
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let on = false, queued = false;
+  const apply = () => {
+    queued = false;
+    const next = scrollY > 8;
+    if (next === on) return;
+    on = next;
+    hdr.classList.toggle('hdr--scrolled', on);
+  };
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(apply); } }, { passive: true });
+  apply();
+})();

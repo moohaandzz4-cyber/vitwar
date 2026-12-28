@@ -1166,12 +1166,8 @@ function wireMenuSearch() {
     });
     if (!empty) return;
     if (!q || shown) { empty.hidden = true; empty.innerHTML = ""; return; }
-    // no item matched: maybe they searched a topping
-    const ex = liveExtras().filter(e => norm(e.n).includes(q)).slice(0, 6);
     empty.hidden = false;
-    empty.innerHTML = ex.length
-      ? `<b>مفيش صنف بالاسم ده.</b><span>بس فيه إضافات مطابقة: ${ex.map(e => esc(e.n)).join(" · ")} — افتح أي صنف وزوّدها منه.</span>`
-      : `<b>مفيش حاجة بالاسم ده.</b><span>جرّب كلمة تانية زي نوتيلا أو أوريو، أو اتصل بالفرع.</span>`;
+    empty.innerHTML = `<b>مفيش حاجة بالاسم ده.</b><span>جرّب كلمة تانية زي نوتيلا أو أوريو، أو اتصل بالفرع.</span>`;
   };
   inp.oninput = run;
   if (x) x.onclick = () => { inp.value = ""; run(); inp.focus(); };
@@ -1506,30 +1502,11 @@ function renderItemSheet() {
       ${c.required && !choices[ci] ? `<p class="opt__hint">لازم تختار ${esc(String(c.label || "").replace(/^اختار\s+/, ""))} الأول عشان تقدر تضيفه للسلة</p>` : ""}
     </div>`).join("");
 
-  const groups = [...new Set(liveExtras().map(e => e.g))];
-  const activeGroup = state.sheet.group || groups[0];
-  const extrasHTML = `
-    <div class="opt">
-      <div class="opt__label">إضافات <em>اختياري</em></div>
-      <div class="chips" style="margin-bottom:10px">
-        ${groups.map(g => `<button class="chip ${g === activeGroup ? "on" : ""}" data-eg="${esc(g)}">${esc(g)}</button>`).join("")}
-      </div>
-      <div class="chips">
-        ${liveExtras().filter(e => e.g === activeGroup).map(e => {
-          const on = extras.some(x => x.n === e.n);
-          const st = extraState(e);
-          const sold = st === "out";
-          const left = st === "limited" ? ` · آخر ${Number(e.qty) || 0}` : "";
-          return `<button class="chip ${on ? "on" : ""} ${sold ? "chip--off" : ""}" ${sold ? 'disabled aria-disabled="true"' : ""} data-extra="${esc(e.n)}">${esc(e.n)} <small>${sold ? "خلص" : `+${e.p}${left}`}</small></button>`;
-        }).join("")}
-      </div>
-    </div>`;
-
   $("#isBody").innerHTML = `
     <div class="isheet__hero"><img src="/assets/${esc(it.img || imgFor(cat || { id: it.cat }))}" alt="" data-cat="${esc(it.cat)}" onerror="imgFallback(this)"></div>
     <p class="isheet__sub" style="font-size:14px">${esc(itemDesc(it))}</p>
     ${it.note ? `<p class="isheet__note">${esc(it.note)}</p>` : ""}
-    ${sizeHTML}${choiceHTML}${extrasHTML}
+    ${sizeHTML}${choiceHTML}
     <div class="opt" style="display:flex;align-items:center;justify-content:space-between">
       <div class="opt__label" style="margin:0">الكمية</div>
       <div class="qty">
@@ -1719,7 +1696,6 @@ function renderCartSheet() {
       <div class="cline__end">
         <span class="cline__price">${egp(c.unit * c.qty)}</span>
         <div class="cline__acts">
-          <button class="cline__addon" type="button" data-addon="${i}">${L("+ إضافة", "+ Add-on")}</button>
           <button class="cline__del" type="button" data-del="${i}">${L("شيل", "Remove")}</button>
         </div>
       </div>
@@ -1740,7 +1716,6 @@ function renderCartSheet() {
     if (!state.cart[i].qty) state.cart.splice(i, 1);
     saveCart(); renderCartSheet(); renderCart();
   });
-  $$("#cartBody [data-addon]").forEach(b => b.onclick = () => openAddon(+b.dataset.addon));
   $$("#cartBody [data-del]").forEach(b => b.onclick = () => {
     state.cart.splice(+b.dataset.del, 1);
     saveCart(); renderCart(); renderCartSheet();
@@ -3475,7 +3450,12 @@ function renderQuick(order) {
       <p class="qk__note">${sec.t ? "اختيارات من الفرع" : "اختيارات عشوائية من المنيو"}</p>
       ${pick.map(it => {
         const s = qkSize(it, "");
-        return qkRow(it, `${esc(s.label || s.k)} · ${egp(s.price)}`, `<button class="favadd" type="button" data-qadd="${esc(it.id)}" data-size="${esc(s.k)}" data-qty="1">أضف</button>`);
+        /* the section name alone can repeat inside one menu - two items called نوتيلا
+           sat in the same section and read as duplicates - so the row says which
+           category it came from before the size and the price */
+        const qkCat = ((state.cats.find((c) => c.id === it.cat) || {}).ar || "").trim();
+        const qkMeta = [qkCat, s.label || s.k, egp(s.price)].filter(Boolean).join(" · ");
+        return qkRow(it, esc(qkMeta), `<button class="favadd" type="button" data-qadd="${esc(it.id)}" data-size="${esc(s.k)}" data-qty="1">أضف</button>`);
       }).join("")}
     </div>`);
   });

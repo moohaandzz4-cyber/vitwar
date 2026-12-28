@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#141014">
+<title>اختبار الألوان | Vitwar</title>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+/* ============ test harness (not part of the site) ============ */
+html,body{background:#141014}
+body{padding-bottom:0}
+.t-bar{position:sticky;top:0;z-index:80;display:flex;align-items:center;gap:10px;
+  padding:10px 12px;background:#141014;border-bottom:1px solid rgba(255,255,255,.14);
+  font-family:var(--f-body)}
+.t-bar b{font-size:11.5px;font-weight:600;color:rgba(255,255,255,.66);letter-spacing:.02em}
+.t-seg{display:flex;gap:6px;margin-inline-start:auto}
+.t-seg button{padding:7px 12px;border-radius:999px;font-size:12.5px;font-weight:700;
+  color:#fff;background:rgba(255,255,255,.12)}
+.t-seg button.on{background:#fff;color:#141014}
+
+.mode{min-height:100svh;background:var(--paper);color:var(--ink);padding:0 0 44px}
+.mode[hidden]{display:none}
+.t-wrap{max-width:1240px;margin:0 auto;padding:0 14px}
+
+.t-top{display:flex;align-items:center;gap:12px;padding:12px 0 10px}
+.t-top img{height:32px;width:auto}
+.t-top .t-branch{margin-inline-start:auto;font-size:12px;font-weight:600;color:var(--muted)}
+.t-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.t-chips::-webkit-scrollbar{display:none}
+.t-chips span{flex:0 0 auto;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600;
+  color:var(--chip-ink);background:var(--chip-bg);white-space:nowrap}
+.t-chips span.on{background:var(--maroon);color:var(--chip-on)}
+
+.t-cat{margin:26px 0 34px}
+.t-cathead{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+.t-cathead h3{font-size:clamp(22px,3vw,28px);color:var(--head)}
+.t-cathead small{font-family:var(--f-body);font-size:11px;letter-spacing:.16em;color:var(--muted);font-weight:600}
+.t-cathead::after{content:"";flex:1;height:1px;background:linear-gradient(to left,var(--rule),transparent)}
+
+/* ============ MODE 1 — light: white 98%, pink 2% ============ */
+.mode[data-mode="light"]{
+  --paper:#FCFAFB; --card:#FFFFFF; --cream:#FCFAFB; --cream-2:#F7F2F4; --cream-3:#F1E9EC;
+  --ink:#171114; --maroon-ink:#171114; --muted:#7B6C72;
+  --maroon:#D23F72; --maroon-2:#B22C5B; --maroon-3:#E2688F; --pink:#FBE3EC;
+  --gold:#D23F72;
+  --head:#171114; --rule:rgba(210,63,114,.18);
+  --chip-bg:rgba(210,63,114,.08); --chip-ink:#B22C5B; --chip-on:#fff;
+}
+.mode[data-mode="light"] .card{border-color:rgba(210,63,114,.10)}
+.mode[data-mode="light"] .card__add{color:#fff}
+.mode[data-mode="light"] .card__price{background:rgba(255,255,255,.95);color:#B22C5B;
+  box-shadow:0 1px 0 rgba(210,63,114,.10)}
+.mode[data-mode="light"] .card__tag{background:#D23F72;color:#fff}
+.mode[data-mode="light"] .card__media::after{background:linear-gradient(to top,rgba(23,17,20,.45),transparent 55%)}
+
+/* ============ MODE 2 — midnight: pink 50%, purple 50% ============ */
+/* reading: deep purple carries the page, pink carries the cards (roughly half the
+   visible surface), so the two colours meet as equals without fighting on one surface */
+.mode[data-mode="midnight"]{
+  --paper:#2B1145; --card:#F4A9C7; --cream:#3A1A5C; --cream-2:#341552; --cream-3:#4A2270;
+  --ink:#F7EAF4; --maroon-ink:#2C0F26; --muted:#6B3A57;
+  --maroon:#5B2A8A; --maroon-2:#47206E; --maroon-3:#7A45AD; --pink:#F9CFDF;
+  --gold:#5B2A8A;
+  --head:#F7EAF4; --rule:rgba(247,234,244,.28);
+  --chip-bg:rgba(247,234,244,.14); --chip-ink:#F7EAF4; --chip-on:#2B1145;
+}
+.mode[data-mode="midnight"] .t-branch,
+.mode[data-mode="midnight"] .t-cathead small{color:rgba(247,234,244,.62)}
+.mode[data-mode="midnight"] .card{border-color:rgba(43,17,69,.14);
+  box-shadow:0 1px 2px rgba(20,6,34,.35),0 14px 30px -24px rgba(0,0,0,.9)}
+.mode[data-mode="midnight"] .card__add{color:#FBEDF4}
+.mode[data-mode="midnight"] .card__desc{color:#6B3A57}
+.mode[data-mode="midnight"] .card__price{background:rgba(43,17,69,.92);color:#FFD9E9}
+.mode[data-mode="midnight"] .card__tag{background:#5B2A8A;color:#FFE6F1}
+.mode[data-mode="midnight"] .card__media::after{background:linear-gradient(to top,rgba(43,17,69,.55),transparent 55%)}
+.mode[data-mode="midnight"] .t-chips span.on{color:#2B1145}
+
+/* ============ MODE 3 — dark: blue 98%, pink 2% ============ */
+.mode[data-mode="dark"]{
+  --paper:#08111F; --card:#0E1B2E; --cream:#0B1626; --cream-2:#0F1E33; --cream-3:#12233A;
+  --ink:#E7EEF8; --maroon-ink:#E7EEF8; --muted:#8FA1B8;
+  --maroon:#F06292; --maroon-2:#D14D7C; --maroon-3:#F58BAF; --pink:#F7A8C4;
+  --gold:#F06292;
+  --head:#E7EEF8; --rule:rgba(240,98,146,.22);
+  --chip-bg:rgba(255,255,255,.07); --chip-ink:#C9D6E6; --chip-on:#1A0A12;
+}
+.mode[data-mode="dark"] .card{border-color:rgba(255,255,255,.07);
+  box-shadow:0 1px 2px rgba(0,0,0,.4),0 16px 34px -26px rgba(0,0,0,.95)}
+.mode[data-mode="dark"] .card__add{color:#1A0A12}
+.mode[data-mode="dark"] .card__price{background:rgba(8,17,31,.86);color:#F7A8C4;
+  box-shadow:0 0 0 1px rgba(240,98,146,.22)}
+.mode[data-mode="dark"] .card__tag{background:#F06292;color:#1A0A12}
+.mode[data-mode="dark"] .card__media::after{background:linear-gradient(to top,rgba(4,10,20,.62),transparent 55%)}
+.mode[data-mode="dark"] .t-chips span.on{color:#1A0A12}
+</style>
+<link rel="stylesheet" href="/css/motion.css">
+<link rel="icon" href="/assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/icon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon-180.png">
+</head>
+<body>
+<header class="t-bar">
+  <b>اختبار ألوان · صفحة تجريبية</b>
+  <div class="t-seg" role="tablist" aria-label="الوضع">
+    <button type="button" data-mode="light" class="on">فاتح</button>
+    <button type="button" data-mode="midnight">ميدنايت</button>
+    <button type="button" data-mode="dark">غامق</button>
+  </div>
+</header>
+<main id="modes"></main>
+
+<script type="module">
+import { CATEGORIES, ITEMS } from '/js/menu-data.js';
+
+const egp = (n) => `${Math.round(Number(n) || 0).toLocaleString('en-US')} ج.م`;
+const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function cardHTML(it) {
+  const prices = it.sizes.map((s) => s.price);
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  const priceTxt = min === max ? egp(min) : `${min} – ${max}`;
+  const sold = it.available === false;
+  const hot = (it.tags || []).includes("hot");
+  return `
+    <article class="card ${sold ? "card--sold" : ""}">
+      <div class="card__media">
+        <img src="/assets/${esc(it.img)}" alt="${esc(it.ar)}" loading="lazy">
+        ${hot ? `<span class="card__tag">الأكثر طلبًا</span>` : ""}
+        <span class="card__price">${priceTxt}</span>
+      </div>
+      <div class="card__body">
+        <h4 class="card__name">${esc(it.ar)}</h4>
+        <p class="card__desc">${esc(it.desc || it.en || "")}</p>
+        <button class="card__add" type="button">${sold ? "خلص دلوقتي" : `أضف · ${egp(min)}`}
+          ${sold ? "" : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`}
+        </button>
+      </div>
+    </article>`;
+}
+
+function modeHTML(mode) {
+  const cats = CATEGORIES.map((c) => {
+    const items = ITEMS.filter((i) => i.cat === c.id);
+    if (!items.length) return "";
+    return `
+      <section class="t-cat">
+        <div class="t-cathead"><h3>${esc(c.ar)}</h3><small>${items.length} صنف</small></div>
+        <div class="grid">${items.map(cardHTML).join("")}</div>
+      </section>`;
+  }).join("");
+
+  const chips = CATEGORIES.map((c, i) => `<span class="${i === 0 ? "on" : ""}">${esc(c.ar)}</span>`).join("");
+
+  return `
+    <section class="mode" data-mode="${mode}" ${mode === "light" ? "" : "hidden"}>
+      <div class="t-wrap">
+        <div class="t-top">
+          <img src="/assets/logo.png" alt="Vitwar">
+          <span class="t-branch">التجمع الأول · التجمع الخامس</span>
+        </div>
+        <div class="t-chips">${chips}</div>
+        ${cats}
+      </div>
+    </section>`;
+}
+
+document.getElementById("modes").innerHTML = ["light", "midnight", "dark"].map(modeHTML).join("");
+
+const btns = [...document.querySelectorAll(".t-seg button")];
+const modes = [...document.querySelectorAll(".mode")];
+btns.forEach((b) => {
+  b.onclick = () => {
+    btns.forEach((x) => x.classList.toggle("on", x === b));
+    modes.forEach((m) => (m.hidden = m.dataset.mode !== b.dataset.mode));
+    window.scrollTo(0, 0);
+  };
+});
+</script>
+<script src="/js/motion.js" defer></script>
+</body>
+</html>

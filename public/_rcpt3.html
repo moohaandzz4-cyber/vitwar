@@ -1,0 +1,18 @@
+<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><title>size cases</title>
+<link rel="stylesheet" href="/css/app.css">
+<style>body{background:#fff;margin:0}#stage{width:80mm;margin:0 auto}</style></head>
+<body><div id="stage"></div>
+<script type="module">
+import { receiptHtml, mountReceiptStyles } from "/js/receipt.js";
+mountReceiptStyles();
+const branches=[{id:"first",ar:"فيتوار التجمع الأول",en:"First Settlement",phone:"01066403999"}];
+const order={ num:1016, branchId:"first", type:"pickup", status:"new", createdAt:new Date(),
+  customer:{name:"أحمد", phone:"01012345678"}, payment:"cash",
+  items:[
+    {id:"mc-hazelnut", name:"شيكولاتة بندق", sizeLabel:"صغير · 8 قطع", qty:1, line:50},
+    {id:"w-lotus-nutella", name:"لوتس آند نوتيلا", sizeLabel:"كبير", choices:"شوكولاتة بيضاء", qty:1, line:120}
+  ], subtotal:170, total:170 };
+const { html } = receiptHtml(order,{branches,settings:{phone:"01022231335"}, only:"kitchen"});
+document.getElementById("stage").innerHTML = html;
+window.__txt = document.querySelector(".vt").innerText;
+</script></body></html>

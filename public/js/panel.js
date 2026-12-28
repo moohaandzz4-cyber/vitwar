@@ -3786,11 +3786,26 @@ function quickDraft() {
   if (!state.quick) state.quick = { branchId: "", sections: [] };
   return state.quick;
 }
+/* What the draft looked like when it was loaded, so a branch switch can tell
+   whether there is work on screen that has not been saved. Without it, changing
+   the select threw away a section he had just typed and said nothing. */
+let quickBase = "";
+function quickSnapshot(q) {
+  return JSON.stringify((q.sections || []).map((s) => ({ t: (s.t || "").trim(), ids: [...(s.ids || [])].sort() })));
+}
+function quickDirty() {
+  return quickSnapshot(quickDraft()) !== quickBase;
+}
 function quickLoad(branchId) {
   const b = (state.branchesAll || []).find((x) => x.id === branchId) || {};
   const list = Array.isArray(b.quick) ? b.quick : [];
   state.quick = { branchId, sections: list.map((s) => ({ t: String(s.t || ""), ids: (Array.isArray(s.ids) ? s.ids : []).filter(Boolean) })) };
+  quickBase = quickSnapshot(state.quick);
   renderQuick();
+}
+function quickBranchName(id) {
+  const b = (state.branchesAll || []).find((x) => x.id === id);
+  return b ? (b.ar || b.en || b.id) : (id || "");
 }
 function quickItemName(id) {
   const it = (state.menu || []).find((m) => m.id === id);
@@ -3801,15 +3816,19 @@ function renderQuick() {
   if (!box) return;
   const q = quickDraft();
   const menu = state.menu || [];
+  /* Which branch these sections belong to, on the screen and not only in the
+     select above: the save writes whatever branch the draft was loaded from, so
+     the one thing he must see while typing is whose sections he is typing into. */
+  const head = `<div style="font-size:13px;color:var(--muted);margin:0 0 10px">بتعدّل أقسام: <b style="color:var(--ink,inherit)">${esc(quickBranchName(q.branchId) || "—")}</b></div>`;
   if (!q.sections.length) {
-    box.innerHTML = `<div class="empty"><b>مفيش أقسام للفرع ده</b><span>ضيف قسم، حط فيه أصناف، والعميل هيلاقيه في زر «طلب سريع».</span></div>`;
+    box.innerHTML = head + `<div class="empty"><b>مفيش أقسام للفرع ده</b><span>ضيف قسم، حط فيه أصناف، والعميل هيلاقيه في زر «طلب سريع».</span></div>`;
     return;
   }
-  box.innerHTML = q.sections.map((sec, i) => `
+  box.innerHTML = head + q.sections.map((sec, i) => `
     <div class="offerform" data-qsec="${i}">
       <div class="cust__bar" style="margin-bottom:8px">
         <input class="qtitle" data-qtitle="${i}" value="${esc(sec.t)}" placeholder="اسم القسم — مثال: طلب البيت" maxlength="40" style="flex:1;min-width:150px">
-        <span class="orow__sub" style="white-space:nowrap">${sec.ids.length} صنف</span>
+        <span class="orow__sub" style="white-space:nowrap">${sec.ids.length} ${sec.ids.length >= 3 && sec.ids.length <= 10 ? "أصناف" : "صنف"}</span>
         <button class="btn btn--line btn--sm" type="button" data-qpick="${i}">اختار الأصناف</button>
         <button class="btn btn--line btn--sm" type="button" data-qdel="${i}">مسح القسم</button>
       </div>
@@ -3840,7 +3859,7 @@ function renderQuick() {
     if (cb.checked) { if (!sec.ids.includes(cb.value)) sec.ids.push(cb.value); }
     else sec.ids = sec.ids.filter((x) => x !== cb.value);
     const count = box.querySelector(`[data-qsec="${i}"] .orow__sub`);
-    if (count) count.textContent = `${sec.ids.length} صنف`;
+    if (count) count.textContent = `${sec.ids.length} ${sec.ids.length >= 3 && sec.ids.length <= 10 ? "أصناف" : "صنف"}`;
   });
 }
 function wireQuick() {
@@ -3849,8 +3868,21 @@ function wireQuick() {
   if (sel) {
     const live = (state.branchesAll || []).filter((b) => !b.deleted);
     sel.innerHTML = live.map((b) => `<option value="${esc(b.id)}">${esc(b.ar || b.en || b.id)}</option>`).join("");
-    sel.onchange = () => quickLoad(sel.value);
-    if (!live.length) { const box = $("#qSections"); if (box) box.innerHTML = `<div class="empty"><b>بنجيب الفروع…</b></div>`; return; }
+    sel.onchange = async () => {
+      const going = sel.value;
+      if (going !== quickDraft().branchId && quickDirty()) {
+        const here = quickBranchName(quickDraft().branchId);
+        const sure = await askSheet({
+          title: `تغيّر الفرع من ${here}؟`,
+          body: "فيه تعديلات على الأقسام لسه ما اتحفظتش، وهتضيع لو غيّرت الفرع.",
+          ok: "غيّر الفرع",
+          danger: true
+        });
+        if (!sure) { sel.value = quickDraft().branchId; return; }
+      }
+      quickLoad(going);
+    };
+    if (!live.length) { const box = $("#qSections"); if (box) box.innerHTML = `<div class="empty"><b>بنجيب الفروع…</b><span>لو فضلت كده، مفيش فرع محمّل — اعمل تحديث للصفحة.</span></div>`; return; }
   }
   $("#qAddSec").onclick = () => {
     const q = quickDraft();
@@ -3873,8 +3905,12 @@ function wireQuick() {
       const b = (state.branchesAll || []).find((x) => x.id === q.branchId);
       if (b) b.quick = clean;
       q.sections = clean;
+      quickBase = quickSnapshot(q);
       renderQuick();
-      ptoast(clean.length ? `اتحفظ — ${clean.length} قسم على الموقع` : "اتحفظ — مفيش أقسام، الزر مش هيظهر");
+      const where = quickBranchName(q.branchId);
+      ptoast(clean.length
+        ? `اتحفظ — ${clean.length} قسم على ${where}`
+        : `اتحفظ — مفيش أقسام على ${where}، الزر مش هيظهر`);
     } catch (e) { ptoast("مش عارف أحفظ — جرّب تاني"); }
     btn.disabled = false;
   };

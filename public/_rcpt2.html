@@ -1,0 +1,17 @@
+<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><title>payment cases</title>
+<link rel="stylesheet" href="/css/app.css">
+<style>body{background:#fff;margin:0}#stage{width:80mm;margin:0 auto}</style></head>
+<body><div id="stage"></div>
+<script type="module">
+import { receiptHtml, mountReceiptStyles } from "/js/receipt.js";
+mountReceiptStyles();
+const branches=[{id:"first",ar:"فيتوار التجمع الأول",en:"First Settlement",phone:"01066403999"}];
+const base={ num:1014, branchId:"first", type:"delivery", status:"accepted", createdAt:new Date("2026-12-26T17:20:00+02:00"),
+  customer:{name:"أحمد سمير", phone:"01012345678", address:"شارع تجريبي، عمارة 12", note:""},
+  items:[{name:"لوتس آند نوتيلا", sizeLabel:"كبير", qty:1, line:120}], subtotal:120, total:120 };
+const cash={...base, payment:"cash"};
+const insta={...base, num:1015, payment:"instapay", payRef:"VITWAR-9911", proof:"x"};
+const a=receiptHtml(cash,{branches,settings:{phone:"01022231335"}});
+const b=receiptHtml(insta,{branches,settings:{phone:"01022231335"}});
+document.getElementById("stage").innerHTML = `<div class="vt">${a.html.replace(/^<div class="vt">|<\/div>$/g,"")}${b.html.replace(/^<div class="vt">|<\/div>$/g,"")}</div>`;
+</script></body></html>

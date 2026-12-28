@@ -104,3 +104,92 @@ img.mt-img.mt-in{opacity:1;filter:blur(0)}
   .statusbar,.updbar,.hdr__count.mt-pop,.cartbar__ic i.mt-pop{animation:none!important}
   ::view-transition-old(root),::view-transition-new(root){animation:none!important}
 }
+
+/* ============================================================
+   the merged directions (v6.163)
+   The signature motion of all three on the one storefront, with the product
+   grid left exactly as it was: two cards per row, same photos, same order.
+   A builds the first screen, B opens a dish out of its own photo, C turns the
+   cart into a bar that grows once there is something in it.
+   ============================================================ */
+@media (prefers-reduced-motion: no-preference){
+  /* ---- A: the hero builds itself ----
+     Replaces the old heroIn in the same slot: the photo opens from a tight,
+     blurred crop, the headline words rise one after another, the small lines
+     and then the two buttons land, and the hairline under the header fills. */
+  .hero__bg img{ animation: A-heroOpen 1.5s cubic-bezier(.16,.84,.24,1) both; }
+  @keyframes A-heroOpen{
+    from{ transform: scale(1.34); filter: blur(10px) brightness(.7); }
+    60%{ filter: blur(2px) brightness(.9); }
+    to{ transform: scale(1.08); filter: none; }
+  }
+  .hero::after{ animation: A-scrim 1.2s ease-out both; }
+  @keyframes A-scrim{ from{ opacity:0 } to{ opacity:1 } }
+
+  .hero__h1 .w{ display:inline-block; overflow:hidden; vertical-align:bottom; }
+  .hero__h1 .w > i{ display:inline-block; font-style:normal; transform: translateY(115%); animation: A-wordUp .78s cubic-bezier(.2,.85,.25,1) both; }
+  @keyframes A-wordUp{ to{ transform: translateY(0); } }
+
+  .hero__eyebrow, .hero__sub, .hero__deliv{ animation: A-rise .7s cubic-bezier(.2,.85,.25,1) both; }
+  .hero__eyebrow{ animation-delay:.12s } .hero__sub{ animation-delay:.5s } .hero__deliv{ animation-delay:.62s }
+  @keyframes A-rise{ from{ opacity:0; transform: translateY(14px) } to{ opacity:1; transform:none } }
+
+  .hero__cta .btn{ animation: A-rise .6s cubic-bezier(.2,.85,.25,1) both; }
+  .hero__cta .btn:nth-child(1){ animation-delay:.72s }
+  .hero__cta .btn:nth-child(2){ animation-delay:.82s }
+
+  .hero__marks{ animation: A-rise .7s ease-out both; animation-delay:.9s }
+  .hero__marks b{ font-variant-numeric: tabular-nums; }
+
+  .hdr::after{ content:""; position:absolute; inset-inline-start:0; bottom:0; height:2px; width:100%;
+    transform-origin: right center; transform: scaleX(0);
+    background: linear-gradient(to left, var(--accent), var(--accent-soft));
+    animation: A-fill 1.1s cubic-bezier(.2,.8,.2,1) .1s both; }
+  @keyframes A-fill{ to{ transform: scaleX(1); } }
+
+  /* ---- B: the dish photo grows out of its row into the sheet ---- */
+  ::view-transition-old(dish), ::view-transition-new(dish){ animation-duration:.46s; animation-timing-function: cubic-bezier(.2,.82,.2,1); }
+  ::view-transition-group(dish){ animation-duration:.46s; animation-timing-function: cubic-bezier(.2,.82,.2,1); }
+  ::view-transition-old(root), ::view-transition-new(root){ animation-duration:.22s; }
+}
+
+/* ---- C: the order bar ----
+   A 4px line at the bottom of the screen that becomes a 58px button the moment
+   there is something in the cart, with the count and the running total, and a
+   pulse when the count changes. It is the cart button, so it also opens it. */
+/* nothing at all until there is something in the cart: no line, no strip.
+   The bar grows out of nothing the moment the first item lands. */
+.obar{ position:fixed; inset-inline:12px; bottom:0; z-index:60; display:flex; align-items:center; gap:10px;
+  height:0; padding:0; border-radius:16px; background:var(--accent); color:#fff; overflow:hidden;
+  opacity:0; pointer-events:none;
+  box-shadow:none;
+  transition: height .38s cubic-bezier(.2,.85,.25,1), bottom .38s cubic-bezier(.2,.85,.25,1), opacity .24s ease, background .3s; }
+.obar__in{ display:flex; align-items:center; gap:10px; width:100%; opacity:0; transform: translateY(8px);
+  transition: opacity .28s ease .06s, transform .38s cubic-bezier(.2,.85,.25,1) .06s; padding:0 16px; }
+.obar.has{ height:58px; bottom:12px; opacity:1; pointer-events:auto; box-shadow:0 10px 30px -12px rgba(var(--chrome-rgb),.6); }
+.obar.has .obar__in{ opacity:1; transform:none; }
+.obar__n{ font-size:12px; font-weight:700; background:rgba(255,255,255,.18); border-radius:9px; padding:4px 8px; }
+.obar__t{ font-size:13px; font-weight:700; }
+.obar__go{ margin-inline-start:auto; font-size:13px; font-weight:800; background:#fff; color:var(--accent);
+  border:0; border-radius:11px; height:38px; padding:0 16px; }
+.obar__pulse{ position:absolute; inset:0; background: radial-gradient(circle at 50% 120%, rgba(255,255,255,.35), transparent 60%); opacity:0; }
+.obar.bump .obar__pulse{ animation: C-pulse .5s ease-out; }
+@keyframes C-pulse{ 0%{ opacity:.9 } 100%{ opacity:0 } }
+/* room for the bar only while it is a bar */
+body.has-obar{ padding-bottom:74px; }
+@media (prefers-reduced-motion: reduce){
+  .obar, .obar__in{ transition:none }
+  .obar.bump .obar__pulse{ animation:none }
+}
+
+/* ---------- the motion pass: switching, confirming, closing ---------- */
+@media (prefers-reduced-motion: no-preference){
+  /* a category change re-flows the grid, and the cards arrive in a short
+     stagger instead of all at once. Short: 18ms apart, capped, 340ms each. */
+  @keyframes catIn{ from{ opacity:0; transform:translateY(10px) scale(.985) } to{ opacity:1; transform:none } }
+  #menuBody .card.cat-in{ animation: catIn .34s cubic-bezier(.2,.85,.25,1) both; }
+
+  /* the add button answers the thumb */
+  @keyframes addOk{ 0%{ transform:scale(1) } 35%{ transform:scale(.94) } 72%{ transform:scale(1.035) } 100%{ transform:scale(1) } }
+  .card__add.add-ok{ animation: addOk .42s cubic-bezier(.2,.85,.25,1); }
+}
