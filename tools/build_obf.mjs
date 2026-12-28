@@ -22,7 +22,7 @@ const SWCACHE = process.argv[5] || 'vitwar-v0';
 
 const JS_FILES = ['site.js', 'panel.js', 'fb.js', 'account.js', 'i18n.js', 'menu-data.js',
   'zones.js', 'badges.js', 'events.js', 'upd.js', 'receipt.js', 'menu-live.js',
-  'branchcopy.js', 'page-lang.js', 'i18n-en.js', 'push.js', 'motion.js'];
+  'branchcopy.js', 'page-lang.js', 'i18n-en.js', 'push.js', 'motion.js', 'motion2.js'];
 
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 10);
 
@@ -141,5 +141,28 @@ for (const [from, to] of map) {
     fs.writeFileSync(dest, outCode);
   }
   if (src !== dest) fs.rmSync(src);
+}
+// ---- 4. VERIFY: every referenced asset exists in the output
+// A stylesheet or module that is referenced but missing ships as a 404 and the
+// page silently loses that layer. This makes the build fail instead.
+{
+  const missing = new Set();
+  const walkRefs = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) { walkRefs(p); continue; }
+      if (!e.name.endsWith('.html')) continue;
+      const s = fs.readFileSync(p, 'utf8');
+      for (const m of s.matchAll(/(?:href|src)="(\/(?:css|js)\/[^"]+)"/g)) {
+        if (!fs.existsSync(path.join(OUT, m[1]))) missing.add(m[1] + '  (from ' + path.relative(OUT, p) + ')');
+      }
+    }
+  };
+  walkRefs(OUT);
+  if (missing.size) {
+    console.error('BUILD BROKEN - referenced but not in the output:\n  ' + [...missing].join('\n  '));
+    process.exit(1);
+  }
+  console.log('verified: every referenced css/js file exists');
 }
 console.log('built', OUT);
