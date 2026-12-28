@@ -2443,3 +2443,17 @@ html[data-style="dark"] #installApp{color:#fff;background:linear-gradient(135deg
   --occ-motif-size:17px 17px;
 }
 @media (prefers-reduced-motion: reduce){ .card--offer[data-occ]{transition:none} }
+
+/* The price pill, the discount strip and the seal were all crowding the same
+   corner of an offer card on a phone, and the seal straddled the frame edge.
+   Each one now has its own place inside the frame: the discount at the top of
+   the photo, the seal in the opposite top corner with air around it, and the
+   price on its own line at the bottom with the old price readable beside it. */
+@media (max-width:760px){
+  .card--offer .card__price{
+    top:auto;bottom:10px;inset-inline-start:10px;inset-inline-end:auto;
+    padding:6px 11px;font-size:13px;
+  }
+  .card--offer .card__price s{opacity:.85;font-size:12px;margin-inline-end:6px;font-weight:700}
+  .card--offer[data-occ] .occ-seal{top:9px;inset-inline-end:9px}
+}
