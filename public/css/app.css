@@ -2285,4 +2285,4 @@ html[data-style="dark"] .hdr__logo::before{
    large photos, and decoding plus layerising them all as they scroll past is
    what made the page feel heavy. The intrinsic size keeps the scroll height
    stable while a card is skipped. */
-#menuBody .card{content-visibility:auto;contain-intrinsic-size:auto 330px}
+#menuBody .card{content-visibility:auto;contain-intrinsic-size:auto 290px}
