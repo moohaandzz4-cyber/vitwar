@@ -1,11 +1,11 @@
 {
-  "latest": 5,
+  "latest": 6,
   "url": "https://vitwar.pages.dev/apk/",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "size": {
-    "customer": 3026861,
-    "admin": 3027000,
-    "owner": 3026354
+    "customer": 256531,
+    "admin": 256891,
+    "owner": 257218
   },
   "note": "تصدير النسخة الاحتياطية والملفات من اللوحة بقى شغال جوه التطبيق"
 }

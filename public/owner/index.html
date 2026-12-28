@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/icon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon-180.png">
 </head>
-<body data-mode="owner">
+<body data-mode="owner" data-panel="owner">
 
 <div class="login" id="login">
   <form class="login__card" id="loginForm">
@@ -374,7 +374,7 @@
       <img class="appcard__ico" src="/apk/icons/vitwar-owner.webp" alt="" width="58" height="58" loading="lazy">
       <div class="appcard__id">
         <b>Vitwar Owner</b>
-        <span>الإصدار 1.0.4 · 2.9 م.ب · أندرويد 5.1+</span>
+        <span>الإصدار 1.0.5 · 251 ك.ب · أندرويد 5.1+</span>
       </div>
     </div>
     <div class="pdl" id="appDl" data-state="idle" data-apk="/apk/VitwarOwner.apk" data-flag="vitwar_install_owner_seen">
@@ -403,5 +403,23 @@
   </div>
 </div>
 
+<script>
+/* Each panel app appends its own marker to the user agent (vadmin/1.0.5, vowner/1.0.5).
+   Inside a panel app the shop's ordering links are not offered at all, and inside the
+   wrong panel's app the install card is withdrawn too. */
+(function () {
+  var ua = navigator.userAgent || "";
+  var admin = /vadmin\//.test(ua), owner = /vowner\//.test(ua);
+  if (admin || owner) document.documentElement.classList.add("panel-app");
+  if ((document.body.getAttribute("data-panel") === "admin" && owner) ||
+      (document.body.getAttribute("data-panel") === "owner" && admin)) {
+    document.documentElement.classList.add("panel-wrong");
+  }
+})();
+</script>
+<style>
+html.panel-app a[href="/"],html.panel-app a[href^="https://vitwar.pages.dev"]:not([href*="/admin"]):not([href*="/owner"]),html.panel-app .shoplink{display:none!important}
+html.panel-wrong #appDl,html.panel-wrong #installBtn{display:none!important}
+</style>
 </body>
 </html>
