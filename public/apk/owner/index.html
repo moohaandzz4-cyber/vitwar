@@ -416,8 +416,9 @@ const who = await new Promise((res) => {
   const un = FB.onAuthStateChanged(FB.auth, (u) => { try { un(); } catch (e) {} res(u); });
   setTimeout(() => res(FB.auth.currentUser || null), 4000);
 });
-if (!who || who.isAnonymous) { location.replace("/owner/"); }
-else { document.documentElement.classList.add("authed"); }
+/* the download page stays reachable without a login: the APK itself is public,
+   and bouncing a visitor to the panel login is what made the install link look dead */
+if (who && !who.isAnonymous) { document.documentElement.classList.add("authed"); }
 </script>
 <script src="/js/motion.js" defer></script>
 <script src="/js/motion2.js" defer></script>
