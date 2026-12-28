@@ -10,7 +10,7 @@ import {
   getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword,
   signOut, createUserWithEmailAndPassword, linkWithCredential, EmailAuthProvider,
   sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
-  getRedirectResult, setPersistence, browserLocalPersistence, updateEmail
+  getRedirectResult, setPersistence, browserLocalPersistence, updateEmail, signInWithCredential
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const cfg = {
@@ -176,6 +176,15 @@ export async function accountSignInWithGoogle() {
     throw e;
   }
 }
+/* The native app signs in with Google itself (a WebView cannot run Google's
+   web sign-in), then hands the page the ID token. The page finishes the sign-in
+   with the same credential the popup path would have produced. */
+export async function signInWithGoogleIdToken(idToken) {
+  const cred = GoogleAuthProvider.credential(String(idToken || ""));
+  const res = await signInWithCredential(auth, cred);
+  return res.user;
+}
+
 export async function googleRedirectResult() {
   try {
     const r = await getRedirectResult(auth);

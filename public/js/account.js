@@ -97,6 +97,16 @@ function render() {
    an error that reads as a broken site. There is nothing to fix from here, so
    the button is offered only where the flow works, and where the answer is
    unclear it stays hidden: a missing button is a small thing, that error is not. */
+/* The native app's own Google sign-in. A WebView cannot run Google's web flow,
+   so the app does it natively and hands the page an ID token through this
+   interface: VitwarNative.googleSignIn() with no arguments, answered by
+   VitwarAuth.googleIdToken(token) or VitwarAuth.googleError(message). Where no
+   bridge exists nothing changes and the button stays hidden inside a WebView. */
+function nativeGoogle() {
+  const n = window.VitwarNative;
+  return n && typeof n.googleSignIn === "function" ? n : null;
+}
+
 function inAppBrowser() {
   const ua = navigator.userAgent || "";
   if (/FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|TikTok|musical_ly|Twitter|GSA\/|WhatsApp|Pinterest/i.test(ua)) return true;
@@ -124,7 +134,7 @@ function renderSignedOut(body, foot) {
       <label>الباسورد</label>
       <input id="acctPw" type="password" autocomplete="${mode === "up" ? "new-password" : "current-password"}" placeholder="6 حروف على الأقل">
     </div>
-    ${inAppBrowser() ? "" : `<div class="acct__or"><span>أو</span></div>
+    ${inAppBrowser() && !nativeGoogle() ? "" : `<div class="acct__or"><span>أو</span></div>
     <button class="acct__google" id="acctGoogle" type="button">
       <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-2.8-.4-4.1H24v7.8h11.9c-.2 2-1.5 5-4.3 7l6.6 5.1c3.9-3.6 6.9-8.9 6.9-15.8z"/><path fill="#34A853" d="M24 46c6.2 0 11.4-2 15.2-5.6l-6.6-5.1c-1.8 1.2-4.2 2.1-8.6 2.1-5.9 0-10.9-3.9-12.7-9.2l-6.9 5.3C8.3 41 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.3 28.2c-.5-1.4-.8-2.8-.8-4.2s.3-2.9.8-4.2l-6.9-5.3C2.9 17.5 2 20.6 2 24s.9 6.5 2.4 9.5l6.9-5.3z"/><path fill="#EA4335" d="M24 10.7c4.2 0 7 1.8 8.6 3.3l5.9-5.7C34.9 4.8 29.7 2 24 2 15.5 2 8.3 7 4.4 14.5l6.9 5.3C13.1 14.6 18.1 10.7 24 10.7z"/></svg>
       <span>كمّل بجوجل</span>
@@ -179,7 +189,22 @@ async function google() {
   busy = true;
   if (btn) { btn.disabled = true; btn.classList.add("is-busy"); }
   try {
-    const user = await FB.accountSignInWithGoogle();
+    const bridge = nativeGoogle();
+    let user;
+    if (bridge) {
+      /* ask the app for a Google token and wait for it to call back */
+      const token = await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(Object.assign(new Error("timeout"), { code: "auth/timeout" })), 60000);
+        window.VitwarAuth = {
+          googleIdToken: (t) => { clearTimeout(timer); resolve(String(t || "")); },
+          googleError: (m) => { clearTimeout(timer); reject(Object.assign(new Error(String(m || "google")), { code: "auth/google-native" })); },
+        };
+        try { bridge.googleSignIn(); } catch (e) { clearTimeout(timer); reject(e); }
+      });
+      user = await FB.signInWithGoogleIdToken(token);
+    } else {
+      user = await FB.accountSignInWithGoogle();
+    }
     if (!user) return; // a redirect is in flight; the page reloads into it
     const name = user.displayName || "";
     const email = String(user.email || "").toLowerCase();
