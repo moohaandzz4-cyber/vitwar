@@ -110,7 +110,7 @@ export const ITEMS = [
   { id: "cl-honey",     cat: "classic", ar: "وافل عسل",               en: "Honey",          sizes: S(95),  img: "it-cl-honey.webp" },
   { id: "cl-plain",     cat: "classic", ar: "وافل سادة",              en: "Plain",          sizes: S(50),  img: "it-cl-plain.webp" },
   { id: "cl-pistachio", cat: "classic", ar: "وافل بستاشيو",           en: "Pistachio",      sizes: S(110), img: "it-cl-pistachio.webp" },
-  { id: "cl-pb",        cat: "classic", ar: "وافل زبدة فول سوداني",   en: "Peanut Butter",  sizes: S(95),  img: "" },
+  { id: "cl-pb",        cat: "classic", ar: "وافل زبدة فول سوداني",   en: "Peanut Butter",  sizes: S(95),  img: "it-cl-pb.webp" },
 
   // ---------- تشيز كيك ----------
   /* The cheesecake is eight flavours at two prices, not one slice with a
