@@ -2467,3 +2467,18 @@ html[data-style="dark"] #installApp{color:#fff;background:linear-gradient(135deg
    moment the menu is out of view. */
 body.in-menu .quickfab{opacity:0;pointer-events:none;transform:translateY(6px)}
 @media (prefers-reduced-motion: reduce){ body.in-menu .quickfab{transform:none} }
+
+/* ---------- receipts, a photo in the thread ----------
+   WhatsApp's colours on our own tick shape: grey until a real read lands, blue
+   only then. The photo bubble keeps the picture's own shape and never stretches
+   a portrait into a letterbox. */
+.msg small .tick{display:inline-block;vertical-align:-2px;margin-inline-start:4px;width:17px;height:11px}
+.msg small .tick svg{width:17px;height:11px}
+.msg small .tick--sent,.msg small .tick--delivered{color:#8696A0}
+.msg small .tick--read{color:#53BDEB}
+.pmsg{display:block;border:0;padding:0;background:none;cursor:zoom-in;border-radius:12px;overflow:hidden;max-width:230px;line-height:0}
+.pmsg img{display:block;width:100%;height:auto;max-height:280px;object-fit:cover;border-radius:12px}
+.photoview{position:fixed;inset:0;z-index:9000;background:rgba(12,8,10,.92);display:none;align-items:center;justify-content:center;padding:18px}
+.photoview.on{display:flex}
+.photoview img{max-width:100%;max-height:100%;border-radius:14px;box-shadow:0 30px 80px -30px rgba(0,0,0,.8)}
+.photoview__x{position:absolute;top:14px;inset-inline-end:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px;cursor:pointer}

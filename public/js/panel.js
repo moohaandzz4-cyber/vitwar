@@ -3151,6 +3151,17 @@ function openBranchEditor(id) {
         </div>
         <div class="brmap__prev" id="brPrev"></div>
       </div>
+      <div class="field"><label>مواعيد الفرع</label>
+        <select id="brHoursMode">
+          <option value="auto"${(b && b.hoursMode) === "manual" ? "" : " selected"}>تلقائي — مواعيد المحل</option>
+          <option value="manual"${(b && b.hoursMode) === "manual" ? " selected" : ""}>يدوي — أنا أكتبها</option>
+        </select>
+        <div class="brhours" id="brHoursBox"${(b && b.hoursMode) === "manual" ? "" : " hidden"}>
+          <label class="brhours__f"><span>من</span><input id="brHoursFrom" type="time" dir="ltr" value="${v("hoursFrom")}"></label>
+          <label class="brhours__f"><span>إلى</span><input id="brHoursTo" type="time" dir="ltr" value="${v("hoursTo")}"></label>
+        </div>
+        <span class="field__hint" id="brHoursPrev"></span>
+      </div>
       <div class="field"><label>لينك الخريطة</label><input id="brMap" dir="ltr" value="${v("map")}" placeholder="https://maps.app.goo.gl/...">
         <span class="field__hint" id="brMapHint" hidden></span>
       </div>
@@ -3310,6 +3321,25 @@ function openBranchEditor(id) {
   $("#brLat").addEventListener("input", () => { drawMap(); prev(); });
   $("#brLng").addEventListener("input", () => { drawMap(); prev(); });
   prev(); drawMap();
+  /* the panel shows exactly what the site will print: nothing when the manual
+     window is half-typed, and never both lines at once */
+  const hoursPaint = () => {
+    const manual = ($("#brHoursMode") || {}).value === "manual";
+    const box = $("#brHoursBox");
+    if (box) box.hidden = !manual;
+    const prev = $("#brHoursPrev");
+    if (!prev) return;
+    if (!manual) { prev.textContent = "الموقع هيوريك مواعيد المحل زي ما هي."; return; }
+    const f = ($("#brHoursFrom") || {}).value || "", t = ($("#brHoursTo") || {}).value || "";
+    prev.textContent = (f && t)
+      ? "الموقع هيكتب: من " + f + " لـ " + t
+      : "لو سبت واحد منهم فاضي، السطر مش هيظهر على الموقع خالص.";
+  };
+  ["brHoursMode", "brHoursFrom", "brHoursTo"].forEach((id) => {
+    const el = $("#" + id);
+    if (el) { el.onchange = hoursPaint; el.oninput = hoursPaint; }
+  });
+  hoursPaint();
   $("#brSave").onclick = async () => {
     const ar = $("#brAr").value.trim();
     const en = $("#brEn").value.trim();
@@ -3332,6 +3362,9 @@ function openBranchEditor(id) {
         deliv: $("#brDeliv").value.trim(),
         delivEn: $("#brDelivEn").value.trim(),
         loginUser: $("#brUser").value.trim(),
+        hoursMode: ($("#brHoursMode") || {}).value === "manual" ? "manual" : "auto",
+        hoursFrom: ($("#brHoursFrom") || {}).value || "",
+        hoursTo: ($("#brHoursTo") || {}).value || "",
         sort: b ? (Number(b.sort) || 0) : (state.branchesAll || []).length
       };
       await FB.saveBranch(b ? b.id : null, data);

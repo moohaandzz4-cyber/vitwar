@@ -103,6 +103,7 @@ const state = {
   branches: BRANCHES,
   settings: { ...HOURS_FALLBACK },
   offers: [],
+  chatThread: null,
   cart: [],
   uid: null,
   lastOrder: null,
@@ -292,6 +293,34 @@ function insideHours(from, to, now) {
   if (from === to) return true;
   return from < to ? (now >= from && now < to) : (now >= from || now < to);
 }
+
+/* ---------- a branch's own hours ----------
+   Automatic means the shop-wide line, exactly as before. Manual means only what
+   the owner typed on that branch - and if he typed only one end, nothing at all
+   is printed: no empty «من», no dash, no fallback to the shop's line. The line
+   is a display; the master switch for open and closed stays the branch's own
+   open flag, so a typed window can never shut the shop behind him. */
+const AR_DIGITS = ["٠","١","٢","٣","٤","٥","٦","٧","٨","٩"];
+function arNum(n) { return String(n).split("").map(c => AR_DIGITS[+c] || c).join(""); }
+function arClock(hhmm) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || "").trim());
+  if (!m) return "";
+  const h24 = Number(m[1]), mins = Number(m[2]);
+  if (!(h24 >= 0 && h24 < 24) || !(mins >= 0 && mins < 60)) return "";
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  const part = h24 < 5 ? "الفجر" : h24 < 12 ? "الصبح" : h24 < 16 ? "الضهر" : h24 < 19 ? "العصر" : "بالليل";
+  return `${arNum(h12)}${mins ? ":" + arNum(String(mins).padStart(2, "0")) : ""} ${part}`;
+}
+function branchHours(b) {
+  const mode = String((b && b.hoursMode) || "auto");
+  if (mode === "manual") {
+    const from = arClock(b && b.hoursFrom);
+    const to = arClock(b && b.hoursTo);
+    if (!from || !to) return "";
+    return `من ${from} لـ ${to}`;
+  }
+  return lat(String((state.settings || {}).hours || ""));
+}
 function renderStatus() {
   const bar = $("#statusBar");
   if (!bar) return;
@@ -304,8 +333,11 @@ function renderStatus() {
     if (s0) s0.textContent = "";
     return;
   }
-  const s = state.settings || {};
-  const hours = lat(s.hours || "");
+  /* the hours line follows the branch that is open; if none of them has a line
+     to print, nothing is printed */
+  const hoursFor = (b) => branchHours(b);
+  const hoursOfOpen = (list.filter(b => b.open !== false).map(hoursFor).find(Boolean)) || "";
+  const hoursOfAny = (list.map(hoursFor).find(Boolean)) || "";
   const now = cairoMinutes();
   /* The branch decides, and effectiveStatus() is where that decision lives: a
      state a human set in the panel (statusBy) wins over the hours, and the hours
@@ -319,11 +351,11 @@ function renderStatus() {
   if (isOpen) {
     dot.className = "statusbar__dot is-open";
     t.textContent = "مفتوح دلوقتي · بنستقبل طلبات";
-    sub.textContent = hours;
+    sub.textContent = hoursOfOpen;
   } else {
     dot.className = "statusbar__dot is-shut";
     t.textContent = "مقفول دلوقتي";
-    sub.textContent = hours ? `بنفتح ${hours}` : "";
+    sub.textContent = hoursOfAny ? `بنفتح ${hoursOfAny}` : "";
   }
 }
 
@@ -454,6 +486,8 @@ function wireChrome() {
      it does not exist at all inside our own app */
   const msgClearBtn = $("#msgClear");
   if (msgClearBtn) msgClearBtn.onclick = clearMsgs;
+  const photoBtn = $("#chatPhoto");
+  if (photoBtn) photoBtn.onclick = pickPhoto;
   $("#chatSend").onclick = sendChatMsg;
   $("#chatInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendChatMsg(); });
 
@@ -2503,6 +2537,7 @@ function renderBranches(list) {
 
 /* ---------------- chat ---------------- */
 let chatUnsub = null;
+let chatThreadUnsub = null;
 async function openChat() {
   $("#chatPanel").classList.add("show");
   $("#ov").classList.add("show");
@@ -2512,6 +2547,11 @@ async function openChat() {
       state.uid = u.uid;
       state.chatUid = u.uid;
       chatUnsub = FB.watchChat(u.uid, renderMsgs);
+      if (typeof chatThreadUnsub === "function") chatThreadUnsub();
+      chatThreadUnsub = FB.watchChatThread(u.uid, (t) => {
+        state.chatThread = t || null;
+        if (Array.isArray(state.msgs)) renderMsgs(state.msgs);
+      });
     } catch { $("#chatMsgs").innerHTML = `<div class="empty"><b>الشات مش متاح دلوقتي</b>كلّمنا على الواتساب</div>`; }
   }
   syncChatGate();
@@ -2533,6 +2573,12 @@ const RX = ["👍", "🩷", "🤗", "❓", "✅", "👋", "🙏"];
 const RX_HEART = "🩷";
 const SPEAK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18 6a8.5 8.5 0 0 1 0 12"/></svg>`;
 const MIC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`;
+/* WhatsApp's own two-tick shape in our line weight, and its colours: grey for
+   sent and delivered, blue only when a real read wrote the watermark. */
+const TICK = `<svg viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 6.4 4.6 9.6 11 2.6"/><path d="M7.2 6.4 10.3 9.6 16.7 2.6"/></svg>`;
+/* one tick for sent: the second checkmark is what the other side's client
+   proves, so it is not drawn until there is something to prove */
+const TICK_ONE = `<svg viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.4 7.6 9.6 14 2.6"/></svg>`;
 const SMILE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.6 14.2c.9 1.2 2 1.8 3.4 1.8s2.5-.6 3.4-1.8"/><circle cx="9.2" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10" r="1" fill="currentColor" stroke="none"/></svg>`;
 
 /* the reactions a message carries, grouped, with mine marked */
@@ -2787,9 +2833,15 @@ function renderMsgs(msgs) {
   box.innerHTML = msgs.map(m => {
     const mine = m.from === "customer";
     const voice = m.kind === "voice" && m.audio;
+    const photo = m.kind === "image" && m.photo;
     const body = voice
       ? `<button class="vmsg" type="button" data-voice="${esc(m.audio)}" data-dur="${Number(m.dur) || 0}">${PLAY}<span class="vmsg__dur">${mmss(m.dur)}</span><span class="vmsg__bar"><i></i></span></button>`
+      : photo
+      ? `<button class="pmsg" type="button" data-photo="${esc(m.photo)}" aria-label="افتح الصورة"><img src="${esc(m.photo)}" alt="" loading="lazy" decoding="async"${Number(m.w) && Number(m.h) ? ` width="${Number(m.w)}" height="${Number(m.h)}"` : ""}></button>`
       : esc(m.text);
+    /* the tick belongs to the customer's own messages, and it is read from the
+       shop's watermarks only - never from a local guess */
+    const tick = mine ? FB.tickFor(m.at, state.chatThread, "staff") : "";
     /* a reply carries the line it answers. older messages have no reply field at
        all, so this renders nothing for them instead of an empty box */
     const rq = m.replyTo && (m.replyTo.text || m.replyTo.kind);
@@ -2806,7 +2858,7 @@ function renderMsgs(msgs) {
         ${body}
         ${mine ? "" : `<span class="msg__badge" title="الدعم">${HEADSET}</span>`}
         ${chips}
-        <small>${new Date(m.at || Date.now()).toLocaleTimeString(isEN() ? "en-GB" : "ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" })}</small>
+        <small>${new Date(m.at || Date.now()).toLocaleTimeString(isEN() ? "en-GB" : "ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" })}${tick ? ` <span class="tick tick--${tick}" aria-label="${tick === "read" ? "اتقريت" : tick === "delivered" ? "وصلت" : "اتبعتت"}">${tick === "sent" ? TICK_ONE : TICK}</span>` : ""}</small>
       </div>
       ${chips ? "" : `<button class="msg__rxbtn" type="button" data-rxopen="${m.id}" aria-label="تفاعل">${SMILE}</button>`}
       ${mine ? "" : (voice ? "" : `<button class="msg__say" type="button" data-say="${m.id}" aria-label="اسمع الرسالة">${SPEAK}</button>`)}
@@ -2817,6 +2869,11 @@ function renderMsgs(msgs) {
   wireReactions(box, state.chatUid);
   wireSay(box);
   wireReplyMic(box);
+  wirePhotoBubbles(box);
+  /* the customer has the thread on screen: one watermark write, throttled and
+     forward-only, marks everything up to the newest message as delivered and read */
+  const newest = msgs.reduce((t, m) => Math.max(t, Number(m.at) || 0), 0);
+  if (newest && state.chatUid) FB.stampChat(state.chatUid, "customer", newest).catch(() => {});
   box.scrollTop = box.scrollHeight;
 }
 
@@ -2914,6 +2971,76 @@ function stopVoice() {
   if (voiceAudio) { voiceAudio.pause(); voiceAudio = null; }
   if (voiceBtn) { voiceBtn.innerHTML = voiceBtn.dataset.keep || voiceBtn.innerHTML; voiceBtn.querySelector("svg")?.replaceWith(new DOMParser().parseFromString(PLAY, "text/html").body.firstChild); voiceBtn = null; }
 }
+/* a photo in the thread: the bubble shows the picture itself, and a tap opens it
+   full screen. The data URL is already inside the message, so there is nothing
+   to fetch and nothing to fail. */
+function wirePhotoBubbles(root) {
+  (root || document).querySelectorAll("[data-photo]").forEach((b) => {
+    b.onclick = () => openPhotoView(b.dataset.photo);
+  });
+}
+function openPhotoView(src) {
+  if (!src) return;
+  let v = document.getElementById("photoView");
+  if (!v) {
+    v = document.createElement("div");
+    v.id = "photoView";
+    v.className = "photoview";
+    v.innerHTML = `<button type="button" class="photoview__x" aria-label="اقفل">✕</button><img alt="">`;
+    document.body.appendChild(v);
+    v.querySelector(".photoview__x").onclick = () => v.classList.remove("on");
+    v.onclick = (e) => { if (e.target === v) v.classList.remove("on"); };
+  }
+  v.querySelector("img").src = src;
+  v.classList.add("on");
+}
+
+/* ---------- sending a photo ----------
+   Compressed here, before anything is written: the longest side to 1024 px,
+   JPEG at 0.72 (WebP where the browser can, which is smaller), and a hard
+   refusal above 400 KB of base64, because a document that size can still fail
+   the write and a failed write reads to the customer as a lost message. */
+const PHOTO_MAX_SIDE = 1024;
+const PHOTO_MAX_B64 = 400000;
+function compressPhoto(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\//.test(file.type)) return reject("not-image");
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      const webp = c.toDataURL("image/webp", 0.72);
+      const out = /^data:image\/webp/.test(webp) ? webp : c.toDataURL("image/jpeg", 0.72);
+      resolve({ dataUrl: out, w, h, b64: out.length });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject("bad-image"); };
+    img.src = url;
+  });
+}
+function pickPhoto() {
+  const inp = document.createElement("input");
+  inp.type = "file";
+  inp.accept = "image/*";
+  inp.onchange = async () => {
+    const file = (inp.files || [])[0];
+    if (!file) return;
+    try {
+      const { dataUrl, w, h, b64 } = await compressPhoto(file);
+      if (b64 > PHOTO_MAX_B64) { toast("الصورة كبيرة أوي — جرّب صورة أصغر"); return; }
+      const rep = pendingReply;
+      await FB.sendImage(state.uid, dataUrl, w, h, Math.round(b64 * 0.75), "customer", state.contact, rep);
+      clearReply();
+    } catch (e) { toast("الصورة مبعتتش — جرّب صورة تانية"); }
+  };
+  inp.click();
+}
+
 function wireVoiceBubbles(root) {
   root.querySelectorAll("[data-voice]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -3003,7 +3130,10 @@ function wireVoiceRecorder() {
       cleanup();
       if (canceled || !chunks.length) return;
       const blob = new Blob(chunks, { type: mine.mimeType || "audio/webm" });
-      if (blob.size > 900000) { toast("التسجيل طويل أوي — جرّب أقصر"); return; }
+      /* the recording rides inside the document as base64, which costs a third
+         more again: 300 KB of audio lands near 400 KB written, safely inside
+         Firestore's 1 MiB document limit */
+      if (blob.size > 300000) { toast("التسجيل طويل أوي — جرّب أقصر من كده"); return; }
       const reader = new FileReader();
       reader.onload = async () => {
         const rep = pendingReply;

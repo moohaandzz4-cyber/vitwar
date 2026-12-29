@@ -814,6 +814,14 @@ export async function uploadProof(orderId, dataUrl) {
 }
 
 /* ---------- chat ---------- */
+/* the thread document itself, watched: it carries the two watermarks the ticks
+   are drawn from, so the customer's screen updates the moment the shop reads */
+export function watchChatThread(uid, cb) {
+  return onSnapshot(doc(db, "vitwar_chats", uid),
+    (snap) => cb(snap.exists() ? { id: snap.id, ...snap.data() } : null),
+    (e) => console.warn("chatThread", e));
+}
+
 export function watchChat(uid, cb) {
   const q = query(collection(db, "vitwar_chats", uid, "messages"), orderBy("at", "asc"), limit(200));
   return onSnapshot(q, (snap) => cb(snap.docs.map(d => ({ id: d.id, ...d.data() }))), (e) => console.warn("chat", e));
@@ -899,6 +907,56 @@ export async function saveChatProfile(uid, profile) {
   await setDoc(doc(db, "vitwar_chats", uid), data, { merge: true });
 }
 
+
+/* ---------- receipts ----------
+ * One watermark per side on the thread, not a field per message: the thread
+ * document is already read on every open, so the ticks cost no extra reads,
+ * and a read marks a whole stretch of messages with one small write.
+ *
+ * Forward only, and throttled: a watermark never moves backwards, and a thread
+ * that is open and busy writes at most once every 30 seconds. Two grey ticks
+ * mean the other side's client has this thread, never that a phone buzzed -
+ * FCM gives no delivery receipt for data messages, so nothing here claims one.
+ */
+const STAMP_GAP = 30000;
+const stampAt = {};
+const sideFields = (side) => side === "staff"
+  ? { delivered: "deliveredToStaffAt", read: "readByStaffAt" }
+  : { delivered: "deliveredToCustomerAt", read: "readByCustomerAt" };
+
+export async function stampChat(uid, side, atMs, { read = true } = {}) {
+  const upTo = Math.round(Number(atMs) || 0);
+  if (!uid || !upTo) return null;
+  const key = uid + ":" + side + (read ? ":r" : ":d");
+  const now = Date.now();
+  if (stampAt[key] && now - stampAt[key] < STAMP_GAP) return null;
+  stampAt[key] = now;
+  try {
+    const ref = doc(db, "vitwar_chats", uid);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return null;
+    const d = snap.data() || {};
+    const f = sideFields(side);
+    const patch = {};
+    if (upTo > Number(d[f.delivered] || 0)) patch[f.delivered] = upTo;
+    if (read && upTo > Number(d[f.read] || 0)) patch[f.read] = upTo;
+    if (!Object.keys(patch).length) return null;
+    await updateDoc(ref, patch);
+    return patch;
+  } catch (e) { return null; }
+}
+
+/* the tick a message has earned, from the watermarks only - no local guessing */
+export function tickFor(msgAt, threadDoc, side) {
+  const f = sideFields(side);
+  const at = Number(msgAt) || 0;
+  const readAt = Number((threadDoc && threadDoc[f.read]) || 0);
+  const delAt = Number((threadDoc && threadDoc[f.delivered]) || 0);
+  if (readAt && at && readAt >= at) return "read";
+  if (delAt && at && delAt >= at) return "delivered";
+  return "sent";
+}
+
 /* a voice note: the recording travels as a data URL on the message, because the
    project has no storage bucket wired up and a short note is small. */
 export async function sendVoice(uid, dataUrl, seconds, from, profile, reply) {
@@ -924,6 +982,36 @@ export async function sendVoice(uid, dataUrl, seconds, from, profile, reply) {
   };
   if (reply && reply.id) vmsg.replyTo = { id: String(reply.id), text: String(reply.text || "").slice(0, 140), kind: reply.kind === "voice" ? "voice" : "text", name: String(reply.name || "") };
   await addDoc(collection(db, "vitwar_chats", uid, "messages"), vmsg);
+}
+
+/* A photo rides inside the message as a compressed data URL, for the same
+   reason a voice note does: this project has no storage bucket. The caller
+   compresses and refuses anything above the ceiling before it gets here, so a
+   write can never fail on the document limit. */
+export async function sendImage(uid, dataUrl, w, h, bytes, from, profile, reply) {
+  await ensureAuth();
+  const now = Date.now();
+  const docData = {
+    lastAt: serverTimestamp(), lastText: "\ud83d\udcf7 \u0635\u0648\u0631\u0629", lastFrom: from,
+    unread: from === "customer" ? 1 : 0,
+  };
+  if (profile?.name) docData.name = profile.name;
+  if (profile?.phone) docData.phone = profile.phone;
+  if (profile?.branchId) {
+    const snap = await getDoc(doc(db, "vitwar_chats", uid));
+    if (!snap.exists() || !snap.data().branchId) docData.branchId = String(profile.branchId);
+  }
+  if (from === "customer") { docData.status = "open"; docData.closedAt = null; }
+  await setDoc(doc(db, "vitwar_chats", uid), docData, { merge: true });
+  const msg = {
+    text: "", kind: "image", photo: dataUrl,
+    w: Math.max(1, Math.round(Number(w) || 1)), h: Math.max(1, Math.round(Number(h) || 1)),
+    bytes: Math.max(0, Math.round(Number(bytes) || 0)),
+    from, at: now, atTs: serverTimestamp(),
+  };
+  if (reply && reply.id) msg.replyTo = { id: String(reply.id), text: String(reply.text || "").slice(0, 140), kind: reply.kind === "voice" ? "voice" : reply.kind === "image" ? "image" : "text", name: String(reply.name || "") };
+  const ref = await addDoc(collection(db, "vitwar_chats", uid, "messages"), msg);
+  return ref.id;
 }
 
 /* ---------- who is on the site now ----------
