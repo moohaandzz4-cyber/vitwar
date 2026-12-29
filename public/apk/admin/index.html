@@ -421,6 +421,10 @@ const who = await new Promise((res) => {
 /* the download page stays reachable without a login: the APK itself is public,
    and bouncing a visitor to the panel login is what made the install link look dead */
 if (who && !who.isAnonymous) { document.documentElement.classList.add("authed"); }
+/* a visitor with no session used to get a blank white page: the stylesheet hides
+   the body until the page is marked authed, and nothing marked it. Send them to
+   the login that owns this download instead of leaving them staring at nothing */
+else { location.replace("/admin/"); }
 </script>
 <script src="/js/motion.js" defer></script>
 <script src="/js/motion2.js" defer></script>
