@@ -2271,9 +2271,27 @@ async function submitOrder() {
 
 /* ---------------- tracking ---------------- */
 let unsubTrack = null;
-function showTracking(orderId) {
+/* A guest's order cannot be watched: the rules will not let their device hold a
+   listener on someone else's document. When the lookup came back from the server
+   route we draw it straight away and re-ask the route on a slow interval, so the
+   stage line still moves without a subscription. */
+let trackPoll = null, trackPollStop = 0;
+function stopTrackPoll() { if (trackPoll) { clearInterval(trackPoll); trackPoll = null; } }
+function startTrackPoll(num, phone) {
+  stopTrackPoll();
+  trackPollStop = Date.now() + 30 * 60 * 1000;
+  trackPoll = setInterval(async () => {
+    if (Date.now() > trackPollStop) return stopTrackPoll();
+    const o = await FB.findOrder(num, phone).catch(() => null);
+    if (o) renderTrack(o);
+  }, 20000);
+}
+
+function showTracking(orderId, preload, phone) {
   if (unsubTrack) unsubTrack();
+  stopTrackPoll();
   openSheet("trackSheet");
+  if (preload && phone) { renderTrack(preload); startTrackPoll(preload.num, phone); return; }
   $("#trackBody").innerHTML = `<div class="empty"><b>بنحمّل طلبك…</b></div>`;
   unsubTrack = FB.watchOrder(orderId, (o) => renderTrack(o));
 }
@@ -2431,7 +2449,7 @@ async function openTrackLookup() {
     try {
       const o = await FB.findOrder(num, phone);
       if (!o) return toast("مفيش طلب بالبيانات دي");
-      showTracking(o.id);
+      showTracking(o.id, o, phone);
     } catch { toast("حصلت مشكلة، جرّب تاني"); }
   };
   const goMenu = $("#tkGoMenu");

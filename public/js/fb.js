@@ -800,10 +800,30 @@ export function watchOrder(id, cb) {
   }, (e) => console.warn("watchOrder", e));
 }
 
+/* A guest cannot read an order the rules do not tie to their uid, so the lookup
+   goes through the server route, which compares the number and phone there and
+   answers with the tracking fields only. The direct query stays as a fallback for
+   a customer whose own uid owns the order. */
 export async function findOrder(num, phone) {
+  const norm = (p) => String(p || "").replace(/\D/g, "").slice(-9);
+  try {
+    await ensureAuth();
+    const u = auth.currentUser;
+    if (u) {
+      const t = await u.getIdToken();
+      const r = await fetch("/api/track", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: "Bearer " + t },
+        body: JSON.stringify({ num, phone }),
+      });
+      if (r.ok) {
+        const j = await r.json().catch(() => null);
+        if (j && j.ok) return j.order || null;
+      }
+    }
+  } catch (e) { /* fall through to the direct read */ }
   const q = query(collection(db, "vitwar_orders"), where("num", "==", Number(num)), limit(5));
   const snap = await getDocs(q);
-  const norm = (p) => String(p || "").replace(/\D/g, "").slice(-9);
   const hit = snap.docs.map(d => ({ id: d.id, ...d.data() }))
     .find(o => norm(o.customer && o.customer.phone) === norm(phone));
   return hit || null;
