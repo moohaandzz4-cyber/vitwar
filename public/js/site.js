@@ -2052,15 +2052,32 @@ function renderCheckout() {
   }
 
   if (step === 3) {
-    const ipHandle = state.settings?.instapay || state.instapay || INSTAPAY.handle;
-    const ipLink = state.settings?.instapayLink || INSTAPAY.link;
+    /* the owner panel writes its payment methods into settings.pay, one object
+       per method, and the switch in it means "shows to the customer". This page
+       used to read only settings.instapay and settings.instapayLink, so a method
+       the owner closed stayed on the checkout for good. Same field names as the
+       panel writes, nothing invented: pay.cash.on / .note / .img and
+       pay.instapay.on / .note / .img. No pay object yet means both are open,
+       which is exactly how the shop behaves today. */
+    const payCfg = (state.settings && state.settings.pay) || {};
+    const cashCfg = payCfg.cash || {};
+    const ipCfg = payCfg.instapay || {};
+    const cashOn = cashCfg.on !== false;
+    const ipOn = ipCfg.on !== false;
+    const open = [cashOn ? "cash" : "", ipOn ? "instapay" : ""].filter(Boolean);
+    if (!open.length) open.push("cash");   /* the panel refuses to close both; a stray state still needs a way to pay */
+    if (!open.includes(co.payment)) co.payment = open[0];
+    const ipHandle = ipCfg.handle || state.settings?.instapay || state.instapay || INSTAPAY.handle;
+    const ipLink = ipCfg.link || state.settings?.instapayLink || INSTAPAY.link;
     const branch = state.branches.find(b => b.id === co.branchId) || state.branches[0];
     body = `${stepsBar}
       <div class="field"><label>طريقة الدفع</label>
-        <div class="seg" style="grid-template-columns:1fr 1fr">
-          <button data-pay="cash" class="${co.payment === "cash" ? "on" : ""}">كاش</button>
-          <button data-pay="instapay" class="${co.payment === "instapay" ? "on" : ""}">إنستاباي</button>
+        <div class="seg" style="grid-template-columns:${open.length > 1 ? "1fr 1fr" : "1fr"}">
+          ${cashOn ? `<button data-pay="cash" class="${co.payment === "cash" ? "on" : ""}">كاش</button>` : ""}
+          ${ipOn ? `<button data-pay="instapay" class="${co.payment === "instapay" ? "on" : ""}">إنستاباي</button>` : ""}
         </div>
+        ${co.payment === "cash" && cashCfg.note ? `<div class="paybox__hint" style="margin-top:10px">${esc(cashCfg.note)}</div>` : ""}
+        ${co.payment === "cash" && cashCfg.img ? `<img src="${esc(cashCfg.img)}" alt="" style="display:block;max-width:180px;max-height:180px;margin-top:10px;border-radius:12px">` : ""}
       </div>
       ${co.payment === "instapay" ? `
         <div class="paybox">
@@ -2070,6 +2087,8 @@ function renderCheckout() {
             <button type="button" class="paybox__copy" id="copyIp">انسخ</button>
           </div>
           ${ipLink ? `<a class="btn btn--gold btn--block paybox__go" href="${esc(ipLink)}" target="_blank" rel="noopener">افتح لينك الدفع</a>` : ""}
+          ${ipCfg.img ? `<img src="${esc(ipCfg.img)}" alt="" style="display:block;max-width:180px;max-height:180px;margin:8px auto;border-radius:12px">` : ""}
+          ${ipCfg.note ? `<div class="paybox__hint">${esc(ipCfg.note)}</div>` : ""}
           <div class="paybox__hint">بعد التحويل ارفع صورة التحويل تحت. لو حوّلت من رقم تاني، اكتب المرجع.</div>
         </div>
         <div class="field"><label>رقم عملية التحويل (اختياري)</label>
