@@ -99,6 +99,9 @@ export async function onRequestPost({ request, env }) {
       subtotal: Number(hit.subtotal) || 0,
       payRef: hit.payRef || "",
       proof: !!hit.proof,
+      /* why the branch said no: the customer's own screen promises an
+         explanation, and the tracking route is where that screen gets it */
+      rejectReason: hit.status === "rejected" ? String(hit.rejectReason || "") : "",
     },
   });
 }

@@ -1198,6 +1198,7 @@ function openOrderDetail(id) {
       <div class="odt__cust">${esc(o.customer?.name || "")} · <span dir="ltr">${esc(o.customer?.phone || "")}</span></div>
       ${o.customer?.address ? `<div class="odt__line">${esc(o.customer.address)}</div>` : ""}
       ${o.orderNote ? `<div class="odt__line">🗒 ${esc(o.orderNote)}</div>` : ""}
+      ${o.status === "rejected" && o.rejectReason ? `<div class="odt__line" style="color:#A81E2B">✕ اترفض بسبب: ${esc(o.rejectReason)}</div>` : ""}
       ${o.customer?.note ? `<div class="odt__line">📝 ${esc(o.customer.note)}</div>` : ""}
       <div class="ord__items odt__items">
         ${(o.items || []).map(i => `<div><span>${i.qty}× ${esc(i.name)} ${ordSize(i) ? `<small style="color:var(--muted)">(${esc(ordSize(i))})</small>` : ""}${i.choices ? `<small style="color:var(--muted)"> · ${esc(i.choices)}</small>` : ""}${i.extras ? `<small style="color:var(--muted)"> + ${esc(i.extras)}</small>` : ""}</span><span>${egp(i.line)}</span></div>`).join("")}
@@ -1212,6 +1213,7 @@ function openOrderDetail(id) {
         <button class="btn btn--line btn--sm" type="button" data-dprint="customer">العميل</button>
         <button class="btn btn--line btn--sm" type="button" data-dprint="both">الاتنين</button>
         ${o.status === "new" ? `<button class="btn btn--line btn--sm" type="button" data-drefuse>رفض</button>` : ""}
+        ${o.status === "rejected" ? `<button class="btn btn--line btn--sm" type="button" data-dunreject>رجّعه</button>` : ""}
         ${nextStatus && o.status !== "deleted" ? `<button class="btn btn--gold btn--sm" type="button" data-dnext="${nextStatus}">${FB.STATUS[nextStatus].ar}</button>` : ""}
         ${o.status === "deleted"
           ? `<button class="btn btn--line btn--sm" type="button" data-drestore>رجّعه</button>`
@@ -1224,6 +1226,8 @@ function openOrderDetail(id) {
   h.querySelectorAll("[data-dprint]").forEach((b) => { b.onclick = () => act("print", o.id, null, b.dataset.dprint); });
   const nx = h.querySelector("[data-dnext]");
   if (nx) nx.onclick = async () => { close(); act("next", o.id, nx.dataset.dnext); };
+  const ur = h.querySelector("[data-dunreject]");
+  if (ur) ur.onclick = async () => { close(); act("unreject", o.id); };
   const rf = h.querySelector("[data-drefuse]");
   if (rf) rf.onclick = async () => { close(); act("reject", o.id); };
   const rs = h.querySelector("[data-drestore]");
@@ -1291,6 +1295,7 @@ function renderOrders() {
         ${nextStatus && o.status !== "new" && o.status !== "deleted" ? `<button class="btn btn--gold btn--sm" data-act="next" data-id="${o.id}" data-next="${nextStatus}">${FB.STATUS[nextStatus].ar}</button>` : ""}
         ${o.status === "new" ? `<button class="btn btn--line btn--sm" data-act="reject" data-id="${o.id}">رفض</button>` : ""}
         ${o.status === "deleted" ? `<button class="btn btn--line btn--sm" data-act="restore" data-id="${o.id}">رجّعه</button>` : ""}
+        ${o.status === "rejected" ? `<button class="btn btn--line btn--sm" data-act="unreject" data-id="${o.id}">رجّعه</button>` : ""}
         ${o.status !== "deleted" ? `<button class="btn btn--line btn--sm" data-act="del" data-id="${o.id}">مسح</button>` : ""}
         <button class="btn btn--line btn--sm" data-act="print" data-what="kitchen" data-id="${o.id}">اطبع</button>
       </div>
@@ -1474,6 +1479,18 @@ async function act(kind, id, next, what) {
       });
       pevent("order_deleted", `#${o.num}`);
       FB.notifyDoc("order_delete", { orderId: id }).catch(() => {});
+    }
+    if (kind === "unreject") {
+      /* a refused order is not a hole: the branch can take it back, and it goes
+         back to the top of the queue as a new order rather than staying refused */
+      const sure = await askSheet({ title: `ترجّع الطلب #${o.num}؟`, body: "هيرجع للطلبات الجديدة، والعميل هيشوفه مستني القبول تاني.", ok: "رجّعه" });
+      if (!sure) return;
+      await FB.updateDoc(FB.doc(FB.db, "vitwar_orders", id), {
+        status: "new", rejectReason: null, seen: false, updatedAt: FB.serverTimestamp(),
+        history: [...(o.history || []), { status: "new", at: Date.now(), restored: true, by: (state.staff && state.staff.email) || "" }]
+      });
+      FB.notifyOrder("order_status", id, "new").catch(() => {});
+      pevent("order_restored");
     }
     if (kind === "restore") {
       const back = (o.history || []).slice().reverse().find((h) => h.status && h.status !== "deleted");
