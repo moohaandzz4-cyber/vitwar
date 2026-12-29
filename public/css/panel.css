@@ -949,3 +949,17 @@ html[data-style="dark"] .chgroup__label,html[data-style="dark"] .chrow__n,html[d
 .brhours__f{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
 .brhours__f input{flex:1;font:inherit;font-size:14px;padding:9px 10px;border-radius:10px;border:1.5px solid rgba(var(--accent-rgb),.16);background:#fff;min-width:0}
 html[data-style="dark"] .brhours__f input{background:#241B20;color:#F3EDEF;border-color:rgba(255,255,255,.14)}
+
+/* the shop's own view of a photo a customer sent, and the ticks on their
+   messages: one grey tick when it is ours, two blue when the customer's client
+   has written that it read them */
+.tpmsg{display:block;border:0;padding:0;background:none;cursor:zoom-in;line-height:0}
+.tpmsg img{width:190px;max-width:62vw;height:auto;border-radius:12px;display:block}
+.tmsg small .tick{display:inline-flex;align-items:center;margin-inline-start:4px;vertical-align:-1px}
+.tmsg small .tick svg{width:15px;height:11px}
+.tmsg small .tick--sent{color:#8696A0}
+.tmsg small .tick--read{color:#53BDEB}
+.photoview{position:fixed;inset:0;z-index:9000;background:rgba(12,8,10,.92);display:none;align-items:center;justify-content:center;padding:18px}
+.photoview.on{display:flex}
+.photoview img{max-width:100%;max-height:100%;border-radius:14px}
+.photoview__x{position:absolute;top:14px;inset-inline-end:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px;cursor:pointer}

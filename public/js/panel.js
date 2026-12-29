@@ -1680,6 +1680,8 @@ function wireThreadReactions(root) {
 
 /* detach the thread listener and forget which thread was open */
 function closeThread() {
+  if (state.threadUnsub) { try { state.threadUnsub(); } catch (e) {} state.threadUnsub = null; }
+  state.chatThread = null;
   if (state.chatUnsub) { try { state.chatUnsub(); } catch (e) {} state.chatUnsub = null; }
   state.chatUid = null;
   const box = $("#threadMsgs");
@@ -1692,6 +1694,11 @@ function openThread(uid) {
   state.chatUid = uid;
   if (state.chatUnsub) { try { state.chatUnsub(); } catch (e) {} state.chatUnsub = null; }
   let seenMsgIds = null;
+  /* the thread document itself carries the customer's two watermarks; the ticks
+     on their messages come from it, never from a local guess */
+  if (state.threadUnsub) { try { state.threadUnsub(); } catch (e) {} state.threadUnsub = null; }
+  state.chatThread = null;
+  state.threadUnsub = FB.watchChatThread(uid, (doc) => { state.chatThread = doc; paintThreadTicks(); });
   state.chatUnsub = FB.onSnapshot(FB.query(FB.collection(FB.db, "vitwar_chats", uid, "messages"), FB.orderBy("at", "asc"), FB.limit(200)), (snap) => {
     const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     /* the first snapshot is what was already there; after that, anything new is
@@ -1706,11 +1713,18 @@ function openThread(uid) {
       if (newRx) pevent("reaction", newRx);
     }
     seenMsgIds = new Set(msgs.map((m) => m.id));
+    state.msgsNow = msgs;
     $("#threadMsgs").innerHTML = msgs.map(m => {
       const voice = m.kind === "voice" && m.audio;
+      const photo = m.kind === "image" && m.photo;
       const body = voice
         ? `<button class="tvmsg" type="button" data-voice="${esc(m.audio)}">${TICON_PLAY}<span>${tmmss(m.dur)}</span></button>`
+        : photo
+        ? `<button class="tpmsg" type="button" data-tphoto="${esc(m.photo)}" aria-label="افتح الصورة"><img src="${esc(m.photo)}" alt="" loading="lazy"></button>`
         : esc(m.text);
+      /* the tick on a customer's message comes from the customer's own client
+         having the thread, never from a guess made here */
+      const tick = m.from === "staff" ? "" : FB.tickFor(m.at, state.chatThread, "customer");
       /* what the customer left on this message, so the branch sees it too */
       /* a reply carries the line it answers; messages from before this existed
          have no replyTo, and must render exactly as they did */
@@ -1726,13 +1740,18 @@ function openThread(uid) {
         : "";
       return `<div class="tmsgrow ${m.from === "staff" ? "tmsgrow--out" : "tmsgrow--in"}">
         <div class="tmsg ${m.from === "staff" ? "tmsg--out" : "tmsg--in"}">${quote}${body}${chips}
-          <small>${new Date(m.at || Date.now()).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}</small>
+          <small>${new Date(m.at || Date.now()).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}${tick ? ` <span class="tick tick--${tick}">${tick === "sent" ? TICK_ONE : TICK_TWO}</span>` : ""}</small>
         </div>
         <button class="tmsg__rxbtn" type="button" data-trx="${esc(m.id)}" aria-label="تفاعل">${TRX_SMILE}</button>
       </div>`;
     }).join("");
     wireThreadVoice($("#threadMsgs"));
     wireThreadReactions($("#threadMsgs"));
+    wireThreadPhoto($("#threadMsgs"));
+    /* staff have the thread on screen: mark it delivered and read for the
+       customer's side, one throttled forward-only write */
+    const newest = msgs.reduce((t, m) => Math.max(t, Number(m.at) || 0), 0);
+    if (newest && uid) FB.stampChat(uid, "staff", newest).catch(() => {});
     const box = $("#threadMsgs");
     box.scrollTop = box.scrollHeight;
   });
@@ -1740,10 +1759,14 @@ function openThread(uid) {
   syncThreadClose();
 }
 
+const chatPhotoBtn = document.getElementById("threadPhoto");
+if (chatPhotoBtn) chatPhotoBtn.onclick = pickPhotoP;
 $("#soundBtn").onclick = () => { setSound(!soundOn()); if (soundOn()) startOrderAlert(); };
 syncSoundBtn();
 
 /* voice in the thread: play what the customer sent, record a reply */
+const TICK_TWO = `<svg viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 6.4 4.6 9.6 11 2.6"/><path d="M7.2 6.4 10.3 9.6 16.7 2.6"/></svg>`;
+const TICK_ONE = `<svg viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.4 7.6 9.6 14 2.6"/></svg>`;
 const TICON_PLAY = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>`;
 const TICON_PAUSE = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1"/><rect x="13.4" y="5" width="3.6" height="14" rx="1"/></svg>`;
 function tmmss(sec) {
@@ -1755,6 +1778,86 @@ function tStop() {
   if (tAudio) { tAudio.pause(); tAudio = null; }
   if (tBtn) { tBtn.innerHTML = TICON_PLAY; tBtn = null; }
 }
+function paintThreadTicks() {
+  const box = $("#threadMsgs");
+  if (!box || !state.chatThread) return;
+  const rows = box.querySelectorAll(".tmsgrow");
+  if (!rows.length) return;
+  const msgs = state.msgsNow || [];
+  rows.forEach((row, i) => {
+    const m = msgs[i];
+    if (!m || m.from === "staff") return;
+    const small = row.querySelector(".tmsg small");
+    if (!small) return;
+    const tick = FB.tickFor(m.at, state.chatThread, "customer");
+    let el = small.querySelector(".tick");
+    if (!el) { el = document.createElement("span"); small.appendChild(el); }
+    el.className = "tick tick--" + tick;
+    el.innerHTML = tick === "sent" ? TICK_ONE : TICK_TWO;
+  });
+}
+
+/* a photo in the shop's thread: shown in the bubble, tap for full size */
+function wireThreadPhoto(root) {
+  (root || document).querySelectorAll("[data-tphoto]").forEach((b) => {
+    b.onclick = () => {
+      let v = document.getElementById("photoView");
+      if (!v) {
+        v = document.createElement("div");
+        v.id = "photoView"; v.className = "photoview";
+        v.innerHTML = `<button type="button" class="photoview__x" aria-label="اقفل">✕</button><img alt="">`;
+        document.body.appendChild(v);
+        v.querySelector(".photoview__x").onclick = () => v.classList.remove("on");
+        v.onclick = (e) => { if (e.target === v) v.classList.remove("on"); };
+      }
+      v.querySelector("img").src = b.dataset.tphoto;
+      v.classList.add("on");
+    };
+  });
+}
+
+/* the shop sends a photo the same way the customer does: compressed here,
+   refused above the ceiling, written with the same message shape */
+const PHOTO_MAX_SIDE = 1024;
+const PHOTO_MAX_B64 = 400000;
+function compressPhotoP(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\//.test(file.type)) return reject("not-image");
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      const webp = c.toDataURL("image/webp", 0.72);
+      const out = /^data:image\/webp/.test(webp) ? webp : c.toDataURL("image/jpeg", 0.72);
+      resolve({ dataUrl: out, w, h, b64: out.length });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject("bad-image"); };
+    img.src = url;
+  });
+}
+function pickPhotoP() {
+  const uid = state.chatUid;
+  if (!uid) { ptoast("افتح محادثة الأول"); return; }
+  if (threadClosed()) { ptoast("المحادثة مقفولة — افتحها الأول"); return; }
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = "image/*";
+  inp.onchange = async () => {
+    const file = (inp.files || [])[0];
+    if (!file) return;
+    try {
+      const { dataUrl, w, h, b64 } = await compressPhotoP(file);
+      if (b64 > PHOTO_MAX_B64) { ptoast("الصورة كبيرة أوي — جرّب صورة أصغر"); return; }
+      await FB.sendImage(uid, dataUrl, w, h, Math.round(b64 * 0.75), "staff", { branchId: (state.staff && state.staff.branchId) || "" });
+    } catch (e) { ptoast("الصورة مبعتتش — جرّب صورة تانية"); }
+  };
+  inp.click();
+}
+
 function wireThreadVoice(root) {
   root.querySelectorAll("[data-voice]").forEach((btn) => {
     btn.addEventListener("click", () => {
