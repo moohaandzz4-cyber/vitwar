@@ -311,15 +311,35 @@ function arClock(hhmm) {
   const part = h24 < 5 ? "الفجر" : h24 < 12 ? "الصبح" : h24 < 16 ? "الضهر" : h24 < 19 ? "العصر" : "بالليل";
   return `${arNum(h12)}${mins ? ":" + arNum(String(mins).padStart(2, "0")) : ""} ${part}`;
 }
+/* The same window in English. The shop's own line is Arabic ("يوميًا ٤ العصر —
+   ٣ الفجر"), so the English side reads the clock words out of it rather than
+   inventing hours of its own; a line it cannot read stays as the shop wrote it. */
+const EN_PART = { "الفجر": "am", "الصبح": "am", "الضهر": "pm", "العصر": "pm", "بالليل": "pm" };
+function hoursEn(s) {
+  const txt = lat(String(s || "")).trim();
+  if (!txt) return "";
+  const m = /^(يوميًا\s*)?(\d{1,2})(?::(\d{2}))?\s*(الفجر|الصبح|الضهر|العصر|بالليل)?\s*[—–-]\s*(\d{1,2})(?::(\d{2}))?\s*(الفجر|الصبح|الضهر|العصر|بالليل)?$/.exec(txt);
+  if (!m) return txt;
+  const one = (h, mm, p) => `${h}${mm ? ":" + mm : ""} ${EN_PART[p] || ""}`.trim();
+  return `${m[1] ? "Daily " : ""}${one(m[2], m[3], m[4])} - ${one(m[5], m[6], m[7])}`;
+}
+function enClock(hhmm) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || "").trim());
+  if (!m) return "";
+  const h24 = Number(m[1]), mins = Number(m[2]);
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}${mins ? ":" + String(mins).padStart(2, "0") : ""} ${h24 < 12 ? "am" : "pm"}`;
+}
 function branchHours(b) {
   const mode = String((b && b.hoursMode) || "auto");
   if (mode === "manual") {
     const from = arClock(b && b.hoursFrom);
     const to = arClock(b && b.hoursTo);
     if (!from || !to) return "";
-    return `من ${from} لـ ${to}`;
+    return isEN() ? `${enClock(b.hoursFrom)} - ${enClock(b.hoursTo)}` : `من ${from} لـ ${to}`;
   }
-  return lat(String((state.settings || {}).hours || ""));
+  const raw = String((state.settings || {}).hours || "");
+  return isEN() ? hoursEn(raw) : lat(raw);
 }
 function renderStatus() {
   const bar = $("#statusBar");
@@ -329,7 +349,7 @@ function renderStatus() {
     bar.hidden = false;
     const d0 = $("#statusDot"), t0 = $("#statusTxt"), s0 = $("#statusSub");
     if (d0) d0.className = "statusbar__dot is-shut";
-    if (t0) t0.textContent = "كل الفروع مقفولة دلوقتي";
+    if (t0) t0.textContent = t("كل الفروع مقفولة دلوقتي");
     if (s0) s0.textContent = "";
     return;
   }
@@ -350,12 +370,12 @@ function renderStatus() {
   bar.hidden = false;
   if (isOpen) {
     dot.className = "statusbar__dot is-open";
-    t.textContent = "مفتوح دلوقتي · بنستقبل طلبات";
+    t.textContent = t("مفتوح دلوقتي · بنستقبل طلبات");
     sub.textContent = hoursOfOpen;
   } else {
     dot.className = "statusbar__dot is-shut";
-    t.textContent = "مقفول دلوقتي";
-    sub.textContent = hoursOfAny ? `بنفتح ${hoursOfAny}` : "";
+    t.textContent = t("مقفول دلوقتي");
+    sub.textContent = hoursOfAny ? L(`بنفتح ${hoursOfAny}`, `We open ${hoursOfAny}`) : "";
   }
 }
 
@@ -1296,7 +1316,7 @@ function addOfferToCart(id) {
   });
   saveCart(); renderCart(); popCount();
   if (navigator.vibrate) navigator.vibrate(12);
-  toast(`اتضاف ${itemName(o)} للسلة`);
+  toast(L(`اتضاف ${itemName(o)} للسلة`, `${itemName(o)} added to the cart`));
   setTimeout(openCart, 260);
 }
 
@@ -1397,7 +1417,7 @@ function quickAdd(it) {
   });
   saveCart(); renderCart(); popCount();
   if (navigator.vibrate) navigator.vibrate(12);
-  toast(`اتضاف ${it.ar} للسلة`);
+  toast(L(`اتضاف ${itemName(it)} للسلة`, `${itemName(it)} added to the cart`));
 }
 function renderFavs() {
   const body = $("#favBody");
@@ -1563,7 +1583,7 @@ function renderItemSheet() {
 
   const sizeHTML = it.sizes.length > 1 ? `
     <div class="opt">
-      <div class="opt__label">الحجم <em>إجباري</em></div>
+      <div class="opt__label">${t("الحجم")} <em>${t("إجباري")}</em></div>
       <div class="sizes">
         ${it.sizes.map((s, i) => `
           <button class="size ${i === size ? "on" : ""}" data-size="${i}">
@@ -1574,13 +1594,13 @@ function renderItemSheet() {
 
   const choiceHTML = (it.choices || []).map((c, ci) => `
     <div class="opt">
-      <div class="opt__label">${esc(c.label)} <em>${c.required ? "إجباري" : "اختياري"}</em></div>
+      <div class="opt__label">${esc(t(c.label))} <em>${c.required ? t("إجباري") : t("اختياري")}</em></div>
       <div class="chips">
         ${c.options.map(o => { const nm = optName(o), pr = optPrice(o);
-          return `<button class="chip ${choices[ci] === nm ? "on" : ""}" data-choice="${ci}" data-val="${esc(nm)}">${esc(nm)}${pr ? ` <small>+${pr}</small>` : ""}</button>`;
+          return `<button class="chip ${choices[ci] === nm ? "on" : ""}" data-choice="${ci}" data-val="${esc(nm)}">${esc(t(nm))}${pr ? ` <small>+${pr}</small>` : ""}</button>`;
         }).join("")}
       </div>
-      ${c.required && !choices[ci] ? `<p class="opt__hint">لازم تختار ${esc(String(c.label || "").replace(/^اختار\s+/, ""))} الأول عشان تقدر تضيفه للسلة</p>` : ""}
+      ${c.required && !choices[ci] ? `<p class="opt__hint">${L(`لازم تختار ${esc(String(c.label || "").replace(/^اختار\s+/, ""))} الأول عشان تقدر تضيفه للسلة`, `Pick ${esc(t(String(c.label || "").replace(/^اختار\s+/, "")))} first so you can add it to the cart`)}</p>` : ""}
     </div>`).join("");
 
   $("#isBody").innerHTML = `
@@ -1589,7 +1609,7 @@ function renderItemSheet() {
     ${it.note ? `<p class="isheet__note">${esc(it.note)}</p>` : ""}
     ${sizeHTML}${choiceHTML}
     <div class="opt" style="display:flex;align-items:center;justify-content:space-between">
-      <div class="opt__label" style="margin:0">الكمية</div>
+      <div class="opt__label" style="margin:0">${t("الكمية")}</div>
       <div class="qty">
         <button data-q="-1">−</button><span>${qty}</span><button data-q="1">+</button>
       </div>
@@ -1603,9 +1623,9 @@ function renderItemSheet() {
      still missing. */
   const missing = (it.choices || []).find((c, i) => c.required && !choices[i]);
   const missingName = missing ? String(missing.label || "").replace(/^اختار\s+/, "").trim() : "";
-  $("#isAdd").textContent = soldOut ? "مش متاح حاليًا — هيتنفذ لما يبقى متاح"
-    : missingName ? L(`اختار ${missingName} الأول`, `Pick ${missing.label} first`)
-    : `أضف للسلة · ${egp(unit * qty)}`;
+  $("#isAdd").textContent = soldOut ? t("مش متاح حاليًا — هيتنفذ لما يبقى متاح")
+    : missingName ? L(`اختار ${missingName} الأول`, `Pick ${t(missing.label)} first`)
+    : `${t("أضف للسلة")} · ${egp(unit * qty)}`;
   $("#isAdd").disabled = soldOut || !!missingName;
   $("#isAdd").classList.toggle("btn--waiting", !soldOut && !!missingName);
 
@@ -1651,7 +1671,7 @@ function addCurrentToCart() {
   });
   saveCart(); renderCart(); popCount();
   if (navigator.vibrate) navigator.vibrate(12);
-  toast(`اتضاف ${it.ar} للسلة`);
+  toast(L(`اتضاف ${itemName(it)} للسلة`, `${itemName(it)} added to the cart`));
   closeSheets();
   setTimeout(openCart, 260);
 }
@@ -1726,7 +1746,7 @@ function applyAddon() {
   if (twin) { twin.qty += line.qty; state.cart.splice(a.i, 1); }
   saveCart(); renderCart(); popCount();
   if (navigator.vibrate) navigator.vibrate(12);
-  toast(`اتضاف ${add.join(" · ")} على ${line.name}`);
+  toast(L(`اتضاف ${add.join(" · ")} على ${line.name}`, `${add.join(" · ")} added to ${line.name}`));
   state.addon = null;
   setTimeout(openCart, 240);
 }
@@ -1998,7 +2018,7 @@ function renderCheckout() {
   const co = state.co;
   const step = co.step;
   if (!orderMethods()[state.co.type] && !methodById(state.co.type)) state.co.type = firstMethod();
-  $("#coTitle").textContent = step === 1 ? (state.co.type === "pickup" ? "الاستلام من الفرع" : state.co.type === "cafe" ? "توصيل كافيه" : "التوصيل والفرع") : step === 2 ? "بياناتك" : "الدفع والتأكيد";
+  $("#coTitle").textContent = step === 1 ? (state.co.type === "pickup" ? t("الاستلام من الفرع") : state.co.type === "cafe" ? t("توصيل كافيه") : t("التوصيل والفرع")) : step === 2 ? t("بياناتك") : t("الدفع والتأكيد");
   const stepsBar = `<div class="steps">${[1, 2, 3].map(i => `<i class="${i <= step ? "on" : ""}"></i>`).join("")}</div>`;
 
   let body = "", foot = "";
@@ -2017,7 +2037,7 @@ function renderCheckout() {
     const noPin = needsZone && !hasPin && !cafePick;
     const out = needsZone && (!hasPin || co.zone === "other") && !cafePick;
     body = `${stepsBar}
-      <div class="field"><label>الفرع</label>
+      <div class="field"><label>${t("الفرع")}</label>
         <div class="branchpick">
           ${liveBranches().filter(b => !isShut(b)).map(b => `
             <button class="branchpick__one ${co.branchId === b.id ? "on" : ""}" data-branch="${esc(b.id)}">
@@ -2027,50 +2047,50 @@ function renderCheckout() {
             </button>`).join("")}
         </div>
       </div>
-      <div class="field"><label>نوع الطلب</label>
+      <div class="field"><label>${t("نوع الطلب")}</label>
         <div class="seg" style="grid-template-columns:repeat(auto-fit,minmax(0,1fr))">
           ${orderMethods().delivery ? `<button data-type="delivery" class="${co.type === "delivery" ? "on" : ""}">
-            <svg viewBox="0 0 24 24"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="18.5" r="1.6"/><circle cx="17.5" cy="18.5" r="1.6"/></svg>توصيل</button>` : ""}
+            <svg viewBox="0 0 24 24"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="18.5" r="1.6"/><circle cx="17.5" cy="18.5" r="1.6"/></svg>${t("توصيل")}</button>` : ""}
           ${orderMethods().pickup ? `<button data-type="pickup" class="${co.type === "pickup" ? "on" : ""}">
-            <svg viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>استلام</button>` : ""}
+            <svg viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>${t("استلام")}</button>` : ""}
           ${orderMethods().cafe ? `<button data-type="cafe" class="${co.type === "cafe" ? "on" : ""}">
-            <svg viewBox="0 0 24 24"><path d="M4 8h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M16 9h2a2 2 0 0 1 0 4h-2"/><path d="M4 21h14"/></svg>كافيه</button>` : ""}
+            <svg viewBox="0 0 24 24"><path d="M4 8h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M16 9h2a2 2 0 0 1 0 4h-2"/><path d="M4 21h14"/></svg>${t("كافيه")}</button>` : ""}
           ${customMethods().map((m) => `<button data-type="${esc(m.id)}" class="${co.type === m.id ? "on" : ""}">${esc((m.emoji ? m.emoji + " " : "") + (isEN() ? (m.nameEn || m.name) : m.name))}</button>`).join("")}
         </div>
       </div>
       ${co.type === "cafe" ? cafeFieldHTML() : ""}
       ${(() => { const m = methodById(co.type); return m && m.field ? `<div class="field"><label>${esc(isEN() ? (m.fieldEn || m.field) : m.field)}</label><input id="coMethodField" value="${esc(co.methodField || "")}" placeholder="${esc(isEN() ? (m.fieldEn || m.field) : m.field)}"></div>` : ""; })()}
-      ${branchStatus(co.branchId) === "busy" ? `<div class="note note--busy">الفرع مشغول شوية دلوقتي — طلبك بيتسجل وبيتنفّذ أول ما يفضى، وهنكلّمك لو اتأخر.</div>` : ""}
+      ${branchStatus(co.branchId) === "busy" ? `<div class="note note--busy">${L("الفرع مشغول شوية دلوقتي — طلبك بيتسجل وبيتنفّذ أول ما يفضى، وهنكلّمك لو اتأخر.", "The branch is a little busy right now - your order is taken and made as soon as it clears, and we call you if it runs late.")}</div>` : ""}
 
-      ${co.type === "cafe" ? `<div class="note">اختار الكافيه أو حدّد مكانك على الخريطة — واحد منهم كفاية، والكافيه هو عنوان التوصيل.</div>` : ""}
+      ${co.type === "cafe" ? `<div class="note">${L("اختار الكافيه أو حدّد مكانك على الخريطة — واحد منهم كفاية، والكافيه هو عنوان التوصيل.", "Pick the café or drop your pin on the map - either one is enough, and the café is the delivery address.")}</div>` : ""}
       ${needsZone ? `
-        <div class="field"><label>${co.type === "cafe" ? "موقعك على الخريطة (اختياري لو اخترت كافيه)" : "موقعك على الخريطة"}</label>
+        <div class="field"><label>${co.type === "cafe" ? t("موقعك على الخريطة (اختياري لو اخترت كافيه)") : t("موقعك على الخريطة")}</label>
           <div class="mapbox">
             <div id="coMap" class="mapbox__canvas"></div>
             <div class="mapbox__bar">
               <span id="coMapMsg" class="mapbox__msg">${co.geo ? (co.zone === "other" ? "إنت برّه نطاق التوصيل" : co.geoNear ? `إنت قريب من حدود ${esc(zoneLabel(co.zone))}، اتأكد إن الدبوس على مكانك` : `إنت في ${esc(zoneLabel(co.zone))}`) : "حرّك الدبوس على مكانك بالظبط"}</span>
-              <button type="button" class="mapbox__loc" id="coLocate">حدد موقعي</button>
+              <button type="button" class="mapbox__loc" id="coLocate">${t("حدد موقعي")}</button>
             </div>
           </div>
         </div>` : ""}
       ${noPin ? `
         <div class="oops">
-          <div class="oops__t">حدّد مكانك على الخريطة</div>
-          <div class="oops__p">التوصيل محتاج مكانك بالظبط على الخريطة عشان يوصلك صح. حرّك الدبوس أو دوس "حدد موقعي".</div>
+          <div class="oops__t">${L("حدّد مكانك على الخريطة", "Drop your pin on the map")}</div>
+          <div class="oops__p">${L("التوصيل محتاج مكانك بالظبط على الخريطة عشان يوصلك صح. حرّك الدبوس أو دوس \"حدد موقعي\".", "Delivery needs your exact spot on the map so it reaches you right. Move the pin, or tap \"Find my location\".")}</div>
           <div class="oops__acts">
-            ${orderMethods().pickup ? `<button class="btn btn--line" data-type="pickup">أو استلم من الفرع</button>` : ""}
+            ${orderMethods().pickup ? `<button class="btn btn--line" data-type="pickup">${t("أو استلم من الفرع")}</button>` : ""}
           </div>
         </div>` : outOther ? `
         <div class="oops">
-          <div class="oops__t">برّه نطاق التوصيل</div>
-          <div class="oops__p">إحنا بنوصّل ${esc(openBranchNames())} بس. لو حابب، اطلب استلام من الفرع أو كلّمنا.</div>
+          <div class="oops__t">${L("برّه نطاق التوصيل", "Outside the delivery area")}</div>
+          <div class="oops__p">${L(`إحنا بنوصّل ${esc(openBranchNames())} بس. لو حابب، اطلب استلام من الفرع أو كلّمنا.`, `We deliver ${esc(openBranchNames())} only. If you like, pick up from the branch or call us.`)}</div>
           <div class="oops__acts">
             <a class="btn btn--line" href="tel:${esc(branchPhone(co.branchId))}">كلّم الفرع · <b dir="ltr">${esc(branchPhone(co.branchId))}</b></a>
-            ${orderMethods().pickup ? `<button class="btn btn--line" data-type="pickup">استلام من الفرع</button>` : ""}
+            ${orderMethods().pickup ? `<button class="btn btn--line" data-type="pickup">${t("استلام من الفرع")}</button>` : ""}
           </div>
         </div>` : `
         ${co.type === "delivery" ? `<div class="note">${L(`التوصيل داخل ${esc(bn)} بس، وبيوصل في حدود ٣٠ دقيقة.`, `Delivery inside ${esc(bn)} only, and it arrives in about 30 minutes.`)}</div>` : ""}`}
-      ${co.type === "pickup" ? `<div class="note">هتستلم من فرع ${esc(bn)} · <b dir="ltr">${esc(branchPhone(co.branchId))}</b></div>` : ""}
+      ${co.type === "pickup" ? `<div class="note">${L(`هتستلم من فرع ${esc(bn)}`, `You pick up from ${esc(bn)}`)} · <b dir="ltr">${esc(branchPhone(co.branchId))}</b></div>` : ""}
       ${co.type === "pickup" ? `<div class="field"><label>هتستلم إمتى؟</label>
         <div class="seg" style="grid-template-columns:1fr 1fr 1fr">
           ${[15, 30, 60].map(m => `<button type="button" data-pickup="${m}" class="${(Number(co.pickupIn) || 30) === m ? "on" : ""}">${m} دقيقة</button>`).join("")}
@@ -3909,7 +3929,7 @@ function renderQuick(order) {
     b.onclick = () => {
       const it = (state.items || []).find(x => x.id === b.dataset.qadd);
       if (!it) return;
-      if (qkAdd(it, b.dataset.size, Math.max(1, Number(b.dataset.qty) || 1))) done(`اتضاف ${it.ar} للسلة`);
+      if (qkAdd(it, b.dataset.size, Math.max(1, Number(b.dataset.qty) || 1))) done(L(`اتضاف ${itemName(it)} للسلة`, `${itemName(it)} added to the cart`));
     };
   });
   body.querySelectorAll("[data-qpick]").forEach(b => {
@@ -3922,7 +3942,7 @@ function renderQuick(order) {
       const it = (state.items || []).find(x => x.id === b.dataset.qadd);
       if (it && qkAdd(it, b.dataset.size, Math.max(1, Number(b.dataset.qty) || 1))) n++;
     });
-    if (n) done(`${n === 1 ? "صنف اتضاف" : `${n} أصناف اتضافت`} للسلة`);
+    if (n) done(L(`${n === 1 ? "صنف اتضاف" : `${n} أصناف اتضافت`} للسلة`, `${n} ${n === 1 ? "item" : "items"} added to the cart`));
   };
 }
 
@@ -4021,14 +4041,15 @@ function paintHomeAdds() {
   try { last = JSON.parse(localStorage.getItem("vitwar_last_order") || "null"); } catch (e) {}
   const lines = last && Array.isArray(last.items) ? last.items.length : 0;
   if (last && lines) {
-    title.textContent = `آخر طلب ليك · #${last.num}`;
-    sub.textContent = `${lines} صنف · ${egp(Number(last.total) || 0)} — دوس كرّره وبنفس الأصناف`;
-    btn.textContent = "كرّره";
+    title.textContent = L(`آخر طلب ليك · #${last.num}`, `Your last order · #${last.num}`);
+    sub.textContent = L(`${lines} صنف · ${egp(Number(last.total) || 0)} — دوس كرّره وبنفس الأصناف`,
+      `${lines} ${lines === 1 ? "item" : "items"} · ${egp(Number(last.total) || 0)} - tap and you get the same again`);
+    btn.textContent = t("كرّره");
     btn.onclick = reorderLast;
   } else {
-    title.textContent = "اطلب اللي طلبته قبل كده";
-    sub.textContent = "أول ما تطلب، طلبك يتحفظ هنا وتقدر تكرره";
-    btn.textContent = "شوف المنيو";
+    title.textContent = t("اطلب اللي طلبته قبل كده");
+    sub.textContent = t("أول ما تطلب، طلبك يتحفظ هنا وتقدر تكرره");
+    btn.textContent = t("شوف المنيو");
     btn.onclick = goMenu;
   }
 }

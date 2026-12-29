@@ -10,7 +10,8 @@ import {
   getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword,
   signOut, createUserWithEmailAndPassword, linkWithCredential, EmailAuthProvider,
   sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
-  getRedirectResult, setPersistence, browserLocalPersistence, updateEmail, signInWithCredential
+  getRedirectResult, setPersistence, browserLocalPersistence, updateEmail, signInWithCredential,
+  sendEmailVerification
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const cfg = {
@@ -217,6 +218,24 @@ export async function accountSignIn({ phone, email, password }) {
   const res = await signInWithEmailAndPassword(auth, address, password);
   const user = res.user;
   return user;
+}
+
+/* Email and password alone. The account's address is the email itself, so no
+   lookup is needed: this is the path a customer takes when they type no mobile
+   at all, and the one the sheet's own copy promises works. */
+export async function accountSignInEmail({ email, password }) {
+  const addr = String(email || "").trim().toLowerCase();
+  const res = await signInWithEmailAndPassword(auth, addr, password);
+  return res.user;
+}
+
+/* Ask Firebase for the confirmation mail. Ordering never waits on it: the mail
+   only proves the address is theirs, and an unconfirmed customer checks out
+   like anybody else. */
+export async function sendVerifyEmail() {
+  const u = currentAccount();
+  if (!u) return false;
+  try { await sendEmailVerification(u); return true; } catch (e) { console.warn("verify", e); return false; }
 }
 
 /* The account's orders as the server sees them, which is the only way to see

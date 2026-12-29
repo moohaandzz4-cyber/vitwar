@@ -4,6 +4,11 @@
  * offer, not a gate, so nothing in this file is on the path to placing an order.
  */
 import * as FB from "./fb.js";
+import { t, isEN } from "./i18n.js";
+
+/* One line of English next to the Arabic, for the sentences that are built at
+   run time and so can never be a dictionary key on their own. */
+const L = (ar, en) => (isEN() && en ? en : ar);
 
 let ctx = null;          // { toast, openSheet, closeAll, showTracking, state }
 let mode = "in";         // "in" | "up"
@@ -79,8 +84,10 @@ function localPhone(v) {
 }
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const egp = (n) => `${Math.round(Number(n) || 0).toLocaleString("en-US")} ج.م`;
+const egp = (n) => `${Math.round(Number(n) || 0).toLocaleString("en-US")} ${isEN() ? "EGP" : "ج.م"}`;
 const STATUS_AR = { new: "طلب جديد", accepted: "اتقبل", preparing: "بيتجهّز", ready: "جاهز", on_way: "في الطريق", done: "اتسلّم", rejected: "مرفوض" };
+const STATUS_EN = { new: "New", accepted: "Accepted", preparing: "Preparing", ready: "Ready", on_way: "On the way", done: "Delivered", rejected: "Refused" };
+const statusText = (st) => (isEN() ? STATUS_EN : STATUS_AR)[st] || st;
 
 function render() {
   const body = document.getElementById("acctBody");
@@ -89,10 +96,10 @@ function render() {
   if (!body) return;
   const user = FB.currentAccount();
   if (user) {
-    title.textContent = "حسابي";
+    title.textContent = t("حسابي");
     renderSignedIn(body, foot, user);
   } else {
-    title.textContent = mode === "up" ? "حساب جديد" : "دخول";
+    title.textContent = mode === "up" ? t("حساب جديد") : t("دخول");
     renderSignedOut(body, foot);
   }
 }
@@ -124,31 +131,31 @@ function inAppBrowser() {
 function renderSignedOut(body, foot) {
   body.innerHTML = `
     <div class="acct__tabs" role="tablist">
-      <button class="acct__tab ${mode === "in" ? "is-on" : ""}" data-tab="in" role="tab">دخول</button>
-      <button class="acct__tab ${mode === "up" ? "is-on" : ""}" data-tab="up" role="tab">حساب جديد</button>
+      <button class="acct__tab ${mode === "in" ? "is-on" : ""}" data-tab="in" role="tab">${t("دخول")}</button>
+      <button class="acct__tab ${mode === "up" ? "is-on" : ""}" data-tab="up" role="tab">${t("حساب جديد")}</button>
     </div>
-    ${mode === "up" ? `<div class="field"><label>الاسم</label><input id="acctName" autocomplete="name" placeholder="اسمك"></div>` : ""}
+    ${mode === "up" ? `<div class="field"><label>${t("الاسم")}</label><input id="acctName" autocomplete="name" placeholder="${t("اسمك")}"></div>` : ""}
     <div class="field">
-      <label>الموبايل</label>
+      <label>${t("الموبايل")}</label>
       <input id="acctPhone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="01xxxxxxxxx">
     </div>
     <div class="field">
-      <label>الإيميل</label>
+      <label>${t("الإيميل")}</label>
       <input id="acctEmail" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="you@mail.com">
     </div>
     <div class="field">
-      <label>الباسورد</label>
-      <input id="acctPw" type="password" autocomplete="${mode === "up" ? "new-password" : "current-password"}" placeholder="6 حروف على الأقل">
+      <label>${t("الباسورد")}</label>
+      <input id="acctPw" type="password" autocomplete="${mode === "up" ? "new-password" : "current-password"}" placeholder="${t("6 حروف على الأقل")}">
     </div>
-    ${inAppBrowser() && !nativeGoogle() ? "" : `<div class="acct__or"><span>أو</span></div>
+    ${inAppBrowser() && !nativeGoogle() ? "" : `<div class="acct__or"><span>${t("أو")}</span></div>
     <button class="acct__google" id="acctGoogle" type="button">
       <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-2.8-.4-4.1H24v7.8h11.9c-.2 2-1.5 5-4.3 7l6.6 5.1c3.9-3.6 6.9-8.9 6.9-15.8z"/><path fill="#34A853" d="M24 46c6.2 0 11.4-2 15.2-5.6l-6.6-5.1c-1.8 1.2-4.2 2.1-8.6 2.1-5.9 0-10.9-3.9-12.7-9.2l-6.9 5.3C8.3 41 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.3 28.2c-.5-1.4-.8-2.8-.8-4.2s.3-2.9.8-4.2l-6.9-5.3C2.9 17.5 2 20.6 2 24s.9 6.5 2.4 9.5l6.9-5.3z"/><path fill="#EA4335" d="M24 10.7c4.2 0 7 1.8 8.6 3.3l5.9-5.7C34.9 4.8 29.7 2 24 2 15.5 2 8.3 7 4.4 14.5l6.9 5.3C13.1 14.6 18.1 10.7 24 10.7z"/></svg>
-      <span>كمّل بجوجل</span>
+      <span>${t("الدخول بجوجل")}</span>
     </button>`}
     <div class="note" id="acctErr" hidden></div>
-    <button class="acct__link" id="acctForgot" type="button">نسيت الباسورد؟</button>
-    <div class="note">الحساب اختياري — تقدر تطلب كضيف عادي من غير ما تسجّل.</div>`;
-  foot.innerHTML = `<button class="btn btn--maroon btn--block" id="acctGo">${mode === "up" ? "أنشئ الحساب" : "دخول"}</button>`;
+    <button class="acct__link" id="acctForgot" type="button">${t("نسيت الباسورد؟")}</button>
+    <div class="note">${t("الحساب اختياري — تقدر تطلب كاش عادي من غير ما تسجّل.")}</div>`;
+  foot.innerHTML = `<button class="btn btn--maroon btn--block" id="acctGo">${mode === "up" ? t("أنشئ الحساب") : t("دخول")}</button>`;
 
   body.querySelectorAll("[data-tab]").forEach((b) => {
     b.onclick = () => { mode = b.dataset.tab; render(); };
@@ -183,7 +190,7 @@ const ERROR_AR = {
 
 function errorText(e) {
   const code = (e && e.code) || "";
-  return ERROR_AR[code] || "حصلت مشكلة، جرّب تاني.";
+  return t(ERROR_AR[code] || "حصلت مشكلة، جرّب تاني.");
 }
 
 /* One tap, the account appears, and the customer document is written with the
@@ -221,12 +228,12 @@ async function google() {
     } catch (e) { console.warn("profile", e); }
     profileCache = (await FB.getProfile(user.uid)) || { name, email, history: [] };
     applyProfileToCheckout();
-    ctx.toast(`أهلاً ${name || "بيك"} ✓`);
+    ctx.toast(L(`أهلاً ${name || "بيك"} ✓`, `Welcome ${name || "back"} ✓`));
     mode = "in";
     render();
   } catch (e) {
     console.warn("google", e);
-    err("مش عارف أدخّلك بجوجل دلوقتي — جرّب تاني أو استخدم الإيميل.");
+    err(t("مش عارف أدخّلك بجوجل دلوقتي — جرّب تاني أو استخدم الإيميل."));
   } finally {
     busy = false;
     const b2 = document.getElementById("acctGoogle");
@@ -241,19 +248,28 @@ async function submit() {
   const phone = (document.getElementById("acctPhone").value || "").trim();
   const email = (document.getElementById("acctEmail").value || "").trim().toLowerCase();
   const pw = document.getElementById("acctPw").value;
-  if (!phone || !FB.isMobileId(phone)) return err("اكتب رقم موبايل مظبوط");
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err("اكتب إيميل مظبوط");
-  if (!pw || pw.length < 6) return err("الباسورد 6 حروف على الأقل");
-  if (mode === "up" && !name) return err("اكتب اسمك");
+  /* One identifier is enough to sign in: the address alone, or the number
+     alone. The page used to demand both and then blamed the field that was
+     missing, which reads as "you typed it wrong" to somebody who typed it
+     right. Signing up still needs the address, because that is what Firebase
+     keeps the password against. */
+  const okPhone = !!phone && FB.isMobileId(phone);
+  const okEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+  if (mode === "up" && !name) return err(t("اكتب اسمك"));
+  if (!okPhone && !okEmail) return err(t("اكتب إيميل أو موبايل عشان تدخل"));
+  if (mode === "up" && !okEmail) return err(t("التسجيل محتاج إيميل — عشان تدخل بيه بعدين"));
+  if (!pw || pw.length < 6) return err(t("الباسورد 6 حروف على الأقل"));
 
   busy = true;
   const btn = document.getElementById("acctGo");
-  if (btn) { btn.disabled = true; btn.textContent = "لحظة…"; }
+  if (btn) { btn.disabled = true; btn.textContent = t("لحظة…"); }
   try {
     const user = mode === "up"
-      ? await FB.accountSignUp({ phone, email, password: pw })
-      : await FB.accountSignIn({ phone, email, password: pw });
-    const data = { name: name || (profileCache && profileCache.name) || "", phone: localPhone(phone), email };
+      ? await FB.accountSignUp({ phone: okPhone ? phone : "", email, password: pw })
+      : (okEmail && !okPhone)
+        ? await FB.accountSignInEmail({ email, password: pw })
+        : await FB.accountSignIn({ phone: okPhone ? phone : "", email: okEmail ? email : "", password: pw });
+    const data = { name: name || (profileCache && profileCache.name) || "", phone: phone ? localPhone(phone) : "", email };
     // the account itself is the important part; a profile write that fails must
     // not turn a successful sign-up into an error the customer sees
     try {
@@ -280,9 +296,13 @@ async function submit() {
        back from Firestore's local cache still showing the old record, and the
        account sheet must never show "—" for the email just written */
     const fresh = await FB.getProfile(user.uid);
-    profileCache = { ...(fresh || {}), ...data, history: (fresh && fresh.history) || [] };
+    /* the typed name wins, but signing in types none: the stored name must not
+       be wiped by the empty field, or the sheet greets a known customer as a
+       stranger every time */
+    profileCache = { ...(fresh || {}), ...data, name: data.name || (fresh && fresh.name) || "", history: (fresh && fresh.history) || [] };
     applyProfileToCheckout();
-    ctx.toast(mode === "up" ? "الحساب اتعمل ✓" : "أهلاً بيك تاني ✓");
+    if (mode === "up") FB.sendVerifyEmail().catch(() => {});
+    ctx.toast(mode === "up" ? t("الحساب اتعمل ✓") : t("أهلاً بيك تاني ✓"));
     mode = "in";
     render();
   } catch (e) {
@@ -290,9 +310,9 @@ async function submit() {
     const code = (e && e.code) || "";
     /* the mismatch is the one refusal that needs a way out, not an error code */
     err(code === "acct/email-mismatch"
-      ? "الباسورد صح، بس الإيميل ده مش الإيميل المسجّل على الرقم. اكتب نفس الإيميل اللي على حسابك، أو كلّم الفرع على 01022231335 وهما يظبطوهولك."
+      ? t("الباسورد صح، بس الإيميل ده مش الإيميل المسجّل على الرقم. اكتب نفس الإيميل اللي على حسابك، أو كلّم الفرع على 01022231335 وهما يظبطوهولك.")
       : errorText(e));
-    if (btn) { btn.disabled = false; btn.textContent = mode === "up" ? "أنشئ الحساب" : "دخول"; }
+    if (btn) { btn.disabled = false; btn.textContent = mode === "up" ? t("أنشئ الحساب") : t("دخول"); }
   } finally {
     busy = false;
   }
@@ -301,24 +321,24 @@ async function submit() {
 async function forgot() {
   const phone = (document.getElementById("acctPhone").value || "").trim();
   const email = (document.getElementById("acctEmail").value || "").trim().toLowerCase();
-  if (!phone || !FB.isMobileId(phone)) return err("اكتب رقم الموبايل بتاع الحساب");
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err("اكتب الإيميل اللي على حسابك");
+  if (!phone || !FB.isMobileId(phone)) return err(t("اكتب رقم الموبايل بتاع الحساب"));
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err(t("اكتب الإيميل اللي على حسابك"));
   let state = "";
   try { state = (await FB.accountCheck({ phone, email })).state || ""; } catch (e) { state = ""; }
   if (state === "ok") {
     await FB.accountReset(email);
-    return ctx.toast("بعتنالك لينك تغيير الباسورد على " + email);
+    return ctx.toast(t("بعتنالك لينك تغيير الباسورد على ") + email);
   }
   if (state === "no-email") {
-    return err("الحساب ده لسه مفيش إيميل عليه، فمفيش لينك يتبعت. ادخل بالموبايل والإيميل والباسورد مرة واحدة وهيتحفظ، أو كلّم الفرع على 01022231335 وهما يغيّروهولك.");
+    return err(t("الحساب ده لسه مفيش إيميل عليه، فمفيش لينك يتبعت. ادخل بالموبايل والإيميل والباسورد مرة واحدة وهيتحفظ، أو كلّم الفرع على 01022231335 وهما يغيّروهولك."));
   }
   if (state === "email-mismatch") {
-    return err("الإيميل ده مش الإيميل اللي على الحساب. اكتب نفس الإيميل اللي سجلت بيه، أو كلّم الفرع على 01022231335 وهما يظبطوهولك.");
+    return err(t("الإيميل ده مش الإيميل اللي على الحساب. اكتب نفس الإيميل اللي سجلت بيه، أو كلّم الفرع على 01022231335 وهما يظبطوهولك."));
   }
   if (state === "unknown-number") {
-    return err("مفيش حساب بالرقم ده. اتأكد من الرقم، أو كلّم الفرع على 01022231335.");
+    return err(t("مفيش حساب بالرقم ده. اتأكد من الرقم، أو كلّم الفرع على 01022231335."));
   }
-  return err("مش عارفين نبعت اللينك دلوقتي. جرّب تاني، أو كلّم الفرع على 01022231335.");
+  return err(t("مش عارفين نبعت اللينك دلوقتي. جرّب تاني، أو كلّم الفرع على 01022231335."));
 }
 
 /* A customer can order as a guest and only then make an account. The guest
@@ -369,25 +389,39 @@ async function loadServerOrders() {
 
 async function renderSignedIn(body, foot, user) {
   const p = profileCache || {};
-  const who = p.name || "أهلاً";
+  const who = p.name || t("أهلاً");
   const contact = p.phone || p.email || "";
   /* the history lives in its own field; an older profile that still carries a
      numeric orders counter must never take the sheet down - it reads as empty */
   const orders = mergeOrders(Array.isArray(p.history) ? p.history : []);
 
+  /* The address is the one thing the customer can prove, so the sheet offers
+     the confirmation mail where the account has a real inbox and has not used
+     it yet. Nothing here gates an order: an unconfirmed customer checks out
+     like anybody else, and the line says only what is true. */
+  const em = FB.accountEmail();
+  const needsVerify = em.kind === "unconfirmed";
   body.innerHTML = `
     <div class="acct__hi">
       <b>${esc(who)}</b>
       ${contact ? `<span dir="ltr">${esc(contact)}</span>` : ""}
     </div>
-    ${p.phone || p.email ? `<div class="note" style="margin:0 0 12px">الموبايل: <b dir="ltr">${esc(p.phone || "—")}</b><br>الإيميل: <b dir="ltr">${esc(p.email || "—")}</b></div>` : ""}
-    <div class="acct__sec">طلباتي</div>
-    <div id="acctOrders">${orders.length ? `<div class="empty"><b>بنحمّل طلباتك…</b></div>` : `<div class="empty"><b>مفيش طلبات لسه</b>أول ما تطلب، طلبك هيظهر هنا.</div>`}</div>`;
-  foot.innerHTML = `<button class="btn btn--line btn--block" id="acctOut">تسجيل الخروج</button>`;
+    ${p.phone || p.email ? `<div class="note" style="margin:0 0 12px">${t("الموبايل")}: <b dir="ltr">${esc(p.phone || "—")}</b><br>${t("الإيميل")}: <b dir="ltr">${esc(p.email || "—")}</b></div>` : ""}
+    ${needsVerify ? `<div class="note" id="acctVerify" style="margin:0 0 12px">${t("الإيميل ده لسه مش متأكد.")} <b dir="ltr">${esc(em.email)}</b><br><button class="acct__link" id="acctVerifyBtn" type="button">${t("ابعت لينك التأكيد")}</button></div>` : ""}
+    <div class="acct__sec">${t("طلباتي")}</div>
+    <div id="acctOrders">${orders.length ? `<div class="empty"><b>${t("بنحمّل طلباتك…")}</b></div>` : `<div class="empty"><b>${t("مفيش طلبات لسه")}</b>${t("أول ما تطلب، طلبك هيظهر هنا.")}</div>`}</div>`;
+  foot.innerHTML = `<button class="btn btn--line btn--block" id="acctOut">${t("تسجيل الخروج")}</button>`;
+  const vbtn = document.getElementById("acctVerifyBtn");
+  if (vbtn) vbtn.onclick = async () => {
+    vbtn.disabled = true;
+    const sent = await FB.sendVerifyEmail();
+    vbtn.disabled = false;
+    ctx.toast(sent ? t("بعتنا لينك التأكيد على إيميلك ✓") : t("مش عارف أبعت اللينك دلوقتي — جرّب تاني."));
+  };
   foot.querySelector("#acctOut").onclick = async () => {
     await FB.accountSignOut();
     profileCache = null;
-    ctx.toast("خرجت من الحساب");
+    ctx.toast(t("خرجت من الحساب"));
     mode = "in";
     render();
   };
@@ -395,10 +429,10 @@ async function renderSignedIn(body, foot, user) {
   if (!orders.length) return;
   const rows = await Promise.all(orders.slice(0, 12).map(async (o) => {
     const full = await FB.getOrder(o.id);
-    const status = full ? (STATUS_AR[full.status] || full.status) : "—";
+    const status = full ? statusText(full.status) : "—";
     const total = full ? full.total : o.total;
     const when = new Date((o.at || 0) || Date.now());
-    const dateAr = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { day: "numeric", month: "short", timeZone: "Africa/Cairo" }).format(when);
+    const dateAr = new Intl.DateTimeFormat(isEN() ? "en-GB" : "ar-EG-u-nu-latn", { day: "numeric", month: "short", timeZone: "Africa/Cairo" }).format(when);
     return `<button class="acct__ord" data-open="${esc(o.id)}">
       <span class="acct__ord-num">#${esc(o.num)}</span>
       <span class="acct__ord-meta">${esc(dateAr)} · ${esc(egp(total))}</span>
