@@ -2985,7 +2985,11 @@ function renderMsgs(msgs) {
   /* After the branch closes a thread and the customer opens a new one, the
      screen starts clean: the old conversation is history the branch still has,
      and leaving it on screen made the new thread look like it had not opened. */
-  const since = Number((state.chatThread || {}).reopenedAt || 0);
+  /* Only an OPEN thread starts a new conversation on screen. While it is still
+     closed the customer sees the history and one notice - the locked block -
+     because the bar and the block were saying opposite things at once. */
+  const threadClosed = String((state.chatThread || {}).status || "") === "closed";
+  const since = threadClosed ? 0 : Number((state.chatThread || {}).reopenedAt || 0);
   const fresh = since ? msgs.filter((m) => Number(m.at || 0) >= since) : msgs;
   if (!fresh.length) {
     box.innerHTML = since
