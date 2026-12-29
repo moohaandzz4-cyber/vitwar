@@ -2355,7 +2355,10 @@ function renderTrack(o) {
       <button class="btn btn--line" style="flex:.8" data-close>تم</button>
     </div>`;
   $("#trackFoot [data-close]").onclick = closeAll;
-  $("#tkReceipt").onclick = () => openReceipt(o, { branches: state.branches, settings: state.settings || {} });
+  /* the customer's own receipt is the priced page, not the two-page document:
+     the kitchen ticket is the branch's copy and carries no money on it, and it
+     was the first thing the customer saw when this opened "both" */
+  $("#tkReceipt").onclick = () => openReceipt(o, { branches: state.branches, settings: state.settings || {}, only: "customer" });
 
   /* The customer watches the window run out, and the sheet asks the order for
      its stage while it waits, so the moment the branch accepts it the steps
