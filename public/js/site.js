@@ -680,10 +680,34 @@ function branchLatLng(b) {
   }
   return null;
 }
+/* The address is drawn, not written: a small tile map centred on the branch,
+   with the pin in the middle. Tiles rather than an embedded Google page because
+   the embed sizes itself and left a beige band under the map. */
+function tileGrid(lat, lng, w, h, z) {
+  const TS = 256;
+  const lon2x = (lon) => ((lon + 180) / 360) * Math.pow(2, z);
+  const lat2y = (la) => { const r = la * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * Math.pow(2, z); };
+  const wx = lon2x(lng) * TS, wy = lat2y(lat) * TS;
+  const tlx = wx - w / 2, tly = wy - h / 2;
+  const max = Math.pow(2, z);
+  let x0 = Math.floor(tlx / TS), x1 = Math.floor((tlx + w) / TS);
+  let y0 = Math.max(0, Math.floor(tly / TS)), y1 = Math.min(max - 1, Math.floor((tly + h) / TS));
+  if (x1 - x0 > 6) x1 = x0 + 6;
+  if (y1 - y0 > 6) y1 = y0 + 6;
+  let html = "";
+  for (let x = x0; x <= x1; x++) {
+    for (let y = y0; y <= y1; y++) {
+      if (y < 0 || y >= max) continue;
+      const tx = ((x % max) + max) % max;
+      html += `<img src="https://tile.openstreetmap.org/${z}/${tx}/${y}.png" alt="" loading="lazy" draggable="false" style="position:absolute;left:${Math.round(x * TS - tlx)}px;top:${Math.round(y * TS - tly)}px;width:${TS}px;height:${TS}px">`;
+    }
+  }
+  return html;
+}
 function mapEmbed(b) {
   const ll = branchLatLng(b);
   if (!ll) return "";
-  return `https://maps.google.com/maps?q=${ll[0]},${ll[1]}&z=16&hl=ar&output=embed`;
+  return `<div class="branch__tiles">${tileGrid(ll[0], ll[1], 680, 340, 16)}<span class="branch__pin" aria-hidden="true"></span></div>`;
 }
 /* A branch switched off in the owner panel is not a branch the customer can
    see, pick or order from - it comes back the moment the owner switches it on. */
@@ -2629,11 +2653,12 @@ function renderBranches(list) {
   $("#branchesBox").innerHTML = list.map(b => `
     <div class="branch">
       <h3>${esc(bName(b))}</h3>
-      <div class="branch__row">${PIN}<span>${esc(bAddr(b) || (b.id === "fifth" ? "التجمع الخامس، القاهرة الجديدة" : "التجمع الأول، القاهرة الجديدة"))}</span></div>
+      ${mapEmbed(b) ? `<a class="branch__mapframe" href="${esc(mapLink(b))}" target="_blank" rel="noopener" aria-label="${L("افتح موقع الفرع على الخريطة", "Open the branch on the map")}">
+        ${mapEmbed(b)}
+        <span class="branch__maphint">${L("دوس على الخريطة تفتح في خرائط جوجل", "Tap the map to open Google Maps")}</span>
+      </a>` : ""}
+      <div class="branch__addr">${PIN}<span>${esc(bAddr(b) || (b.id === "fifth" ? "التجمع الخامس، القاهرة الجديدة" : "التجمع الأول، القاهرة الجديدة"))}</span></div>
       <div class="branch__phone" dir="ltr">${esc(b.phone)}</div>
-      ${mapEmbed(b) ? `<div class="branch__mapframe">
-        <iframe src="${esc(mapEmbed(b))}" title="${L("خريطة", "Map of")} ${esc(bName(b))}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-      </div>` : ""}
       <div class="branch__acts">
         <a class="btn btn--maroon" href="tel:${esc(b.phone)}">اتصل</a>
         <a class="btn btn--line" href="https://wa.me/${esc(waNumber(b.phone))}" target="_blank" rel="noopener">واتساب</a>

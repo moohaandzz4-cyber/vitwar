@@ -3311,7 +3311,12 @@ function openBranchEditor(id) {
       <div class="field"><label>لينك الخريطة</label><input id="brMap" dir="ltr" value="${v("map")}" placeholder="https://maps.app.goo.gl/...">
         <span class="field__hint" id="brMapHint" hidden></span>
       </div>
-      <div class="field"><label>اسم الدخول بتاع الفرع</label><input id="brUser" dir="ltr" value="${v("loginUser")}" placeholder="vitwar1"></div>
+      <div class="field"><label>اسم الدخول بتاع الفرع</label><input id="brUser" dir="ltr" value="${v("loginUser")}" placeholder="vitwar1" autocapitalize="none">
+        <span class="field__hint">حروف إنجليزي وأرقام، 3 على الأقل. الفرع بيدخل بيها لوحة الفرع.</span>
+      </div>
+      ${b ? "" : `<div class="field"><label>كلمة مرور الفرع</label><input id="brPass" type="password" dir="ltr" placeholder="6 حروف على الأقل" autocomplete="new-password">
+        <span class="field__hint">بتتحفظ كحساب دخول حقيقي للفرع — اكتبها مرة واحدة وسلّمها لصاحب الفرع.</span>
+      </div>`}
       ${staff.length ? `<div class="field"><label>إيميل التواصل والاستعادة</label>${staff.map((s) => `
         <div class="staffrow">
           <span class="staffrow__id" dir="ltr">${esc(s.username || s.email || s.uid)}</span>
@@ -3513,7 +3518,37 @@ function openBranchEditor(id) {
         hoursTo: ($("#brHoursTo") || {}).value || "",
         sort: b ? (Number(b.sort) || 0) : (state.branchesAll || []).length
       };
-      await FB.saveBranch(b ? b.id : null, data);
+      /* A branch that cannot sign in is not a branch: the login is created in
+         the same save, and the branch document remembers which address it is so
+         the login screen can turn the short name into it. */
+      let newId = null;
+      if (!b) {
+        const user = ($("#brUser").value || "").trim().toLowerCase();
+        const pass = (($("#brPass") || {}).value || "");
+        const err = (m) => { ptoast(m); throw new Error("branch-login"); };
+        if (!/^[a-z0-9._-]{3,30}$/.test(user)) err("اسم الدخول: حروف إنجليزي وأرقام، 3 على الأقل");
+        if ((state.branchesAll || []).some((x) => String(x.loginUser || "").toLowerCase() === user)) err("اسم الدخول ده مستخدم في فرع تاني");
+        if (pass.length < 6) err("كلمة المرور 6 حروف على الأقل");
+        const loginEmail = user + "@vitwar.local";
+        let uid = "";
+        try {
+          uid = await FB.createStaffAccount(loginEmail, pass);
+        } catch (e) {
+          const why = String((e && e.code) || "");
+          ptoast(why.includes("email-already-in-use") ? "الإيميل ده مستخدم بالفعل — غيّر اسم الدخول" : "مش عارف أعمل حساب دخول للفرع — جرّب تاني");
+          throw e;
+        }
+        data.loginUser = user;
+        data.loginEmail = loginEmail;
+        data.hidden = false;
+        data.deleted = false;
+        data.createdAt = Date.now();
+        newId = user;
+        await FB.saveBranch(newId, data);
+        await FB.saveStaff(uid, { branchId: newId, email: loginEmail, role: "branch" });
+      } else {
+        await FB.saveBranch(b.id, data);
+      }
       for (const inp of $$("#brEditor [data-staffmail]")) {
         const uid = inp.dataset.staffmail;
         const cur = (state.staffList || []).find((x) => x.uid === uid);
@@ -3526,7 +3561,9 @@ function openBranchEditor(id) {
       renderBranches();
     } catch (e) {
       console.error(e);
-      ptoast("مش عارف أحفظ الفرع — جرّب تاني");
+      /* a validation message already named the field; do not bury it under a
+         generic failure a second later */
+      if (String(e && e.message) !== "branch-login") ptoast("مش عارف أحفظ الفرع — جرّب تاني");
       btn.disabled = false; btn.textContent = "احفظ الفرع";
     }
   };

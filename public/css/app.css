@@ -2500,3 +2500,15 @@ body.in-menu .quickfab{opacity:0;pointer-events:none;transform:translateY(6px)}
 .chat__newbar::before,.chat__newbar::after{content:"";position:absolute;top:50%;width:26%;height:1px;background:currentColor;opacity:.25}
 .chat__newbar::before{inset-inline-start:0}
 .chat__newbar::after{inset-inline-end:0}
+
+/* The branch address is a place, so it is drawn as one: the map comes first and
+   the words under it are the caption, not the other way round. */
+.branch__mapframe{position:relative;display:block;border-radius:16px;overflow:hidden;box-shadow:var(--sh-1);background:#eadfd6;margin:10px 0 8px}
+.branch__mapframe iframe{display:block;width:100%;height:190px;border:0;pointer-events:none}
+.branch__maphint{position:absolute;inset-inline-start:10px;bottom:10px;background:rgba(23,17,20,.82);color:#fff;font-size:11.5px;font-weight:600;padding:6px 10px;border-radius:999px}
+.branch__addr{display:flex;gap:7px;align-items:flex-start;font-size:12.5px;color:var(--muted);line-height:1.5;margin:0 0 6px}
+.branch__addr svg{flex:0 0 auto;margin-top:2px;opacity:.7}
+.branch__tiles{position:relative;height:200px;overflow:hidden;background:#e8e2d8}
+.branch__tiles img{pointer-events:none}
+.branch__pin{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-16px 0 0 -8px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#8f1d3f;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.branch__pin::after{content:"";position:absolute;inset:4px;border-radius:50%;background:#fff}

@@ -653,6 +653,27 @@ export async function listStaff() {
   const snap = await getDocs(collection(db, "vitwar_staff"));
   return snap.docs.map(d => ({ uid: d.id, ...d.data() }));
 }
+/* A branch's login is an ordinary email/password account, created from the
+   owner's browser on a second Firebase app: signing up on the panel's own app
+   would sign the owner out of his own session mid-edit. */
+export async function createStaffAccount(email, password) {
+  const { initializeApp, deleteApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+  const { getAuth, createUserWithEmailAndPassword, signOut } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+  const name = "staff-maker-" + Date.now().toString(36);
+  const app = initializeApp(cfg, name);
+  const a = getAuth(app);
+  try {
+    const cred = await createUserWithEmailAndPassword(a, email, password);
+    const uid = cred.user.uid;
+    await signOut(a);
+    await deleteApp(app);
+    return uid;
+  } catch (e) {
+    try { await deleteApp(app); } catch (_) {}
+    throw e;
+  }
+}
+
 export async function saveStaff(uid, data) {
   await setDoc(doc(db, "vitwar_staff", uid), { ...data, updatedAt: serverTimestamp() }, { merge: true });
 }
