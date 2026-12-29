@@ -2389,19 +2389,32 @@ html[data-style="dark"] #installApp{color:#fff;background:linear-gradient(135deg
   border:1.5px solid var(--occ-line);
   box-shadow:inset 0 0 0 3px rgba(255,255,255,.72), inset 0 0 0 4px var(--occ-line-soft);
 }
+/* The photo stays clean: the occasion lights the edges of the frame instead of
+   sprinkling a pattern over the food, which read as dust on the plate. */
 .card--offer[data-occ] .card__media::after{
   content:"";position:absolute;inset:0;pointer-events:none;
-  background-image:var(--occ-motif);background-size:var(--occ-motif-size,18px 18px);
-  opacity:.55;
+  background:
+    radial-gradient(120% 90% at 50% 0%, transparent 55%, rgba(0,0,0,.28) 100%),
+    linear-gradient(to top, var(--occ-veil) 0%, transparent 34%);
 }
+/* A ribbon of the occasion's ink and metal runs along the top edge of the card,
+   so the theme is readable before the photo even loads. */
+.card--offer[data-occ]::before{
+  content:"";position:absolute;inset-inline:0;top:0;height:4px;z-index:5;
+  background:linear-gradient(90deg, var(--occ-ink), var(--occ-line) 45%, var(--occ-ink));
+}
+/* The seal sits with the name in the card's own body: on the photo it fought the
+   discount strip for the same corner and half of it hung outside the frame. */
 .occ-seal{
-  /* on the far corner from the discount strip: the two pills collided */
-  position:absolute;inset-inline-end:12px;top:-11px;z-index:4;
-  font:700 11.5px/1 var(--f-body),system-ui,sans-serif;letter-spacing:.02em;
-  padding:6px 11px;border-radius:999px;
+  display:inline-flex;align-items:center;gap:6px;align-self:flex-start;width:max-content;
+  font:700 11px/1 var(--f-body),system-ui,sans-serif;letter-spacing:.02em;
+  padding:5px 10px;border-radius:999px;margin:0 0 7px;
   background:var(--occ-ink);color:var(--occ-on);border:1px solid var(--occ-line);
-  box-shadow:0 8px 20px -10px rgba(0,0,0,.6);
+  box-shadow:0 6px 14px -10px rgba(0,0,0,.55);
 }
+.occ-seal::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--occ-line)}
+.card--offer[data-occ] .card__body{background:var(--occ-wash)}
+.card--offer[data-occ] .card__name{color:var(--occ-deep)}
 .card--offer[data-occ] .card__price{background:var(--occ-ink);color:var(--occ-on)}
 .card--offer[data-occ] .card__sale{background:var(--occ-ink);color:var(--occ-on)}
 .card--offer[data-occ] .card__add{background:var(--occ-ink);color:var(--occ-on);border-color:transparent}
@@ -2409,40 +2422,40 @@ html[data-style="dark"] #installApp{color:#fff;background:linear-gradient(135deg
 
 /* رمضان: ليل أخضر، نحاس، ونور فانوس */
 .card--offer[data-occ="ramadan"]{
-  --occ-ink:#0E2A24;--occ-on:#F4E7C8;--occ-line:#C9A227;--occ-line-soft:rgba(201,162,39,.38);
+  --occ-ink:#0E2A24;--occ-on:#F4E7C8;--occ-line:#C9A227;--occ-line-soft:rgba(201,162,39,.38);--occ-wash:#F3F7F4;--occ-deep:#0E2A24;--occ-veil:rgba(14,42,36,.55);
   --occ-motif:radial-gradient(circle at 5px 5px, rgba(201,162,39,.6) 1.1px, transparent 1.5px),
               radial-gradient(circle at 14px 14px, rgba(244,231,200,.35) 1px, transparent 1.4px);
   --occ-motif-size:19px 19px;
 }
 /* العيد: خمري ڤيتوار ودهب، ومش لافتة حمرا */
 .card--offer[data-occ="eid"]{
-  --occ-ink:#4A1230;--occ-on:#FBEBC8;--occ-line:#E0B24A;--occ-line-soft:rgba(224,178,74,.4);
+  --occ-ink:#4A1230;--occ-on:#FBEBC8;--occ-line:#E0B24A;--occ-line-soft:rgba(224,178,74,.4);--occ-wash:#FBF3F6;--occ-deep:#4A1230;--occ-veil:rgba(74,18,48,.5);
   --occ-motif:radial-gradient(circle at 4px 4px, rgba(224,178,74,.65) 1.3px, transparent 1.7px),
               radial-gradient(circle at 15px 11px, rgba(251,235,200,.4) 1px, transparent 1.4px);
   --occ-motif-size:22px 22px;
 }
 /* المولد: عنبر وحلوى، خط فوانيس */
 .card--offer[data-occ="moulid"]{
-  --occ-ink:#5A3410;--occ-on:#FBEFD8;--occ-line:#D79A3A;--occ-line-soft:rgba(215,154,58,.42);
+  --occ-ink:#5A3410;--occ-on:#FBEFD8;--occ-line:#D79A3A;--occ-line-soft:rgba(215,154,58,.42);--occ-wash:#FCF7EF;--occ-deep:#5A3410;--occ-veil:rgba(90,52,16,.5);
   --occ-motif:radial-gradient(circle at 50% 0, rgba(215,154,58,.55) 1.4px, transparent 1.8px);
   --occ-motif-size:16px 22px;
 }
 /* عيد الأم: ورد وبلاش، شريط مش زركشة */
 .card--offer[data-occ="mothers"]{
-  --occ-ink:#8E2A52;--occ-on:#FFF2F6;--occ-line:#E7A0BC;--occ-line-soft:rgba(231,160,188,.45);
+  --occ-ink:#8E2A52;--occ-on:#FFF2F6;--occ-line:#E7A0BC;--occ-line-soft:rgba(231,160,188,.45);--occ-wash:#FFF6F9;--occ-deep:#8E2A52;--occ-veil:rgba(142,42,82,.45);
   --occ-motif:radial-gradient(circle at 6px 6px, rgba(231,160,188,.6) 1.6px, transparent 2px);
   --occ-motif-size:20px 20px;
 }
 /* رأس السنة: حبر وذهب وشَرَر */
 .card--offer[data-occ="newyear"]{
-  --occ-ink:#171114;--occ-on:#F7E6B6;--occ-line:#D9B45A;--occ-line-soft:rgba(217,180,90,.38);
+  --occ-ink:#171114;--occ-on:#F7E6B6;--occ-line:#D9B45A;--occ-line-soft:rgba(217,180,90,.38);--occ-wash:#FAF7F1;--occ-deep:#171114;--occ-veil:rgba(23,17,20,.55);
   --occ-motif:radial-gradient(circle at 3px 3px, rgba(247,230,182,.75) 1px, transparent 1.5px),
               radial-gradient(circle at 12px 14px, rgba(217,180,90,.55) 0.9px, transparent 1.3px);
   --occ-motif-size:18px 18px;
 }
 /* الشتاء: كاكاو وكريم */
 .card--offer[data-occ="winter"]{
-  --occ-ink:#3E2418;--occ-on:#F8EEDF;--occ-line:#B98A63;--occ-line-soft:rgba(185,138,99,.4);
+  --occ-ink:#3E2418;--occ-on:#F8EEDF;--occ-line:#B98A63;--occ-line-soft:rgba(185,138,99,.4);--occ-wash:#FBF6F1;--occ-deep:#3E2418;--occ-veil:rgba(62,36,24,.5);
   --occ-motif:radial-gradient(circle at 5px 5px, rgba(248,238,223,.5) 1.2px, transparent 1.6px);
   --occ-motif-size:17px 17px;
 }
@@ -2459,7 +2472,6 @@ html[data-style="dark"] #installApp{color:#fff;background:linear-gradient(135deg
     padding:6px 11px;font-size:13px;
   }
   .card--offer .card__price s{opacity:.85;font-size:12px;margin-inline-end:6px;font-weight:700}
-  .card--offer[data-occ] .occ-seal{top:9px;inset-inline-end:9px}
 }
 
 /* The floating repeat-order control may sit over the page, but not over a card's

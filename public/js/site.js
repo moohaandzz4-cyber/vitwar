@@ -1263,13 +1263,13 @@ function offerCardHTML(o) {
   const occWord = OCCASION_WORD[occ] || "";
   return `
     <article class="card card--offer" data-offer="${esc(o.id)}"${occ ? ` data-occ="${esc(occ)}"` : ""}>
-      ${occWord ? `<span class="occ-seal">${esc(isEN() ? (OCCASION_WORD_EN[occ] || occWord) : occWord)}</span>` : ""}
       <div class="card__media">
         <img src="${esc(offerImgSrc(o))}" alt="${esc(name)}" loading="lazy" decoding="async">
         ${pct ? `<span class="card__sale">${esc(saleStrip(pct))}</span>` : ""}
         <span class="card__price">${saved > 0 ? `<s>${egp(sum)}</s> ` : ""}${egp(price)}</span>
       </div>
       <div class="card__body">
+        ${occWord ? `<span class="occ-seal">${esc(isEN() ? (OCCASION_WORD_EN[occ] || occWord) : occWord)}</span>` : ""}
         <h4 class="card__name">${esc(name)}</h4>
         <p class="card__desc">${parts.map((p) => esc(isEN() ? (p.en || p.ar) : p.ar)).join(" · ")}</p>
         <button class="card__add"><bdi>${L("أضف", "Add")}</bdi> · <bdi>${egp(price)}</bdi>
