@@ -125,8 +125,15 @@ export function receiptModel(order, { branches = [], settings = {} } = {}) {
   const total = Number(order.total) || subtotal;
   const delivery = Math.max(0, total - subtotal);
   const instapay = order.payment === "instapay";
+  /* cash is not always "on delivery": a pickup order is paid at the counter and
+     a cafe order at the table, and a receipt that says "delivery" on a pickup
+     reads as a copy of someone else's order */
+  const payMethod = instapay ? PAY_EN.instapay
+    : order.type === "pickup" ? "Cash on pickup"
+    : order.type === "cafe" ? "Cash at the cafe"
+    : PAY_EN.cash;
   const payStatus = !instapay
-    ? "Cash on delivery"
+    ? ""
     : !order.proof
       ? "Awaiting transfer"
       : order.status === "new"
@@ -150,7 +157,7 @@ export function receiptModel(order, { branches = [], settings = {} } = {}) {
     orderNote: order.orderNote || "",
     items, subtotal, delivery, total,
     statusEn: STATUS_EN[order.status] || STATUS_EN.new,
-    payMethod: PAY_EN[order.payment] || PAY_EN.cash,
+    payMethod,
     payStatus,
     payRef: (order.payRef || "").trim(),
     official: settings.phone || "01022231335",

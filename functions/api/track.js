@@ -85,6 +85,20 @@ export async function onRequestPost({ request, env }) {
          never read as InstaPay */
       payment: hit.payment === "instapay" ? "instapay" : hit.payment === "cash" ? "cash" : "",
       hasProof: !!hit.proof,
+      /* The receipt the customer opens from this screen is the priced page, and
+         it was drawing an empty table because this route answered with the total
+         and nothing that adds up to it: every pound landed on the delivery line.
+         The lines and the subtotal are what the customer already holds on paper,
+         so they travel; the name, the phone and the address still do not. */
+      items: (hit.items || []).map((i) => ({
+        id: i.id || "", name: i.name || "", en: i.en || "", qty: Number(i.qty) || 1,
+        sizeLabel: i.sizeLabel || "", choices: i.choices || "", extras: i.extras || "",
+        unit: Number(i.unit) || 0, line: Number(i.line) || 0,
+        isOffer: !!i.isOffer, parts: Array.isArray(i.parts) ? i.parts : null,
+      })),
+      subtotal: Number(hit.subtotal) || 0,
+      payRef: hit.payRef || "",
+      proof: !!hit.proof,
     },
   });
 }
