@@ -1608,12 +1608,21 @@ function addCurrentToCart() {
   const unit = s.price + chosenExtra(it, choices) + extras.reduce((a, e) => a + e.p, 0);
   const choiceTxt = Object.entries(choices).map(([i, v]) => v).join(" · ");
   const extraTxt = extras.map(e => e.n).join(" · ");
+  /* the names alone were enough for the cart, but the branch reads the order in
+     Telegram and needs to know what each extra cost and which presentation was
+     picked, so the line keeps them apart instead of one joined string */
+  const choiceItems = Object.entries(choices).map(([ci, v]) => ({
+    n: v,
+    p: optPrice(((it.choices[ci] || {}).options || []).find(o => optName(o) === v)),
+  }));
+  const extraItems = extras.map(e => ({ n: e.n, p: Number(e.p) || 0 }));
   const key = [it.id, s.k, choiceTxt, extraTxt].join("|");
   const found = state.cart.find(c => c.key === key);
   if (found) found.qty += qty;
   else state.cart.push({
     key, id: it.id, name: it.ar, cat: it.cat,
     size: s.k, sizeLabel: s.label || s.k, choices: choiceTxt, extras: extraTxt,
+    choiceItems, extraItems,
     unit, qty, img: it.img || imgFor(state.cats.find(c => c.id === it.cat) || { id: it.cat })
   });
   saveCart(); renderCart(); popCount();
@@ -2194,7 +2203,32 @@ function tgOrderText(o, branch) {
   if (o.orderNote) L.push(`ملاحظات: ${o.orderNote}`);
   if (o.customer.note) L.push(`ملاحظة: ${o.customer.note}`);
   L.push("");
-  for (const it of o.items) L.push(`${it.qty}x ${it.name}${it.sizeLabel ? ` (${it.sizeLabel})` : ""} - ${it.line}`);
+  /* every line the way the kitchen ticket prints it: what it is, the size, the
+     presentation (ساندوتش / طبق - mandatory at checkout, and without it the
+     branch cannot know what to make), and each extra with its price */
+  const money = (n) => {
+    const v = Number(n) || 0;
+    return v ? ` +${v}` : "";
+  };
+  for (const it of o.items) {
+    const bits = [];
+    if (it.sizeLabel) bits.push(it.sizeLabel);
+    const chosen = Array.isArray(it.choiceItems) && it.choiceItems.length
+      ? it.choiceItems.map(c => `${c.n}${money(c.p)}`).join(" · ")
+      : (it.choices || "");
+    if (chosen) bits.push(chosen);
+    const ex = Array.isArray(it.extraItems) && it.extraItems.length
+      ? it.extraItems.map(e => `${e.n}${money(e.p)}`).join(" · ")
+      : (it.extras || "");
+    let row = `${it.qty}x ${it.name}`;
+    if (bits.length) row += ` — ${bits.join(" · ")}`;
+    if (ex) row += ` — إضافات: ${ex}`;
+    if (it.isOffer && Array.isArray(it.parts) && it.parts.length) {
+      row += ` — العرض فيه: ${it.parts.map(p => `${p.ar}${p.sizeLabel ? ` (${p.sizeLabel})` : ""}`).join(" · ")}`;
+    }
+    row += ` — ${it.line}`;
+    L.push(row);
+  }
   L.push(`الإجمالي: ${o.total}`);
   return L.join("\n");
 }
@@ -2249,7 +2283,13 @@ async function submitOrder() {
       orderNote: co.orderNote || "",
       queued: branchStatus(branch.id) === "busy"
     });
-    alertBranch({ num, type: co.type, pickupIn: Number(co.pickupIn) || 0, customer: { name: co.name, phone: co.phone, address: co.address, cafe: co.cafe, note: co.note }, orderNote: co.orderNote || "", items: state.cart.map(c => ({ qty: c.qty, name: c.name, sizeLabel: c.sizeLabel, line: c.unit * c.qty })), total: placedTotal, payment: co.payment, payRef: co.ref || "", proof: co.proof || "", geo: co.geo || null }, branch);
+    alertBranch({ num, type: co.type, pickupIn: Number(co.pickupIn) || 0, customer: { name: co.name, phone: co.phone, address: co.address, cafe: co.cafe, note: co.note }, orderNote: co.orderNote || "", items: state.cart.map(c => ({
+      qty: c.qty, name: c.name, sizeLabel: c.sizeLabel,
+      choices: c.choices || "", choiceItems: c.choiceItems || null,
+      extras: c.extras || "", extraItems: c.extraItems || null,
+      parts: c.parts || null, isOffer: !!c.isOffer,
+      line: c.unit * c.qty
+    })), total: placedTotal, payment: co.payment, payRef: co.ref || "", proof: co.proof || "", geo: co.geo || null }, branch);
     FB.notifyOrder("order_new", id).catch(() => {});
     const snap = state.cart.map(c => ({ id: c.id, name: c.name, size: c.size, sizeLabel: c.sizeLabel,
       qty: c.qty, unit: c.unit, extras: c.extras || "", choices: c.choices || "" }));
