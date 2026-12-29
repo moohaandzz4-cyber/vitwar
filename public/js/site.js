@@ -2212,7 +2212,9 @@ function tgOrderText(o, branch) {
   };
   for (const it of o.items) {
     const bits = [];
-    if (it.sizeLabel) bits.push(it.sizeLabel);
+    /* one size means the size says nothing the customer chose - the presentation
+       is the real choice, so a single-size line carries no size at all */
+    if (it.sizeLabel && it.sizeCount !== 1) bits.push(it.sizeLabel);
     const chosen = Array.isArray(it.choiceItems) && it.choiceItems.length
       ? it.choiceItems.map(c => `${c.n}${money(c.p)}`).join(" · ")
       : (it.choices || "");
@@ -2285,6 +2287,10 @@ async function submitOrder() {
     });
     alertBranch({ num, type: co.type, pickupIn: Number(co.pickupIn) || 0, customer: { name: co.name, phone: co.phone, address: co.address, cafe: co.cafe, note: co.note }, orderNote: co.orderNote || "", items: state.cart.map(c => ({
       qty: c.qty, name: c.name, sizeLabel: c.sizeLabel,
+      /* a waffle is one size and the only real choice is the presentation; a
+         tagine has صغير and كبير. The message shows the size only when the item
+         itself has more than one, so this stays right when he adds an item */
+      sizeCount: ((state.items.find(i => i.id === c.id) || {}).sizes || []).length,
       choices: c.choices || "", choiceItems: c.choiceItems || null,
       extras: c.extras || "", extraItems: c.extraItems || null,
       parts: c.parts || null, isOffer: !!c.isOffer,
