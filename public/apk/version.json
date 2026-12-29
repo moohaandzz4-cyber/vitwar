@@ -1,9 +1,9 @@
 {
-  "latest": 13,
+  "latest": 15,
   "url": "https://vitwar.pages.dev/apk/",
   "version": "1.0.3",
   "size": {
-    "customer": 22648752,
+    "customer": 22730672,
     "admin": 13039749,
     "owner": 13056121
   },
@@ -15,8 +15,8 @@
       "versionCode": 1,
       "versionName": "1.0.0",
       "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.0.apk",
-      "bytes": 22648752,
-      "sha256": "3671dd278184b7777cc886c7780dc5bcc34734a4896c4db8560c491f7f0216db"
+      "bytes": 22730672,
+      "sha256": "ac594260de49c8aa831d753384d81011dcad64b777ebddf15b4912c3ea4e4201"
     },
     "admin": {
       "packageName": "com.mohand.vadmin",
@@ -24,7 +24,7 @@
       "versionName": "1.0.0",
       "apkUrl": "https://vitwar.pages.dev/apk/vitwar-admin-1.0.0.apk",
       "bytes": 13039749,
-      "sha256": "4d3c0d01f76163075fd0e9d9dc350385f8ea034490b84794a9e90b2d401bbc3a"
+      "sha256": "8d2a40d81caf64a86e83fe411d12155bbe6e75ede94b1997bb0cbf3f0ee1db48"
     },
     "owner": {
       "packageName": "com.mohand.vowner",
@@ -32,7 +32,7 @@
       "versionName": "1.0.0",
       "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.0.apk",
       "bytes": 13056121,
-      "sha256": "d467f6ef0b8cd710893e64b5ae77443495a6fc1186975b1431351af73acfc3dd"
+      "sha256": "91d4b2f4e3d45838ce325011255cdb79c39323df7a4786d19c7baa0d9e13a019"
     }
   }
 }
