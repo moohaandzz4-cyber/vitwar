@@ -2326,7 +2326,7 @@ function renderTrack(o) {
     ${o.payment === "instapay" && !o.proof ? `<div class="note" style="margin-top:12px">ارفع صورة التحويل عشان الفرع يبدأ التحضير.</div>
       <div class="field" style="margin-top:10px"><input type="file" id="proofNow" accept="image/*"></div>` : ""}
     ${o.proof ? `<div class="note" style="margin-top:12px">صورة التحويل وصلت ✓</div>` : ""}
-    ${o.orderNote ? `<div class="note" style="margin-top:12px">ملاحظاتك: ${esc(o.orderNote)}</div>` : ""}
+    ${o.orderNote ? `<div class="note" style="margin-top:12px">ملاحظة الفرع: ${esc(o.orderNote)}</div>` : ""}
     `;
 
   $("#trackFoot").innerHTML = `

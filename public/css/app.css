@@ -141,7 +141,7 @@ button:disabled:hover,
    logo. A cream chip under it gives the colour something to sit on, at both
    themes and over the photo. */
 .hdr__logo{display:flex;align-items:center;flex:none;background:var(--cream);border-radius:12px;padding:5px 9px;box-shadow:0 8px 18px -12px rgba(23,17,20,.6)}
-.hdr__logo img{height:22px;width:auto}
+.hdr__logo img{height:44px;width:auto}
 .hdr__nav{display:none;flex:none;gap:22px;margin-inline-start:24px;font-weight:600;font-size:14px;color:rgba(var(--on-chrome-rgb),.78)}
 .hdr__nav a{position:relative;padding:6px 0;transition:color .2s}
 .hdr__nav a::after{content:"";position:absolute;inset-inline:0;bottom:0;height:2px;background:var(--maroon-fill);transform:scaleX(0);transform-origin:right;transition:transform .3s var(--ease)}
@@ -169,7 +169,7 @@ button:disabled:hover,
 }
 .hdr__count.pop{transform:scale(1.45)}
 .hdr--solid{background:rgba(var(--chrome-rgb),.97)}
-.hdr--solid .hdr__logo img{max-height:22px}
+.hdr--solid .hdr__logo img{max-height:44px}
 
 @media(min-width:900px){ .hdr__nav{display:flex} }
 
@@ -394,7 +394,7 @@ button:disabled:hover,
 .ftr{background:var(--chrome-bg);color:rgba(var(--on-chrome-rgb),.6);padding:52px 0 108px;font-size:14px}
 .ftr__grid{display:grid;gap:34px}
 @media(min-width:800px){.ftr__grid{grid-template-columns:1.4fr 1fr 1fr}}
-.ftr__logo{height:44px;width:auto;margin-bottom:16px}
+.ftr__logo{height:56px;width:auto;margin-bottom:16px}
 .ftr h4{color:var(--on-brand);font-size:15px;margin-bottom:14px;font-family:var(--f-body);font-weight:600;letter-spacing:.02em}
 .ftr a{display:block;padding:5px 0;transition:color .2s}
 .ftr a:hover{color:var(--accent-on-dark)}
@@ -1224,7 +1224,7 @@ html[data-style="dark"] .navdrawer__ver{color:rgba(255,255,255,.55)}
   display:flex;align-items:center;justify-content:space-between;
   padding:18px 20px 10px;
 }
-.navdrawer__logo{height:30px;width:auto}
+.navdrawer__logo{height:44px;width:auto}
 .navdrawer__x{
   width:42px;height:42px;border-radius:50%;border:1px solid rgba(23,17,20,.16);
   background:rgba(255,255,255,.42);color:var(--ink);font-size:16px;cursor:pointer;
@@ -1450,8 +1450,8 @@ html[data-accent="pink"]{--accent:#B22C5B;--accent-deep:#8E1F45;--accent-soft:#D
 html[data-style="dark"][data-accent="pink"]{--accent:#E2688F;--accent-deep:#C94B7C;--accent-soft:#E2688F;--accent-fill:#D23D71;--accent-rgb:226,104,143;--accent-deep-rgb:201,75,124;--accent-text:#E2688F;--accent-on-dark:#E2688F;--on-accent:#FFFFFF}
 /* His logo, his colours: no swap, no filter, no tint. The header uses the same
    file the footer does, at its own aspect. */
-.hdr__logo img{height:auto;width:auto;max-height:22px}
-.ftr__logo{height:auto;width:auto;max-height:34px}
+.hdr__logo img{height:auto;width:auto;max-height:44px}
+.ftr__logo{height:auto;width:auto;max-height:56px}
 .ftr__logo{max-height:56px}
 
 /* ---------- reviews ---------- */
@@ -1771,7 +1771,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible{
 .hdr--solid{background:rgba(252,250,251,.98);box-shadow:0 14px 34px -28px rgba(var(--brand-deep-rgb),.85)}
 .hdr__in{height:66px;gap:8px;padding:0 14px}
 .hdr__logo{background:none;border-radius:0;padding:0;box-shadow:none}
-.hdr__logo img{height:30px;filter:drop-shadow(0 6px 10px rgba(var(--brand-deep-rgb),.22))}
+.hdr__logo img{height:44px;filter:drop-shadow(0 6px 10px rgba(var(--brand-deep-rgb),.22))}
 .hdr__nav{margin-inline-start:18px;gap:2px;font-size:13.5px;color:var(--muted)}
 .hdr__nav a{padding:8px 11px;border-radius:999px}
 .hdr__nav a::after{display:none}
@@ -1793,7 +1793,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible{
 
 @media(max-width:899px){
   .hdr__in{height:60px;gap:6px;padding:0 12px}
-  .hdr__logo img{height:26px}
+  .hdr__logo img{height:36px}
   .hdr__acts{padding:3px;gap:0}
   .hdr__acts .hdr__ic{width:31px;height:31px}
   .hdr__acts .hdr__ic svg{width:18px;height:18px}
@@ -1801,7 +1801,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible{
   .hdr__style{gap:0}
 }
 @media(max-width:400px){
-  .hdr__logo img{height:24px}
+  .hdr__logo img{height:30px}
   .hdr__acts .hdr__ic{width:29px;height:29px}
   .hdr__acts .hdr__ic svg{width:17px;height:17px}
 }
@@ -2482,3 +2482,10 @@ body.in-menu .quickfab{opacity:0;pointer-events:none;transform:translateY(6px)}
 .photoview.on{display:flex}
 .photoview img{max-width:100%;max-height:100%;border-radius:14px;box-shadow:0 30px 80px -30px rgba(0,0,0,.8)}
 .photoview__x{position:absolute;top:14px;inset-inline-end:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px;cursor:pointer}
+
+/* the badge logo: the wordmark it replaced was a wide 2.5:1 shape, this one is
+   nearly square, so it needs its height stated where nothing later can unset it.
+   Header 44 on desktop, 34 on phones, 30 on the smallest screens. */
+.hdr__logo img{height:44px;width:auto;max-height:none}
+@media(max-width:899px){.hdr__logo img{height:34px}}
+@media(max-width:400px){.hdr__logo img{height:30px}}
