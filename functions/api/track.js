@@ -33,6 +33,19 @@ function allowed(uid) {
   return true;
 }
 
+/* a timestamp can come back from the REST layer as a number, an ISO string, or
+   a {seconds,nanoseconds} pair depending on the field type */
+const ms = (v) => {
+  if (v == null) return 0;
+  if (typeof v === "number") return v;
+  if (typeof v === "string") { const n = Date.parse(v); return Number.isFinite(n) ? n : 0; }
+  if (typeof v === "object") {
+    if (typeof v.seconds === "number") return v.seconds * 1000;
+    if (typeof v._seconds === "number") return v._seconds * 1000;
+  }
+  return 0;
+};
+
 export async function onRequestPost({ request, env }) {
   const sa = serviceAccount(env);
   if (!sa) return json({ error: "not_configured" }, 503);
@@ -65,8 +78,8 @@ export async function onRequestPost({ request, env }) {
       total: hit.total,
       type: hit.type,
       branchName: hit.branchName || "",
-      at: hit.createdAt ? Date.parse(hit.createdAt) : 0,
-      statusAt: hit.updatedAt ? Date.parse(hit.updatedAt) : 0,
+      at: ms(hit.createdAt),
+      statusAt: ms(hit.updatedAt),
     },
   });
 }
