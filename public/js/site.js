@@ -467,24 +467,7 @@ function wireChrome() {
   addEventListener("pageshow", () => {
     if (location.pathname.replace(/\/$/, "") === "/track" && !$("#trackSheet").classList.contains("show")) openTrackLookup();
   });
-  /* a direct visit to /track has to land on the tracking form, not on a closed
-     sheet: pageshow alone left the sheet shut on a first load */
-  if (location.pathname.replace(/\/$/, "") === "/track") {
-    /* the sheet has to be up, with the form in it, by the time the page is
-       readable. Retry rather than fire once: on a cold load the sheet markup and
-       the account state it needs are not always there at the first tick. */
-    let tries = 0;
-    const openTrackOnLanding = () => {
-      tries += 1;
-      try {
-        if ($("#tkNum")) { if (!$("#trackSheet").classList.contains("show")) openSheet("trackSheet"); return; }
-        openTrackLookup();
-      } catch (e) { console.warn("track landing", e); }
-      if (!$("#tkNum") && tries < 12) setTimeout(openTrackOnLanding, 250);
-    };
-    if (document.readyState === "loading") addEventListener("DOMContentLoaded", () => setTimeout(openTrackOnLanding, 120));
-    else setTimeout(openTrackOnLanding, 120);
-  }
+
   const storyChat = $("#storyChat");
   if (storyChat) storyChat.onclick = openChat;
 

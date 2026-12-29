@@ -54,7 +54,9 @@ function ptoast(msg) {
   setTimeout(() => { t.classList.remove("on"); setTimeout(() => t.remove(), 400); }, 6500);
   return t;
 }
-function pevent(key, extra) { return ptoast(evText(key, extra).line); }
+/* the panel is an Arabic screen: its toasts say the Arabic line whatever the
+   page language resolves to, so a shop reading Arabic never gets "Order accepted" */
+function pevent(key, extra) { return ptoast(evText(key, extra, "ar").line); }
 /* only with ?evdemo, so a screenshot never has to touch a real order */
 if (new URLSearchParams(location.search).has("evdemo")) window.__pevent = pevent;
 function ptoastOld(msg) {
