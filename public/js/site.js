@@ -37,7 +37,7 @@ const egp = (n) => {
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 let catObserver = null;
-let trackTimer = null, trackPoll = null;
+let trackTimer = null;
 
 /* ---------------- language ----------------
    Arabic is the shop's own language and the source of every string on the site;
@@ -3519,7 +3519,7 @@ function openDeepLinkedItem() {
   const again = dl.querySelector(".apkdl__again");
   const open = dl.querySelector(".apkdl__open");
   const url = btn.getAttribute("href");
-  const name = btn.getAttribute("download") || "vitwar-customer-1.0.3.apk";
+  const name = btn.getAttribute("download") || "vitwar-customer-1.0.0.apk";
   /* the total comes from the response content-length; there is no
      hardcoded size to fall out of date after a rebuild */
   let total = 0;
