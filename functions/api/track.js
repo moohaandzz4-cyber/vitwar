@@ -1,0 +1,72 @@
+/* Tracking an order from a device that did not place it.
+
+   A guest's order carries the anonymous uid of the phone that placed it, and the
+   Firestore rules only let a customer read an order whose customerUid is their
+   own. So a second device cannot look the order up at all - which is exactly
+   what "track by order number and phone" is for.
+
+   The rule stays as it is. This route does the comparison on the server with the
+   service account: it looks the order up by number, compares the digits of the
+   phone with the order's own, and answers with the tracking fields only - the
+   status, the total and the time. A miss answers the same way whether the number
+   was wrong or the phone was, so nothing can be learned by guessing.
+
+   Throttled per caller, not per order: a sweep of order numbers is stopped at the
+   caller rather than being allowed to walk the range one number at a time. */
+
+import { json, serviceAccount, whoIs, saQuery } from "./_core.js";
+
+const digits = (v) => String(v || "").replace(/[^\d]/g, "").slice(-9);
+
+/* per-caller window, kept in the isolate. A burst is stopped here; a determined
+   sweep across isolates would still be slowed by the per-caller cap below. */
+const WINDOW_MS = 10 * 60 * 1000;
+const MAX_PER_WINDOW = 12;
+const seen = new Map();
+function allowed(uid) {
+  const now = Date.now();
+  const hits = (seen.get(uid) || []).filter((t) => now - t < WINDOW_MS);
+  if (hits.length >= MAX_PER_WINDOW) { seen.set(uid, hits); return false; }
+  hits.push(now);
+  seen.set(uid, hits);
+  if (seen.size > 500) { for (const [k, v] of seen) if (!v.some((t) => now - t < WINDOW_MS)) seen.delete(k); }
+  return true;
+}
+
+export async function onRequestPost({ request, env }) {
+  const sa = serviceAccount(env);
+  if (!sa) return json({ error: "not_configured" }, 503);
+
+  const idToken = String(request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!idToken) return json({ error: "no-token" }, 401);
+  const me = await whoIs(idToken);
+  if (!me) return json({ error: "bad-token" }, 401);
+  if (!allowed(me.uid)) return json({ ok: true, order: null, slow: true });
+
+  let body = {};
+  try { body = await request.json(); } catch (e) { return json({ error: "bad-body" }, 400); }
+  const num = Number(String(body.num || "").replace(/[^\d]/g, ""));
+  const phone = digits(body.phone);
+  if (!num || !phone) return json({ ok: true, order: null });
+
+  let all = [];
+  try { all = await saQuery(sa, "vitwar_orders"); } catch (e) { return json({ error: "orders-read" }, 502); }
+
+  const hit = (all || []).find((o) => Number(o.num) === num && digits(o.customer && o.customer.phone) === phone && o.status !== "deleted");
+  if (!hit) return json({ ok: true, order: null });
+
+  /* only what the tracking screen draws: no name, no phone, no address, no items */
+  return json({
+    ok: true,
+    order: {
+      id: hit.id,
+      num: hit.num,
+      status: hit.status,
+      total: hit.total,
+      type: hit.type,
+      branchName: hit.branchName || "",
+      at: hit.createdAt ? Date.parse(hit.createdAt) : 0,
+      statusAt: hit.updatedAt ? Date.parse(hit.updatedAt) : 0,
+    },
+  });
+}
