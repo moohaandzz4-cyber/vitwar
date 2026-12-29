@@ -50,7 +50,7 @@ function ptoast(msg) {
   t.textContent = msg;
   box.appendChild(t);
   while (box.children.length > 3) box.firstElementChild.remove();
-  requestAnimationFrame(() => t.classList.add("on"));
+  setTimeout(() => t.classList.add("on"), 16);
   setTimeout(() => { t.classList.remove("on"); setTimeout(() => t.remove(), 400); }, 6500);
   return t;
 }
@@ -2959,6 +2959,7 @@ function openOfferEditor(id) {
       </div>
       <div class="field"><label>الأصناف اللي جوه العرض</label><div class="offeritems">${rows}</div></div>
       <div class="offersum" id="ofSum"></div>
+      <div class="offererr" id="ofErr" hidden></div>
       <div class="offerform__acts">
         <button class="btn btn--maroon" id="ofSave" type="button">احفظ العرض</button>
         <button class="btn btn--line" id="ofCancel" type="button">إلغاء</button>
@@ -2995,14 +2996,38 @@ function openOfferEditor(id) {
   };
 
   $("#ofCancel").onclick = () => { $("#offEditor").innerHTML = ""; };
+  /* A toast is the wrong place for "you cannot save yet": it floats at the
+     bottom of the screen, it fades on its own, and in a background tab it never
+     paints at all. The reason now sits in the form itself, next to the button
+     that refused, and the field it is about is outlined. */
+  const ofErr = (msg, fieldSel) => {
+    const e = $("#ofErr");
+    if (e) {
+      e.textContent = msg;
+      e.hidden = false;
+      e.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    $$("#offEditor .field--bad").forEach((f) => f.classList.remove("field--bad"));
+    if (fieldSel) {
+      const f = $(fieldSel);
+      const wrap = f && f.closest(".field");
+      if (wrap) wrap.classList.add("field--bad");
+      if (f && f.focus) f.focus({ preventScroll: true });
+    }
+    ptoast(msg);
+  };
+  const ofClearErr = () => { const e = $("#ofErr"); if (e) { e.hidden = true; e.textContent = ""; } $$("#offEditor .field--bad").forEach((f) => f.classList.remove("field--bad")); };
+  ["#ofAr", "#ofEn", "#ofImg"].forEach((sel) => { const el = $(sel); if (el) el.addEventListener("input", ofClearErr); });
+  $$("#offEditor [data-offpick]").forEach((c) => c.addEventListener("change", ofClearErr));
   $("#ofSave").onclick = async () => {
+    ofClearErr();
     const { items } = sum();
     const ar = $("#ofAr").value.trim();
     const en = $("#ofEn").value.trim();
-    if (!ar) { ptoast("العرض محتاج اسم بالعربي"); return; }
-    if (!en) { ptoast("العرض محتاج اسم بالإنجليزي — كل حاجة بتتضاف بتبقى بلغتين"); return; }
-    if (items.length < 2) { ptoast("العرض محتاج صنفين على الأقل"); return; }
-    if (!imgData) { ptoast("العرض محتاج صورة"); return; }
+    if (!ar) { ofErr("العرض محتاج اسم بالعربي", "#ofAr"); return; }
+    if (!en) { ofErr("العرض محتاج اسم بالإنجليزي — كل حاجة بتتضاف بتبقى بلغتين", "#ofEn"); return; }
+    if (items.length < 2) { ofErr("العرض محتاج صنفين على الأقل — اختار صنفين من القايمة تحت"); return; }
+    if (!imgData) { ofErr("العرض محتاج صورة — اختار صورة من «صورة العرض» قبل الحفظ", "#ofImg"); return; }
     const btn = $("#ofSave");
     btn.disabled = true; btn.textContent = "بيتحفظ…";
     try {
