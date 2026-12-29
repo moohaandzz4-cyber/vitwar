@@ -80,6 +80,11 @@ export async function onRequestPost({ request, env }) {
       branchName: hit.branchName || "",
       at: ms(hit.createdAt),
       statusAt: ms(hit.updatedAt),
+      /* the payment row and whether a transfer picture is on file: the screen
+         cannot draw a payment method it was not told, and a cash order must
+         never read as InstaPay */
+      payment: hit.payment === "instapay" ? "instapay" : hit.payment === "cash" ? "cash" : "",
+      hasProof: !!hit.proof,
     },
   });
 }

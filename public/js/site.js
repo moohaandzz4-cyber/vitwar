@@ -2277,6 +2277,9 @@ let unsubTrack = null;
    route we draw it straight away and re-ask the route on a slow interval, so the
    stage line still moves without a subscription. */
 let trackPoll = null, trackPollStop = 0;
+/* true while the sheet is drawing an order that came from the server route, not
+   from a document this device is allowed to read: no proof upload there */
+let trackPre = false;
 function stopTrackPoll() { if (trackPoll) { clearInterval(trackPoll); trackPoll = null; } }
 function startTrackPoll(num, phone) {
   stopTrackPoll();
@@ -2292,6 +2295,7 @@ function showTracking(orderId, preload, phone) {
   if (unsubTrack) unsubTrack();
   stopTrackPoll();
   openSheet("trackSheet");
+  trackPre = !!(preload && phone);
   if (preload && phone) { renderTrack(preload); startTrackPoll(preload.num, phone); return; }
   $("#trackBody").innerHTML = `<div class="empty"><b>بنحمّل طلبك…</b></div>`;
   unsubTrack = FB.watchOrder(orderId, (o) => renderTrack(o));
@@ -2337,14 +2341,14 @@ function renderTrack(o) {
     <div class="sum" style="margin-top:16px">
       ${(o.items || []).map(i => `<div class="sum__row"><span>${i.qty}× ${esc(i.name)}</span><b>${egp(i.line)}</b></div>`).join("")}
       <div class="sum__row sum__row--total"><span>الإجمالي</span><b>${egp(o.total)}</b></div>
-      <div class="sum__row"><span>الدفع</span><b>${o.payment === "cash" ? "كاش" : "إنستاباي"}</b></div>
+      ${o.payment ? `<div class="sum__row"><span>الدفع</span><b>${o.payment === "cash" ? "كاش" : "إنستاباي"}</b></div>` : ""}
       ${o.payment === "instapay" ? `<div class="sum__row"><span>حالة الدفع</span><b>${
-        !o.proof ? "مستني تحويلك" : (o.status === "new" ? "التحويل وصل · الفرع بيراجعه" : "الدفع اتأكد")
+        !(o.proof || o.hasProof) ? "مستني تحويلك" : (o.status === "new" ? "التحويل وصل · الفرع بيراجعه" : "الدفع اتأكد")
       }</b></div>` : ""}
     </div>
-    ${o.payment === "instapay" && !o.proof ? `<div class="note" style="margin-top:12px">ارفع صورة التحويل عشان الفرع يبدأ التحضير.</div>
+    ${o.payment === "instapay" && !(o.proof || o.hasProof) && !trackPre ? `<div class="note" style="margin-top:12px">ارفع صورة التحويل عشان الفرع يبدأ التحضير.</div>
       <div class="field" style="margin-top:10px"><input type="file" id="proofNow" accept="image/*"></div>` : ""}
-    ${o.proof ? `<div class="note" style="margin-top:12px">صورة التحويل وصلت ✓</div>` : ""}
+    ${(o.proof || o.hasProof) ? `<div class="note" style="margin-top:12px">صورة التحويل وصلت ✓</div>` : ""}
     ${o.orderNote ? `<div class="note" style="margin-top:12px">ملاحظة الفرع: ${esc(o.orderNote)}</div>` : ""}
     `;
 
@@ -2427,7 +2431,7 @@ async function paintOrdersDot() {
   let fresh = false;
   for (const m of mine) {
     try {
-      const o = await FB.getOrder(m.id);
+      const o = m.phone ? await FB.findOrder(m.num, m.phone) : await FB.getOrder(m.id);
       if (!o) continue;
       if (seen[o.id] !== (o.status || "")) { fresh = true; break; }
     } catch (e) {}
@@ -2460,13 +2464,17 @@ async function openTrackLookup() {
   if (goMenu) goMenu.onclick = () => { closeAll(); location.hash = "#menu"; };
   if (!mine.length) return;
 
+  const pre = {};
   const rows = await Promise.all(mine.map(async (m) => {
     let o = null;
-    try { o = await FB.getOrder(m.id); } catch (e) {}
+    /* a guest cannot read an order document, so the row goes through the
+       server route with the number and the phone the device kept at checkout */
+    try { o = m.phone ? await FB.findOrder(m.num, m.phone) : await FB.getOrder(m.id); } catch (e) {}
+    if (o && o.id) pre[o.id] = o;
     const st = o ? (FB.STATUS[o.status] || FB.STATUS.new).ar : "مش متاح";
     const when = new Date(m.at || Date.now());
     const dateAr = new Intl.DateTimeFormat(isEN() ? "en-GB" : "ar-EG-u-nu-latn", { day: "numeric", month: "short", timeZone: "Africa/Cairo" }).format(when);
-    return `<button class="acct__ord" data-tk="${esc(m.id)}" type="button">
+    return `<button class="acct__ord" data-tk="${esc(m.id)}" data-num="${esc(m.num)}" data-phone="${esc(m.phone || "")}" type="button">
       <span class="acct__ord-num">#${esc(o ? o.num : m.num)}</span>
       <span class="acct__ord-meta">${esc(dateAr)}${o ? " · " + esc(egp(o.total)) : ""}</span>
       <span class="acct__ord-st">${esc(st)}</span>
@@ -2476,7 +2484,17 @@ async function openTrackLookup() {
   if (!list) return;
   list.innerHTML = rows.join("");
   $$("#tkList [data-tk]").forEach((b) => {
-    b.onclick = () => showTracking(b.dataset.tk);
+    b.onclick = () => {
+      /* an order this device placed before it kept the phone: ask for the phone
+         and put the number in the field, rather than a row that does nothing */
+      if (!b.dataset.phone) {
+        const numEl = $("#tkNum"), phoneEl = $("#tkPhone");
+        if (numEl) numEl.value = b.dataset.num || "";
+        if (phoneEl) { phoneEl.focus({ preventScroll: true }); phoneEl.scrollIntoView({ block: "center" }); }
+        return toast("اكتب رقم الموبايل اللي طلبت بيه عشان نفتح الطلب");
+      }
+      showTracking(b.dataset.tk, pre[b.dataset.tk] || null, b.dataset.phone);
+    };
   });
 }
 

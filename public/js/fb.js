@@ -780,7 +780,7 @@ export async function placeOrder(order) {
   const ref = await addDoc(collection(db, "vitwar_orders"), payload);
   try {
     const mine = JSON.parse(localStorage.getItem("vitwar_my_orders") || "[]");
-    mine.unshift({ id: ref.id, num, at: Date.now() });
+    mine.unshift({ id: ref.id, num, at: Date.now(), phone: (order.customer && order.customer.phone) || "" });
     localStorage.setItem("vitwar_my_orders", JSON.stringify(mine.slice(0, 12)));
   } catch {}
   // the customer book: whoever ordered, guest or account, is a customer now
