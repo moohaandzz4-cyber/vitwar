@@ -2654,11 +2654,18 @@ async function openChat() {
       if (typeof chatThreadUnsub === "function") chatThreadUnsub();
       chatThreadUnsub = FB.watchChatThread(u.uid, (t) => {
         state.chatThread = t || null;
+        /* the branch closing the thread reaches the open panel here, not only
+           after the next send attempt */
+        paintChatLocked(!!(t && t.status === "closed"));
         if (Array.isArray(state.msgs)) renderMsgs(state.msgs);
       });
     } catch { $("#chatMsgs").innerHTML = `<div class="empty"><b>الشات مش متاح دلوقتي</b>كلّمنا على الواتساب</div>`; }
   }
   syncChatGate();
+  /* a conversation the branch has closed must say so the moment the panel
+     opens: the composer used to look normal, the customer typed, sent, and the
+     line vanished with no answer */
+  paintChatLocked();
   setTimeout(() => { if ($("#chatId").hidden) $("#chatInput").focus(); }, 300);
 }
 
@@ -2931,10 +2938,23 @@ function wireReactions(root, chatUid) {
 function renderMsgs(msgs) {
   const box = $("#chatMsgs");
   const myUid = state.uid || null;
+  /* kept so a thread change (the branch closing or the customer opening a new
+     one) can repaint the same list without waiting for a message */
+  state.msgs = msgs;
   state.msgsById = {};
   msgs.forEach((m) => { state.msgsById[m.id] = m; });
-  if (!msgs.length) { box.innerHTML = `<div class="empty"><b>قولنا أي حاجة</b>اسأل عن الأوردر، أو اطلب حاجة مش في المنيو.</div>`; return; }
-  box.innerHTML = msgs.map(m => {
+  /* After the branch closes a thread and the customer opens a new one, the
+     screen starts clean: the old conversation is history the branch still has,
+     and leaving it on screen made the new thread look like it had not opened. */
+  const since = Number((state.chatThread || {}).reopenedAt || 0);
+  const fresh = since ? msgs.filter((m) => Number(m.at || 0) >= since) : msgs;
+  if (!fresh.length) {
+    box.innerHTML = since
+      ? `<div class="chat__newbar">محادثة جديدة — اكتب من الأول</div><div class="empty"><b>قولنا أي حاجة</b>المحادثة اللي فاتت اتقفلت، دي محادثة جديدة.</div>`
+      : `<div class="empty"><b>قولنا أي حاجة</b>اسأل عن الأوردر، أو اطلب حاجة مش في المنيو.</div>`;
+    return;
+  }
+  box.innerHTML = (since ? `<div class="chat__newbar">محادثة جديدة — اكتب من الأول</div>` : "") + fresh.map(m => {
     const mine = m.from === "customer";
     const voice = m.kind === "voice" && m.audio;
     const photo = m.kind === "image" && m.photo;
@@ -3304,6 +3324,8 @@ async function paintChatLocked(force) {
 if ($("#chatReopen")) $("#chatReopen").onclick = async () => {
   try {
     await FB.reopenChat(state.uid);
+    if (state.chatThread) state.chatThread.reopenedAt = Date.now();
+    if (Array.isArray(state.msgs)) renderMsgs(state.msgs);
     paintChatLocked(false);
     toast("فتحنا محادثة جديدة — اكتب اللي محتاجه");
     const i = $("#chatInput"); if (i) i.focus();
