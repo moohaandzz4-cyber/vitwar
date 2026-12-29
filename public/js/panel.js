@@ -1266,6 +1266,7 @@ function renderOrders() {
         <span class="ord__num">#${o.num}</span>
         <span class="ord__meta">${time(o.createdAt)}</span>
         <span class="ord__spacer"></span>
+        ${(o.proof || (o.receipts || []).some((r) => r && r.image)) ? `<span class="pill pill--proof" title="في إثبات تحويل مرفوع">🧾 إثبات</span>` : ""}
         <span class="pill" style="background:${st.color}">${st.ar}</span>
       </div>
       <div class="ord__cust">${esc(o.customer?.name || "")} · <span dir="ltr">${esc(o.customer?.phone || "")}</span></div>
