@@ -1655,7 +1655,7 @@ function renderAddon() {
   const known = new Set((line.extras || "").split("·").map(x => x.trim()).filter(Boolean));
   $("#addonTitle").textContent = `إضافة على ${line.name}`;
   $("#addonBody").innerHTML = `
-    <p class="qk__note" style="margin:0 0 14px">${esc([line.sizeLabel, line.choices].filter(Boolean).join(" · "))}${known.size ? ` · فيها: ${esc([...known].join(" · "))}` : ""}</p>
+    <p class="qk__note" style="margin:0 0 14px">${esc([realSize(line), line.choices].filter(Boolean).join(" · "))}${known.size ? ` · فيها: ${esc([...known].join(" · "))}` : ""}</p>
     <div class="opt">
       <div class="opt__label">نوع الإضافة</div>
       <div class="chips" style="margin-bottom:10px">
@@ -1727,6 +1727,20 @@ function orderTotal() {
   return cartTotal() + (co.type === "delivery" ? deliveryFee() : 0);
 }
 
+/* The shop sells most dishes in one size only: the size row on a waffle says
+   "صغير" because that is how the menu item was built, not because the customer
+   chose anything. A label nobody chose is noise on the order, so it is printed
+   only when the item really has more than one size. */
+function realSize(c) {
+  if (!c) return "";
+  let n = c.sizeCount;
+  if (n == null) {
+    const it = (state.menu || []).find((m) => m.id === c.id);
+    n = it ? (it.sizes || []).length : 0;
+  }
+  return Number(n) > 1 ? (c.sizeLabel || "") : "";
+}
+
 function renderCart() {
   const n = cartCount(), t = cartTotal();
   $("#hdrCount").hidden = n === 0;
@@ -1754,7 +1768,7 @@ function renderCartSheet() {
       ${c.img ? `<img class="cline__img" src="${esc(imgSrc(c.img))}" alt="" loading="lazy" decoding="async">` : `<span class="cline__img cline__img--none" aria-hidden="true"></span>`}
       <div class="cline__main">
         <div class="cline__name">${esc(isEN() ? (c.en || c.name) : c.name)}</div>
-        <div class="cline__meta">${esc(c.isOffer ? (c.parts || []).map((p) => (isEN() ? (p.en || p.ar) : p.ar)).join(" · ") : [c.sizeLabel, c.choices, extraText(c.extras)].filter(Boolean).join(" · "))}</div>
+        <div class="cline__meta">${esc(c.isOffer ? (c.parts || []).map((p) => (isEN() ? (p.en || p.ar) : p.ar)).join(" · ") : [realSize(c), c.choices, extraText(c.extras)].filter(Boolean).join(" · "))}</div>
         <div class="qty" style="margin-top:8px">
           <button data-cq="${i}:-1">−</button><span>${c.qty}</span><button data-cq="${i}:1">+</button>
         </div>
@@ -2101,7 +2115,7 @@ function renderCheckout() {
           <div class="paybox__hint" id="coProofState">${co.proof ? "" : "تقدر ترفعها بعد الطلب كمان لو حبيت"}</div>
         </div>` : ""}
       <div class="sum" style="margin-top:8px">
-        ${state.cart.map(c => `<div class="sum__row"><span>${c.qty}× ${esc(c.name)} ${c.sizeLabel ? `<small>(${esc(c.sizeLabel)})</small>` : ""}${[c.choices, extraText(c.extras)].filter(Boolean).length ? `<br><small>${esc([c.choices, extraText(c.extras)].filter(Boolean).join(" · "))}</small>` : ""}</span><b>${egp(c.unit * c.qty)}</b></div>`).join("")}
+        ${state.cart.map(c => `<div class="sum__row"><span>${c.qty}× ${esc(c.name)} ${realSize(c) ? `<small>(${esc(realSize(c))})</small>` : ""}${[c.choices, extraText(c.extras)].filter(Boolean).length ? `<br><small>${esc([c.choices, extraText(c.extras)].filter(Boolean).join(" · "))}</small>` : ""}</span><b>${egp(c.unit * c.qty)}</b></div>`).join("")}
         ${state.co && state.co.type === "delivery" ? `<div class="sum__row"><span>رسوم التوصيل</span><b>${egp(deliveryFee())}</b></div>` : ""}
         <div class="sum__row sum__row--total"><span>الإجمالي</span><b>${egp(orderTotal())}</b></div>
       </div>

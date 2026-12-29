@@ -1200,7 +1200,7 @@ function openOrderDetail(id) {
       ${o.orderNote ? `<div class="odt__line">🗒 ${esc(o.orderNote)}</div>` : ""}
       ${o.customer?.note ? `<div class="odt__line">📝 ${esc(o.customer.note)}</div>` : ""}
       <div class="ord__items odt__items">
-        ${(o.items || []).map(i => `<div><span>${i.qty}× ${esc(i.name)} ${i.sizeLabel ? `<small style="color:var(--muted)">(${esc(i.sizeLabel)})</small>` : ""}${i.choices ? `<small style="color:var(--muted)"> · ${esc(i.choices)}</small>` : ""}${i.extras ? `<small style="color:var(--muted)"> + ${esc(i.extras)}</small>` : ""}</span><span>${egp(i.line)}</span></div>`).join("")}
+        ${(o.items || []).map(i => `<div><span>${i.qty}× ${esc(i.name)} ${ordSize(i) ? `<small style="color:var(--muted)">(${esc(ordSize(i))})</small>` : ""}${i.choices ? `<small style="color:var(--muted)"> · ${esc(i.choices)}</small>` : ""}${i.extras ? `<small style="color:var(--muted)"> + ${esc(i.extras)}</small>` : ""}</span><span>${egp(i.line)}</span></div>`).join("")}
       </div>
       ${feeRow(o)}
       ${payRow(o)}
@@ -1280,7 +1280,7 @@ function renderOrders() {
         ${o.customer?.note ? `<br>📝 ${esc(o.customer.note)}` : ""}
       </div>
       <div class="ord__items">
-        ${(o.items || []).map(i => `<div><span>${i.qty}× ${esc(i.name)} ${i.sizeLabel ? `<small style="color:var(--muted)">(${esc(i.sizeLabel)})</small>` : ""}${i.choices ? `<small style="color:var(--muted)"> · ${esc(i.choices)}</small>` : ""}</span><span>${egp(i.line)}</span></div>`).join("")}
+        ${(o.items || []).map(i => `<div><span>${i.qty}× ${esc(i.name)} ${ordSize(i) ? `<small style="color:var(--muted)">(${esc(ordSize(i))})</small>` : ""}${i.choices ? `<small style="color:var(--muted)"> · ${esc(i.choices)}</small>` : ""}</span><span>${egp(i.line)}</span></div>`).join("")}
       </div>
       <div class="ord__tot">
         <b>${egp(o.total)}</b>
@@ -1289,7 +1289,9 @@ function renderOrders() {
       <div class="ord__acts">
         ${o.status === "new" ? `<button class="btn btn--maroon btn--sm" data-act="accept" data-id="${o.id}">قبول</button>` : ""}
         ${nextStatus && o.status !== "new" && o.status !== "deleted" ? `<button class="btn btn--gold btn--sm" data-act="next" data-id="${o.id}" data-next="${nextStatus}">${FB.STATUS[nextStatus].ar}</button>` : ""}
+        ${o.status === "new" ? `<button class="btn btn--line btn--sm" data-act="reject" data-id="${o.id}">رفض</button>` : ""}
         ${o.status === "deleted" ? `<button class="btn btn--line btn--sm" data-act="restore" data-id="${o.id}">رجّعه</button>` : ""}
+        ${o.status !== "deleted" ? `<button class="btn btn--line btn--sm" data-act="del" data-id="${o.id}">مسح</button>` : ""}
         <button class="btn btn--line btn--sm" data-act="print" data-what="kitchen" data-id="${o.id}">اطبع</button>
       </div>
     </article>`;
@@ -1376,6 +1378,16 @@ function feeRow(o) {
     <button class="btn btn--line btn--sm" type="button" data-feesave="${esc(o.id)}">حفظ</button>
     <span class="feeedit__sum" data-feesum="${esc(o.id)}">${egp(sub)} + ${egp(fee)} = <b>${egp(sub + fee)}</b></span>
   </div>`;
+}
+
+/* the same rule the customer's checkout uses: a size the shop never offered as
+   a choice is not printed on the order card either */
+function ordSize(i) {
+  if (!i) return "";
+  const it = (state.menu || []).find((m) => m.id === i.id);
+  const n = it ? (it.sizes || []).length : 0;
+  if (n === 1) return "";
+  return i.sizeLabel || "";
 }
 
 async function setPayment(o, next) {
@@ -3839,7 +3851,15 @@ function schedulePaint() {
   const now = $("#scNow");
   if (now) {
     const manual = b.statusBy ? `الفرع متظبط بإيد ${b.statusBy === "owner" ? "المالك" : "الفرع"} (${b.status || ""})` : "";
-    now.textContent = a.on ? `الجدولة شغّالة من ${a.from || "16:00"} لـ ${a.to || "03:00"}${manual ? " · " + manual : ""}` : (manual || "الجدولة مقفولة — الحالة اللي بتتظبط بإيد هي اللي بتمشي");
+    /* the two controls used to disagree: the button said the schedule was back
+       in charge while the line above it said it was off. One sentence now, and
+       it names the state that actually reaches the customer - including the
+       case where nothing is set and the shop therefore shows as open. */
+    now.textContent = a.on
+      ? `الجدولة شغّالة من ${a.from || "16:00"} لـ ${a.to || "03:00"}${manual ? " · " + manual : ""}`
+      : manual
+        ? `الجدولة مقفولة · ${manual}`
+        : "الجدولة مقفولة ومفيش حالة يدوية — الفرع هيبان مفتوح على الموقع. فعّل الجدولة أو ظبّط الحالة بإيد.";
   }
 }
 function wireSchedule() {
@@ -3878,7 +3898,11 @@ function wireSchedule() {
     try {
       await FB.saveBranch(b.id, { statusBy: null, statusAt: null });
       delete b.statusBy; delete b.statusAt;
-      ptoast("الحالة اليدوية اتمسحت — الجدولة بتمشي");
+      /* say what the shop will actually do next, not what the button hoped */
+      const onNow = !!(b.autoOpen && b.autoOpen.on === true);
+      ptoast(onNow
+        ? "الحالة اليدوية اتمسحت — الجدولة شغّالة"
+        : "الحالة اليدوية اتمسحت، والجدولة مقفولة — الفرع هيبان مفتوح لحد ما تفعّل الجدولة");
     } catch (e) { ptoast("مش عارف أمسح — جرّب تاني"); }
     schedulePaint();
   };
