@@ -2037,7 +2037,6 @@ function renderCheckout() {
       <div class="field"><label>الاسم</label><input id="coName" value="${esc(co.name)}" placeholder="اسمك" autocomplete="name"></div>
       <div class="field"><label>رقم الموبايل</label><input id="coPhone" value="${esc(co.phone)}" placeholder="01xxxxxxxxx" inputmode="tel" dir="ltr" autocomplete="tel"></div>
       ${co.type === "delivery" ? `<div class="field"><label>العنوان</label><textarea id="coAddr" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة">${esc(co.address)}</textarea></div>` : ""}
-      <div class="field"><label>ملاحظات (اختياري) <span class="field__en" dir="ltr">Note (optional)</span></label><textarea id="coOrderNote" rows="2" maxlength="200" placeholder="أي حاجة تخص الطلب نفسه">${esc(co.orderNote || "")}</textarea></div>
       <div class="field"><label>${L("تعليقك هنا", "Your Comments here")}</label><textarea id="coNote" placeholder="${L("أي حاجة تحب تقولها للمطبخ (اختياري)", "Anything for the kitchen (optional)")}">${esc(co.note)}</textarea></div>`;
     foot = `<div style="display:flex;gap:10px"><button class="btn btn--line" id="coBack">رجوع</button><button class="btn btn--maroon" style="flex:1" id="coNext">التالي</button></div>`;
   }
