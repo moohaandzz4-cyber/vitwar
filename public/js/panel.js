@@ -1722,9 +1722,12 @@ function openThread(uid) {
         : photo
         ? `<button class="tpmsg" type="button" data-tphoto="${esc(m.photo)}" aria-label="افتح الصورة"><img src="${esc(m.photo)}" alt="" loading="lazy"></button>`
         : esc(m.text);
-      /* the tick on a customer's message comes from the customer's own client
-         having the thread, never from a guess made here */
-      const tick = m.from === "staff" ? "" : FB.tickFor(m.at, state.chatThread, "customer");
+      /* the tick belongs on the shop's own reply, and it says what the
+         customer's client has written down: delivered when their client has the
+         thread up to this point, read when it has. A tick on the customer's own
+         message would tell the branch something it already knows - it is reading
+         it right now - so those stay bare. */
+      const tick = m.from === "staff" ? FB.tickFor(m.at, state.chatThread, "customer") : "";
       /* what the customer left on this message, so the branch sees it too */
       /* a reply carries the line it answers; messages from before this existed
          have no replyTo, and must render exactly as they did */
@@ -1786,7 +1789,7 @@ function paintThreadTicks() {
   const msgs = state.msgsNow || [];
   rows.forEach((row, i) => {
     const m = msgs[i];
-    if (!m || m.from === "staff") return;
+    if (!m || m.from !== "staff") return;
     const small = row.querySelector(".tmsg small");
     if (!small) return;
     const tick = FB.tickFor(m.at, state.chatThread, "customer");
