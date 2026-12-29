@@ -309,7 +309,8 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible{
     var sizeEl = document.querySelector("[data-appsize]");
     fetch("/apk/version.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       var sz = j && j.size && (j.size[appKey] || j.size);
-      if (verEl && j && j.version) verEl.textContent = j.version;
+      var vn = j && j.apps && j.apps[appKey] && j.apps[appKey].versionName;
+      if (verEl && (vn || (j && j.version))) verEl.textContent = vn || j.version;
       if (sizeEl && sz) sizeEl.textContent = sizeLabel(sz);
     }).catch(function () {});
     var total = parseInt(card.getAttribute("data-bytes"), 10) || 0;
