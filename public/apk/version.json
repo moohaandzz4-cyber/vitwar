@@ -1,38 +1,38 @@
 {
-  "latest": 20,
+  "latest": 21,
   "url": "https://vitwar.pages.dev/apk/",
-  "version": "1.0.8",
+  "version": "1.0.10",
   "size": {
-    "customer": 22816296,
-    "admin": 13125377,
-    "owner": 13272817
+    "customer": 22817836,
+    "admin": 13127217,
+    "owner": 13274649
   },
   "note": "تطبيق العملاء الأصلي 1.0 - المنيه والطلب والتتبع من غير متصفح",
   "schema": 2,
   "apps": {
     "customer": {
       "packageName": "com.mohand.vitwar",
-      "versionCode": 9,
-      "versionName": "1.0.8",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.8.apk",
-      "bytes": 22816296,
-      "sha256": "6e7aa643f470e22456f75d69c69cf8935eeae8d88ceed0317f9e41b2155a02a9"
+      "versionCode": 11,
+      "versionName": "1.0.10",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.10.apk",
+      "bytes": 22817836,
+      "sha256": "8948a4e6e13286ca30acfbe659ddef6ddb8985f86bf80da9212d0e489ac6396a"
     },
     "admin": {
       "packageName": "com.mohand.vadmin",
-      "versionCode": 7,
-      "versionName": "1.0.6",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-admin-1.0.6.apk",
-      "bytes": 13125377,
-      "sha256": "af12c7a16175f1588d2876d50f493b815a4efa004951bec5869db331429057d2"
+      "versionCode": 9,
+      "versionName": "1.0.8",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-admin-1.0.8.apk",
+      "bytes": 13127217,
+      "sha256": "1dd0559de558545c50df7e1859b5217c0f353b23afbaafdaf6f028b1d02c97e3"
     },
     "owner": {
       "packageName": "com.mohand.vowner",
-      "versionCode": 7,
-      "versionName": "1.0.6",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.6.apk",
-      "bytes": 13272817,
-      "sha256": "7568ace6daa204507faae46cc88f06dcf353e470199368147aaedec48c38fccf"
+      "versionCode": 9,
+      "versionName": "1.0.8",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.8.apk",
+      "bytes": 13274649,
+      "sha256": "5a1ccd1101d782346d0289240fa14c07ef8f3e96a2b9e841a4ce80d3851ac013"
     }
   }
 }
