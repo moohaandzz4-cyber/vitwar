@@ -1762,9 +1762,18 @@ function cartTotal() { return state.cart.reduce((s, c) => s + c.unit * c.qty, 0)
 /* The delivery fee is his to type in the panel, not a number in the code: the
    site reads vitwar_settings.deliveryFee on every load, so a change there shows
    up without a deploy. Pickup and cafe pickup are not charged. */
+/* The owner's panel writes this field as a number, and older records carry it
+   as text ("15"). Number("15") is 15, but a value with anything else in it - a
+   stray space, a currency word - comes back NaN and the fee becomes a free
+   delivery. Read it the way a person writes a number, and never let a character
+   turn a real fee into nothing. */
+function settingsNumber(v) {
+  const n = Number(String(v == null ? "" : v).replace(/[^\d.-]/g, ""));
+  return Number.isFinite(n) ? n : 0;
+}
 function deliveryFee() {
-  const f = Number((state.settings || {}).deliveryFee);
-  return Number.isFinite(f) && f > 0 ? f : 0;
+  const f = settingsNumber((state.settings || {}).deliveryFee);
+  return f > 0 ? f : 0;
 }
 function orderTotal() {
   const co = state.co || {};

@@ -546,16 +546,18 @@ export async function loadSettings() {
       console.warn("settings from firestore failed", e);
     }
   }
-  if (!settings || !branches) {
-    const c = localStorage.getItem(SET_KEY);
-    const cached = c ? JSON.parse(c) : { settings: {}, branches: [] };
-    return {
-      settings: settings || cached.settings || {},
-      branches: branches && branches.length ? branches : (cached.branches || [])
-    };
-  }
-  const out = { settings, branches };
-  localStorage.setItem(SET_KEY, JSON.stringify(out));
+  /* One half failing must never throw the other away. A guest the rules stop
+     from listing branches still needs the shop's settings - the delivery fee,
+     the hours, the payment methods - and a settings read that fails still needs
+     the branch list. Before this, a failed branch read emptied the settings as
+     well, and the delivery fee silently read zero on every customer's checkout. */
+  const c = localStorage.getItem(SET_KEY);
+  const cached = c ? JSON.parse(c) : { settings: {}, branches: [] };
+  const out = {
+    settings: settings && Object.keys(settings).length ? settings : (cached.settings || {}),
+    branches: branches && branches.length ? branches : (cached.branches || [])
+  };
+  if (Object.keys(out.settings).length || out.branches.length) localStorage.setItem(SET_KEY, JSON.stringify(out));
   return out;
 }
 /* The owner panel edits branches, so it asks for all of them, including the
