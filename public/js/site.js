@@ -160,7 +160,13 @@ async function init() {
      read; Firestore is only the fallback. */
   const cx = FB.cachedExtras();
   if (cx?.length) extrasLive = cx;
-  FB.loadExtrasFast().then((list) => { if (list?.length) extrasLive = list; }).catch(() => {});
+  FB.loadExtrasFast().then((list) => {
+    if (!list?.length) return;
+    extrasLive = list;
+    /* the sheet may already be open on a slow connection, and an add-on that
+       arrives after it was painted must still be there to tap */
+    try { if (state.sheet && document.querySelector("#itemSheet.on")) renderItemSheet(); } catch (e) {}
+  }).catch(() => {});
   /* the branch panel's «على الموقع دلوقتي»: one quiet write a minute while the
      tab is in front, so the number is people, not page loads */
   FB.pingPresence(state.co.branchId);
@@ -1608,11 +1614,34 @@ function renderItemSheet() {
       ${c.required && !choices[ci] ? `<p class="opt__hint">${L(`لازم تختار ${esc(String(c.label || "").replace(/^اختار\s+/, ""))} الأول عشان تقدر تضيفه للسلة`, `Pick ${esc(t(String(c.label || "").replace(/^اختار\s+/, "")))} first so you can add it to the cart`)}</p>` : ""}
     </div>`).join("");
 
+  /* The add-ons belong to the item sheet: they are what a customer adds on top
+     of a waffle, priced on the same total. The list is the live one the shop
+     edits in the panel, grouped by the group the owner typed, and an add-on the
+     shop marked out is shown and not selectable. This block was lost in the
+     v6.181 rewrite and the handlers below were left pointing at buttons that no
+     longer existed, so nothing an owner added could be bought. */
+  const extraGroups = [...new Set(liveExtras().map(e => e.g).filter(Boolean))];
+  const activeGroup = state.sheet.group || extraGroups[0];
+  const extrasHTML = extraGroups.length ? `
+    <div class="opt">
+      <div class="opt__label">${t("إضافات")} <em>${t("اختياري")}</em></div>
+      ${extraGroups.length > 1 ? `<div class="chips" style="margin-bottom:10px">
+        ${extraGroups.map(g => `<button class="chip ${g === activeGroup ? "on" : ""}" data-eg="${esc(g)}">${esc(g)}</button>`).join("")}
+      </div>` : ""}
+      <div class="chips">
+        ${liveExtras().filter(e => e.g === activeGroup).map(e => {
+          const on = extras.some(x => x.n === e.n);
+          const out = extraState(e) === "out";
+          return `<button class="chip ${on ? "on" : ""}" data-extra="${esc(e.n)}"${out ? " disabled" : ""}>${esc(e.n)} <small>+${e.p}</small></button>`;
+        }).join("")}
+      </div>
+    </div>` : "";
+
   $("#isBody").innerHTML = `
     <div class="isheet__hero"><img src="/assets/${esc(it.img || imgFor(cat || { id: it.cat }))}" alt="" data-cat="${esc(it.cat)}" onerror="imgFallback(this)"></div>
     <p class="isheet__sub" style="font-size:14px">${esc(itemDesc(it))}</p>
     ${it.note ? `<p class="isheet__note">${esc(it.note)}</p>` : ""}
-    ${sizeHTML}${choiceHTML}
+    ${sizeHTML}${choiceHTML}${extrasHTML}
     <div class="opt" style="display:flex;align-items:center;justify-content:space-between">
       <div class="opt__label" style="margin:0">${t("الكمية")}</div>
       <div class="qty">
