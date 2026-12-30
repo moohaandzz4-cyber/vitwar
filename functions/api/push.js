@@ -172,7 +172,9 @@ async function notify(sa, me, body) {
   try { devices = await saQuery(sa, COLLECTION); } catch (e) { return json({ error: "devices-read" }, 502); }
   devices = devices.filter((d) => {
     if (!d.token) return false;
-    if (kind === "order_status") return d.role === "customer" && String(d.uid || "") === customerUid;
+    /* the person who placed the order hears about it on their own phone, at
+       whatever role that phone registered with */
+    if (kind === "order_status") return String(d.uid || "") === customerUid;
     return (d.role === "admin" || d.role === "owner")
       && (!d.branchId || d.branchId === "all" || d.branchId === branchId);
   }).slice(0, MAX_DEVICES);
@@ -309,7 +311,10 @@ async function chatNotify(sa, me, body) {
       if (!branchId) return true;
       return !d.branchId || d.branchId === "all" || d.branchId === branchId;
     }
-    return d.role === "customer" && String(d.uid || "") === chatUid;
+    /* The reply goes to the phone that asked, whatever app it signed in from.
+       The owner asking from the customer app is registered as an owner device,
+       and matching only role "customer" left that question unanswered. */
+    return String(d.uid || "") === chatUid;
   }).slice(0, MAX_DEVICES);
 
   const data = { kind: "chat", chatUid, from, route: "chat", text: String(msg.text || "").slice(0, 120) };
