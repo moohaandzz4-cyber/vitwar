@@ -645,12 +645,18 @@ export async function deleteCat(id) {
  */
 const EXTRAS_KEY = "vitwar_extras_v1";
 
+/* One shape for the add-ons, whether they came from the published copy or
+   straight from the database: a deleted add-on never reaches a customer, and
+   the order the owner set is the order on the page. */
+function shapeExtras(rows) {
+  return rows.filter(x => !x.deleted)
+    .sort((a, b) => (Number(a.order ?? 9999) - Number(b.order ?? 9999)) || String(a.g || "").localeCompare(String(b.g || "")));
+}
+
 export async function loadExtras() {
   try {
     const snap = await getDocs(collection(db, "vitwar_extras"));
-    const list = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-      .filter(x => !x.deleted)
-      .sort((a, b) => (Number(a.order ?? 9999) - Number(b.order ?? 9999)) || String(a.g || "").localeCompare(String(b.g || "")));
+    const list = shapeExtras(snap.docs.map(d => ({ id: d.id, ...d.data() })));
     if (list.length) {
       localStorage.setItem(EXTRAS_KEY, JSON.stringify({ list, at: Date.now() }));
       return list;
@@ -661,6 +667,24 @@ export async function loadExtras() {
   try { return (JSON.parse(c).list || []); } catch (e) { return null; }
 }
 
+/* The shop reads the add-ons from the published copy - the same KV file the menu
+   comes from - so opening the page costs no database reads for them. Firestore
+   stays the fallback, and the panel keeps calling loadExtras() so an edit shows
+   there the moment it is saved. */
+export async function loadExtrasFast() {
+  try {
+    const pub = await published();
+    if (pub && Array.isArray(pub.extras)) {
+      const list = shapeExtras(pub.extras);
+      if (list.length) {
+        localStorage.setItem(EXTRAS_KEY, JSON.stringify({ list, at: Date.now() }));
+        return list;
+      }
+    }
+  } catch (e) { console.warn("extras from published failed", e); }
+  return loadExtras();
+}
+
 export function cachedExtras() {
   const c = localStorage.getItem(EXTRAS_KEY);
   if (!c) return null;
@@ -669,13 +693,14 @@ export function cachedExtras() {
 
 export async function saveExtra(id, data) {
   const body = { ...data, updatedAt: serverTimestamp() };
-  if (id) { await setDoc(doc(db, "vitwar_extras", id), body, { merge: true }); return id; }
+  if (id) { await setDoc(doc(db, "vitwar_extras", id), body, { merge: true }); republish(); return id; }
   const ref = doc(collection(db, "vitwar_extras"));
   await setDoc(ref, { ...body, createdAt: serverTimestamp() });
+  republish();
   return ref.id;
 }
 
-export async function deleteExtra(id) { await deleteDoc(doc(db, "vitwar_extras", id)); }
+export async function deleteExtra(id) { await deleteDoc(doc(db, "vitwar_extras", id)); republish(); }
 
 /* Menu items. Same story: the site reads them from vitwar_menu, but nothing
    could create or remove one from the panel. */

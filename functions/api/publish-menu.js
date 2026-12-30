@@ -1,6 +1,6 @@
 /* POST /api/publish-menu
-   Rebuilds the document customers are served from: the menu, its categories and
-   the shop's settings, read fresh from Firestore and written to KV.
+   Rebuilds the document customers are served from: the menu, its categories, the
+   add-ons and the shop's settings, read fresh from Firestore and written to KV.
 
    The panel asks for this after it saves an item, a category or a setting, and
    never waits for the answer - a save must not depend on a publish. What is
@@ -66,10 +66,11 @@ export async function onRequestPost({ request, env }) {
   }
   if (!staff) return json({ ok: false, error: "not-staff" }, 403);
 
-  let items = [], cats = [], settings = {};
+  let items = [], cats = [], extras = [], settings = {};
   try {
     items = await all(sa, "vitwar_menu");
     cats = await all(sa, "vitwar_cats");
+    extras = await all(sa, "vitwar_extras");
     settings = (await saGet(sa, "vitwar_settings/app")) || {};
   } catch (e) {
     return json({ ok: false, error: String(e.message || e) }, 502);
@@ -84,6 +85,7 @@ export async function onRequestPost({ request, env }) {
     stamp: new Date().toISOString(),
     items: items.map(clean),
     cats: cats.map(clean),
+    extras: extras.map(clean),
     settings: clean(settings),
   };
   const body = JSON.stringify(payload);
@@ -92,7 +94,7 @@ export async function onRequestPost({ request, env }) {
   } catch (e) {
     return json({ ok: false, error: "kv-write" }, 502);
   }
-  return json({ ok: true, items: payload.items.length, cats: payload.cats.length, bytes: body.length, stamp: payload.stamp });
+  return json({ ok: true, items: payload.items.length, cats: payload.cats.length, extras: payload.extras.length, bytes: body.length, stamp: payload.stamp });
 }
 
 export async function onRequest({ request, env }) {

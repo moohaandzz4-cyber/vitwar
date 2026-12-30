@@ -154,11 +154,13 @@ async function init() {
   const cm = FB.cachedMenu();
   if (cm?.items?.length) { state.items = cm.items; state.cats = cm.cats?.length ? cm.cats : CATEGORIES; renderMenu(state.items); }
 
-  /* add-ons: the cached list first so the sheet opens instantly, then the live
-     one, which is what the owner edits in the panel */
+  /* add-ons: the cached list first so the sheet opens instantly, then the
+     published copy, which is what the owner edits in the panel. The published
+     copy is the same KV file the menu comes from, so this costs no database
+     read; Firestore is only the fallback. */
   const cx = FB.cachedExtras();
   if (cx?.length) extrasLive = cx;
-  FB.loadExtras().then((list) => { if (list?.length) extrasLive = list; }).catch(() => {});
+  FB.loadExtrasFast().then((list) => { if (list?.length) extrasLive = list; }).catch(() => {});
   /* the branch panel's «على الموقع دلوقتي»: one quiet write a minute while the
      tab is in front, so the number is people, not page loads */
   FB.pingPresence(state.co.branchId);
@@ -194,7 +196,9 @@ async function init() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") maybeAskReview();
   });
-  FB.loadReviews(200).then((l) => { renderReviews(l); observeReveal(); }).catch(() => {});
+  /* twelve, not two hundred: every review is a document read on a free-tier
+     project, and the page shows the newest ones anyway */
+  FB.loadReviews(12).then((l) => { renderReviews(l); observeReveal(); }).catch(() => {});
   loadMsgs();
   paintOrdersDot();
 
