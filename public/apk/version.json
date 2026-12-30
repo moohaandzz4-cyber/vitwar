@@ -16,7 +16,7 @@
       "versionName": "1.0.0",
       "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.0.apk",
       "bytes": 22730672,
-      "sha256": "ac594260de49c8aa831d753384d81011dcad64b777ebddf15b4912c3ea4e4201"
+      "sha256": "33992a6cbd38e7777af0ca0432046eed1735c934a17e435c7748321bf115b8cb"
     },
     "admin": {
       "packageName": "com.mohand.vadmin",
@@ -32,7 +32,7 @@
       "versionName": "1.0.0",
       "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.0.apk",
       "bytes": 13187193,
-      "sha256": "324683cb30fd35f9028db02064291911dea8e41c0c5391538b0b5d07332cc07b"
+      "sha256": "09f359f1c01da65be61e76db19ca8a62dd6b4e2a74bbfd98b289258283c49377"
     }
   }
 }
