@@ -21,7 +21,7 @@
 
 import {
   json, PROJECT, serviceAccount, whoIs, V, saGet, saPatch, saDelete, saQuery, fcmSend,
-  accessToken, cairo, cairoMidnight, egp,
+  accessToken, valueOf, cairo, cairoMidnight, egp,
 } from "./_core.js";
 
 const COLLECTION = "vitwar_devices";
@@ -78,6 +78,9 @@ async function register(request, sa, me, body) {
   const r = await saPatch(sa, COLLECTION + "/" + encodeURIComponent(token), fields,
     ["token", "role", "platform", "branchId", "uid", "ua", "updatedAt", "lastSeen"]);
   if (!r.ok) return json({ error: "register-failed", detail: r.status }, 502);
+  /* the registration is the answer; the catch-up is a courtesy that must never
+     turn a working registration into a failed one */
+  try { await catchUp(sa, { token, role, branchId: fields.branchId.stringValue, uid: me.uid }); } catch (e) {}
   return json({ ok: true, role, platform: fields.platform.stringValue });
 }
 
@@ -336,15 +339,17 @@ async function orderDelete(sa, me, body) {
   /* the owner deleting their own order is not news to the owner */
   if (staff.role === "owner") return json({ ok: true, kind: "order_delete", sent: 0, devices: 0, note: "own-action" });
   if (order.pushedDeleteAt) return json({ error: "already_sent" }, 409);
-  const claim = await saPatch(sa, "vitwar_orders/" + encodeURIComponent(orderId),
-    { pushedDeleteAt: V.ts(Date.now()) }, ["pushedDeleteAt"], { updateTime: order.updateTime });
-  if (!claim.ok) return json({ error: claim.status === 409 ? "already_sent" : "claim-failed", status: claim.status }, 409);
-
   let devices = [];
   try { devices = await saQuery(sa, COLLECTION); } catch (e) { return json({ error: "devices-read" }, 502); }
   devices = devices.filter((d) => d.token && d.role === "owner").slice(0, MAX_DEVICES);
   const data = { kind: "order_delete", orderId, num: String(order.num || ""), branchId, route: "orders", by: String(staff.email || staff.username || "") };
+  /* same rule as a chat message: nothing is marked sent until there is a phone
+     to send it to, so a delete made while the owner's phone is unregistered is
+     still news when the phone comes back */
   if (!devices.length) return json({ ok: true, kind: "order_delete", sent: 0, devices: 0, note: "no-devices" });
+  const claim = await saPatch(sa, "vitwar_orders/" + encodeURIComponent(orderId),
+    { pushedDeleteAt: V.ts(Date.now()) }, ["pushedDeleteAt"], { updateTime: order.updateTime });
+  if (!claim.ok) return json({ error: claim.status === 409 ? "already_sent" : "claim-failed", status: claim.status }, 409);
   return sendAll(sa, devices, data, "order_delete");
 }
 
@@ -381,6 +386,58 @@ async function appUpdate(sa, me, env, request, body) {
 }
 
 /* one send loop, so every kind prunes the same way and reports the same shape */
+/* Messages live in a subcollection of the chat, and the top-level query helper
+   cannot reach one: this asks the chat's own path for its documents. */
+async function subDocs(sa, path, pageSize) {
+  const at = await accessToken(sa);
+  const r = await fetch("https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents/" +
+    path + "?pageSize=" + (pageSize || 20), { headers: { authorization: "Bearer " + at } });
+  if (!r.ok) return [];
+  const j = await r.json().catch(() => ({}));
+  return (j.documents || []).map((d) => {
+    const o = { id: String(d.name || "").split("/").pop(), updateTime: d.updateTime };
+    for (const k of Object.keys(d.fields || {})) o[k] = valueOf(d.fields[k]);
+    return o;
+  });
+}
+
+/* A phone that registers now should not miss what arrived while nobody was
+   listening. The last day's unclaimed messages go out to the device that just
+   arrived - and only those: a week of old conversations landing on a lock
+   screen at once reads as a broken app, not as a shop answering.
+
+   The claim is what makes this safe to run on every registration: a message is
+   marked pushed before it is sent, so two phones registering together cannot
+   both send the same words. */
+const CATCHUP_MS = 24 * 60 * 60 * 1000;
+const CATCHUP_CHATS = 10;
+const CATCHUP_PER_CHAT = 3;
+
+async function catchUp(sa, dev) {
+  const role = String(dev.role || "");
+  const since = Date.now() - CATCHUP_MS;
+  let chats = [];
+  try { chats = await saQuery(sa, "vitwar_chats"); } catch (e) { return; }
+  if (role === "customer") chats = chats.filter((c) => c.id === dev.uid);
+  else if (role === "admin") chats = chats.filter((c) => !dev.branchId || dev.branchId === "all" || String(c.branchId || "") === String(dev.branchId));
+  chats = chats.slice(0, CATCHUP_CHATS);
+  for (const chat of chats) {
+    const msgs = await subDocs(sa, "vitwar_chats/" + encodeURIComponent(chat.id) + "/messages", 30);
+    const wanted = msgs
+      .filter((m) => m && !m.pushedAt && Number(m.at || 0) > since && m.kind !== "broadcast" && m.broadcast !== true)
+      .filter((m) => (role === "customer" ? String(m.from || "customer") !== "customer" : String(m.from || "customer") === "customer"))
+      .sort((a, b) => Number(a.at || 0) - Number(b.at || 0))
+      .slice(-CATCHUP_PER_CHAT);
+    for (const m of wanted) {
+      const path = "vitwar_chats/" + encodeURIComponent(chat.id) + "/messages/" + encodeURIComponent(m.id);
+      const claim = await saPatch(sa, path, { pushedAt: V.ts(Date.now()) }, ["pushedAt"], { updateTime: m.updateTime });
+      if (!claim.ok) continue;
+      const data = { kind: "chat", chatUid: chat.id, from: String(m.from || "customer"), route: "chat", text: String(m.text || "").slice(0, 120) };
+      await sendAll(sa, [dev], data, "chat");
+    }
+  }
+}
+
 async function sendAll(sa, devices, data, kind) {
   let sent = 0, failed = 0, pruned = 0;
   const errors = [];
