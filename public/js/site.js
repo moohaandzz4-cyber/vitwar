@@ -3697,7 +3697,7 @@ function openDeepLinkedItem() {
   const again = dl.querySelector(".apkdl__again");
   const open = dl.querySelector(".apkdl__open");
   const url = btn.getAttribute("href");
-  const name = btn.getAttribute("download") || "vitwar-customer-1.0.1.apk";
+  const name = btn.getAttribute("download") || "vitwar-customer-1.0.2.apk";
   /* the total comes from the response content-length; there is no
      hardcoded size to fall out of date after a rebuild */
   let total = 0;
