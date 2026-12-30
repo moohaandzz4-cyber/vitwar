@@ -295,9 +295,6 @@ async function chatNotify(sa, me, body) {
   } else {
     if (!staff) return json({ error: "not-staff" }, 403);
   }
-  const claim = await saPatch(sa, path, { pushedAt: V.ts(Date.now()) }, ["pushedAt"], { updateTime: msg.updateTime });
-  if (!claim.ok) return json({ error: claim.status === 409 ? "already_sent" : "claim-failed", status: claim.status }, 409);
-
   const chat = await saGet(sa, "vitwar_chats/" + encodeURIComponent(chatUid)).catch(() => null);
   const branchId = String((chat && chat.branchId) || "");
   let devices = [];
@@ -313,7 +310,13 @@ async function chatNotify(sa, me, body) {
   }).slice(0, MAX_DEVICES);
 
   const data = { kind: "chat", chatUid, from, route: "chat", text: String(msg.text || "").slice(0, 120) };
+  /* A message with nowhere to go is not a message that was sent. The claim is
+     taken only once there is a device to carry it: claiming first marked every
+     message sent while no phone was registered, and those messages could never
+     be delivered afterwards, not even when a phone registered a minute later. */
   if (!devices.length) return json({ ok: true, kind: "chat", sent: 0, devices: 0, note: "no-devices" });
+  const claim = await saPatch(sa, path, { pushedAt: V.ts(Date.now()) }, ["pushedAt"], { updateTime: msg.updateTime });
+  if (!claim.ok) return json({ error: claim.status === 409 ? "already_sent" : "claim-failed", status: claim.status }, 409);
   return sendAll(sa, devices, data, "chat");
 }
 
