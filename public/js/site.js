@@ -147,8 +147,9 @@ async function init() {
     if (settings && Object.keys(settings).length) { state.settings = { ...state.settings, ...settings }; applyStyleSetting(); }
     if (branches?.length) { state.branches = branches; renderBranches(branches); showQuickFab(); }
     renderStatus();
+    /* TEMPORARY DIAGNOSTIC - removed in the next build */
     if (state.settings.instapay) state.instapay = state.settings.instapay;
-  }).catch(() => {});
+  }).catch((e) => { console.warn("settings", e); });
 
   const cm = FB.cachedMenu();
   if (cm?.items?.length) { state.items = cm.items; state.cats = cm.cats?.length ? cm.cats : CATEGORIES; renderMenu(state.items); }

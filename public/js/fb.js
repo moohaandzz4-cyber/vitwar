@@ -516,18 +516,46 @@ export function cachedMenu() {
 }
 
 export async function loadSettings() {
+  /* This function decides what the shop's settings are, and a caller that
+     awaits it has no way to carry on without them: a throw here used to take
+     the whole settings object with it, so the delivery fee, the hours and the
+     payment methods all read as absent and a fee of 15 became a free delivery.
+     It therefore never throws - it answers with the best copy it has. */
+  try {
+    return await loadSettingsInner();
+  } catch (e) {
+    console.warn("settings load failed", e);
+    const c = localStorage.getItem(SET_KEY);
+    const cached = c ? (() => { try { return JSON.parse(c); } catch (e2) { return {}; } })() : {};
+    return { settings: cached.settings || {}, branches: cached.branches || [] };
+  }
+}
+
+/* A read that never settles is the same as a failed one to a customer waiting
+   on a total, and Firestore's own read can sit there when the device is offline
+   or the rules refuse it. Every await in here is raced against this, so the
+   settings are answered with the best copy available instead of never. */
+function within(promise, ms, fallback) {
+  return Promise.race([
+    Promise.resolve(promise).catch(() => fallback),
+    new Promise((res) => setTimeout(() => res(fallback), ms)),
+  ]);
+}
+
+async function loadSettingsInner() {
   /* The settings come from the published document when it is there: it is the
      same document the panel writes. The branches stay live, because a branch
      opens and closes during the day and the customer has to see that now. Each
      half is allowed to fail on its own - a Firestore read that fails today takes
      the whole thing down to the cached copy, and this must not be worse. */
-  const pub = await published();
+  const pub = await within(published(), 4000, null);
   let branches = null;
   try {
     /* branches decide whether the shop can take an order at all, so they are
        asked of the server and not of this client's cache: a stale branch list
        shows a customer a branch that has been hidden or deleted */
-    const b = await getDocsFromServer(collection(db, "vitwar_branches")).catch(() => getDocs(collection(db, "vitwar_branches")));
+    const b = await within(getDocsFromServer(collection(db, "vitwar_branches")).catch(() => getDocs(collection(db, "vitwar_branches"))), 4000, null);
+    if (!b) throw new Error("branches-timeout");
     /* A branch the owner has hidden or removed must not reach the site: the
        filter lives here so every surface that reads branches gets the same
        list, and the panel asks for the full list through listBranches(). */
@@ -540,7 +568,7 @@ export async function loadSettings() {
   let settings = pub && pub.settings ? pub.settings : null;
   if (!settings) {
     try {
-      const s = await getDoc(doc(db, "vitwar_settings", "app"));
+      const s = await within(getDoc(doc(db, "vitwar_settings", "app")), 4000, null);
       settings = s.exists() ? s.data() : {};
     } catch (e) {
       console.warn("settings from firestore failed", e);
