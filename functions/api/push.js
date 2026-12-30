@@ -438,6 +438,23 @@ async function catchUp(sa, dev) {
   }
 }
 
+/* A phone that signs out should stop hearing the shop. The row is deleted by
+   its token, and only by the account it belongs to: a device can no more
+   unregister another person's phone than it can claim one. The owner may clear
+   any device in the shop, because the shop's own phones are his to manage. */
+async function unregister(sa, me, body) {
+  const token = String(body.token || "").trim();
+  if (token.length < 20 || token.length > 4096) return json({ error: "bad-token" }, 400);
+  const dev = await saGet(sa, COLLECTION + "/" + encodeURIComponent(token)).catch(() => null);
+  if (!dev) return json({ ok: true, deleted: false, note: "no-such-device" });
+  let isOwner = false;
+  try { const staff = await saGet(sa, "vitwar_staff/" + me.uid); isOwner = !!(staff && staff.role === "owner"); } catch (e) {}
+  if (String(dev.uid || "") !== String(me.uid) && !isOwner) return json({ error: "not-your-device" }, 403);
+  const gone = await saDelete(sa, COLLECTION + "/" + encodeURIComponent(token));
+  if (!gone) return json({ error: "delete-failed" }, 502);
+  return json({ ok: true, deleted: true });
+}
+
 async function sendAll(sa, devices, data, kind) {
   let sent = 0, failed = 0, pruned = 0;
   const errors = [];
@@ -480,6 +497,7 @@ export async function onRequestPost({ request, env }) {
     if (kind === "order_delete") return orderDelete(sa, me, body);
     return notify(sa, me, body);
   }
+  if (action === "unregister") return unregister(sa, me, body);
   if (action === "app_update") return appUpdate(sa, me, env, request, body);
   return json({ error: "bad-action" }, 400);
 }
