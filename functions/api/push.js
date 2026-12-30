@@ -317,15 +317,21 @@ async function chatNotify(sa, me, body) {
     return String(d.uid || "") === chatUid;
   }).slice(0, MAX_DEVICES);
 
-  const data = { kind: "chat", chatUid, from, route: "chat", text: String(msg.text || "").slice(0, 120) };
-  /* A message with nowhere to go is not a message that was sent. The claim is
-     taken only once there is a device to carry it: claiming first marked every
-     message sent while no phone was registered, and those messages could never
-     be delivered afterwards, not even when a phone registered a minute later. */
+  const data = { kind: "chat", chatUid, dir: from, route: "chat", text: String(msg.text || "").slice(0, 120) };
+  /* A message with nowhere to go is not a message that was sent. */
   if (!devices.length) return json({ ok: true, kind: "chat", sent: 0, devices: 0, note: "no-devices" });
-  const claim = await saPatch(sa, path, { pushedAt: V.ts(Date.now()) }, ["pushedAt"], { updateTime: msg.updateTime });
-  if (!claim.ok) return json({ error: claim.status === 409 ? "already_sent" : "claim-failed", status: claim.status }, 409);
-  return sendAll(sa, devices, data, "chat");
+  /* Send first, then mark. Claiming before the send made a refused push look
+     delivered: FCM answered 400 on every chat message, because the data key
+     "from" is reserved, and nothing on the message said so. The result FCM
+     gave back is stored on the message either way. */
+  const r = await deliver(sa, devices, data);
+  if (!r.sent) {
+    const why = String(r.status || 0) + " " + String(r.errors[0] || "");
+    await saPatch(sa, path, { pushError: V.s(why), pushTriedAt: V.ts(Date.now()) }, ["pushError", "pushTriedAt"], {});
+    return json({ ok: false, kind: "chat", sent: 0, failed: r.failed, pruned: r.pruned, devices: devices.length, errors: r.errors, status: r.status }, 502);
+  }
+  await saPatch(sa, path, { pushedAt: V.ts(Date.now()), pushError: V.s(""), pushStatus: V.s(String(r.status || 200)) }, ["pushedAt", "pushError", "pushStatus"], {});
+  return json({ ok: true, kind: "chat", sent: r.sent, failed: r.failed, pruned: r.pruned, devices: devices.length, errors: r.errors, status: r.status });
 }
 
 /* A deletion is a state in this shop, not a hole, so nobody loses an order
@@ -435,10 +441,15 @@ async function catchUp(sa, dev) {
       .slice(-CATCHUP_PER_CHAT);
     for (const m of wanted) {
       const path = "vitwar_chats/" + encodeURIComponent(chat.id) + "/messages/" + encodeURIComponent(m.id);
-      const claim = await saPatch(sa, path, { pushedAt: V.ts(Date.now()) }, ["pushedAt"], { updateTime: m.updateTime });
-      if (!claim.ok) continue;
-      const data = { kind: "chat", chatUid: chat.id, from: String(m.from || "customer"), route: "chat", text: String(m.text || "").slice(0, 120) };
-      await sendAll(sa, [dev], data, "chat");
+      const data = { kind: "chat", chatUid: chat.id, dir: String(m.from || "customer"), route: "chat", text: String(m.text || "").slice(0, 120) };
+      /* the same rule as the live route: the mark follows a send FCM accepted,
+         and a refusal is written on the message instead of being swallowed */
+      const r = await deliver(sa, [dev], data);
+      if (!r.sent) {
+        await saPatch(sa, path, { pushError: V.s(String(r.status || 0) + " " + String(r.errors[0] || "")), pushTriedAt: V.ts(Date.now()) }, ["pushError", "pushTriedAt"], {});
+        continue;
+      }
+      await saPatch(sa, path, { pushedAt: V.ts(Date.now()), pushError: V.s(""), pushStatus: V.s(String(r.status || 200)) }, ["pushedAt", "pushError", "pushStatus"], {});
     }
   }
 }
@@ -460,8 +471,10 @@ async function unregister(sa, me, body) {
   return json({ ok: true, deleted: true });
 }
 
-async function sendAll(sa, devices, data, kind) {
-  let sent = 0, failed = 0, pruned = 0;
+/* The send itself, with the numbers FCM gave back. The caller decides what to
+   record: a refused send is not a delivered one. */
+async function deliver(sa, devices, data) {
+  let sent = 0, failed = 0, pruned = 0, status = 0;
   const errors = [];
   for (let i = 0; i < devices.length; i += BATCH) {
     const chunk = devices.slice(i, i + BATCH);
@@ -469,6 +482,7 @@ async function sendAll(sa, devices, data, kind) {
       d, r: await fcmSend(sa, { token: d.token, data, android: { priority: "high" }, webpush: { headers: { Urgency: "high", TTL: "3600" } } }),
     })));
     for (const { d, r } of results) {
+      status = r.status || status;
       if (r.ok) { sent++; continue; }
       failed++;
       if (errors.length < 5) errors.push(r.code || r.status);
@@ -477,7 +491,12 @@ async function sendAll(sa, devices, data, kind) {
       }
     }
   }
-  return json({ ok: true, kind, sent, failed, pruned, devices: devices.length, errors });
+  return { sent, failed, pruned, status, errors };
+}
+
+async function sendAll(sa, devices, data, kind) {
+  const r = await deliver(sa, devices, data);
+  return json({ ok: true, kind, sent: r.sent, failed: r.failed, pruned: r.pruned, devices: devices.length, errors: r.errors, status: r.status });
 }
 
 export async function onRequestPost({ request, env }) {
