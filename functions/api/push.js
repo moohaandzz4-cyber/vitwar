@@ -48,6 +48,8 @@ function devicePayload(token, msg, id) {
       tag: "vt-msg-" + id,
       icon: "/assets/icon-192.png",
     },
+    notification: { title: emoji ? emoji + " " + title : title, body },
+    android: { priority: "high", notification: { sound: "default" } },
     webpush: { headers: { Urgency: "high", TTL: "3600" } },
   };
 }
@@ -182,12 +184,19 @@ async function notify(sa, me, body) {
   if (!devices.length) return json({ ok: true, kind, sent: 0, devices: 0, note: "no-devices" });
 
   const data = { kind, orderId, num, status, route: "track" };
+  /* The words the phone shows. A notification with no body told the shop owner
+     only that something happened; this says which order and for how much. */
+  const money = Number(order.total || 0);
+  const STATUS_AR = { new: "طلب جديد", accepted: "تم القبول", preparing: "بيتجهّز", ready: "جاهز", on_way: "في الطريق", done: "تم التسليم", rejected: "مرفوض" };
+  const note = kind === "order_new"
+    ? { title: "ڤيتوار", body: "طلب جديد #" + num + " — " + money + " ج.م" }
+    : { title: "ڤيتوار", body: "طلب #" + num + " — " + (STATUS_AR[status] || status) };
   let sent = 0, failed = 0, pruned = 0;
   const errors = [];
   for (let i = 0; i < devices.length; i += BATCH) {
     const chunk = devices.slice(i, i + BATCH);
     const results = await Promise.all(chunk.map(async (d) => ({
-      d, r: await fcmSend(sa, { token: d.token, data, android: { priority: "high" }, webpush: { headers: { Urgency: "high", TTL: "3600" } } }),
+      d, r: await fcmSend(sa, pushMessage(d.token, data, note)),
     })));
     for (const { d, r } of results) {
       if (r.ok) { sent++; continue; }
@@ -324,7 +333,7 @@ async function chatNotify(sa, me, body) {
      delivered: FCM answered 400 on every chat message, because the data key
      "from" is reserved, and nothing on the message said so. The result FCM
      gave back is stored on the message either way. */
-  const r = await deliver(sa, devices, data);
+  const r = await deliver(sa, devices, data, { title: "ڤيتوار", body: String(msg.text || "") });
   if (!r.sent) {
     const why = String(r.status || 0) + " " + String(r.errors[0] || "");
     await saPatch(sa, path, { pushError: V.s(why), pushTriedAt: V.ts(Date.now()) }, ["pushError", "pushTriedAt"], {});
@@ -444,7 +453,7 @@ async function catchUp(sa, dev) {
       const data = { kind: "chat", chatUid: chat.id, dir: String(m.from || "customer"), route: "chat", text: String(m.text || "").slice(0, 120) };
       /* the same rule as the live route: the mark follows a send FCM accepted,
          and a refusal is written on the message instead of being swallowed */
-      const r = await deliver(sa, [dev], data);
+      const r = await deliver(sa, [dev], data, { title: "ڤيتوار", body: String(m.text || "") });
       if (!r.sent) {
         await saPatch(sa, path, { pushError: V.s(String(r.status || 0) + " " + String(r.errors[0] || "")), pushTriedAt: V.ts(Date.now()) }, ["pushError", "pushTriedAt"], {});
         continue;
@@ -473,13 +482,29 @@ async function unregister(sa, me, body) {
 
 /* The send itself, with the numbers FCM gave back. The caller decides what to
    record: a refused send is not a delivered one. */
-async function deliver(sa, devices, data) {
+function pushMessage(token, data, note) {
+  const msg = {
+    token,
+    data,
+    android: { priority: "high", notification: { sound: "default" } },
+    webpush: { headers: { Urgency: "high", TTL: "3600" } },
+  };
+  /* A data-only message is drawn by the app, and until the app draws one the
+     phone shows the app's name and nothing else. The notification block makes
+     Android show the words the shop actually sent, on the default channel from
+     the manifest - channel_id is deliberately left out because the manifest's
+     channel is the only one that exists on every phone. */
+  if (note && (note.title || note.body)) msg.notification = { title: String(note.title || "ڤيتوار").slice(0, 200), body: String(note.body || "").slice(0, 1000) };
+  return msg;
+}
+
+async function deliver(sa, devices, data, note) {
   let sent = 0, failed = 0, pruned = 0, status = 0;
   const errors = [];
   for (let i = 0; i < devices.length; i += BATCH) {
     const chunk = devices.slice(i, i + BATCH);
     const results = await Promise.all(chunk.map(async (d) => ({
-      d, r: await fcmSend(sa, { token: d.token, data, android: { priority: "high" }, webpush: { headers: { Urgency: "high", TTL: "3600" } } }),
+      d, r: await fcmSend(sa, pushMessage(d.token, data, note)),
     })));
     for (const { d, r } of results) {
       status = r.status || status;
