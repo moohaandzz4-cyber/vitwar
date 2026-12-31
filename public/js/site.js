@@ -385,15 +385,19 @@ function renderStatus() {
      the schedule agreed, and a busy branch never showed at all. */
   const states = list.map(b => (b.open === false ? "closed" : effectiveStatus(b)));
   const isOpen = states.some(st => st !== "closed");
-  const dot = $("#statusDot"), t = $("#statusTxt"), sub = $("#statusSub");
+  /* Not named "t": that is the translation function, and a local "t" shadowing it
+     made t.textContent = t("...") call a DOM element. It threw on every load, and
+     because init() is a chain the throw took every binding below it - the cart,
+     the overlay, the X on every sheet and the chat - with it. */
+  const dot = $("#statusDot"), txt = $("#statusTxt"), sub = $("#statusSub");
   bar.hidden = false;
   if (isOpen) {
     dot.className = "statusbar__dot is-open";
-    t.textContent = t("مفتوح دلوقتي · بنستقبل طلبات");
+    txt.textContent = t("مفتوح دلوقتي · بنستقبل طلبات");
     sub.textContent = hoursOfOpen;
   } else {
     dot.className = "statusbar__dot is-shut";
-    t.textContent = t("مقفول دلوقتي");
+    txt.textContent = t("مقفول دلوقتي");
     sub.textContent = hoursOfAny ? L(`بنفتح ${hoursOfAny}`, `We open ${hoursOfAny}`) : "";
   }
 }
