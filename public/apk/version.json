@@ -1,9 +1,9 @@
 {
-  "latest": 23,
+  "latest": 24,
   "url": "https://vitwar.pages.dev/apk/",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "size": {
-    "customer": 23850682,
+    "customer": 23833683,
     "admin": 13683892,
     "owner": 13771293
   },
@@ -12,11 +12,11 @@
   "apps": {
     "customer": {
       "packageName": "com.mohand.vitwar",
-      "versionCode": 12,
-      "versionName": "1.0.11",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.11.apk",
-      "bytes": 23850682,
-      "sha256": "02a00f6e3b7ec626c587f1e95f89d1693e10d263646d154b08b71a93fc15a3f1"
+      "versionCode": 13,
+      "versionName": "1.0.12",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.12.apk",
+      "bytes": 23833683,
+      "sha256": "fbbe1574b2873ff93676cbb08aef70736ff4c5101def99d2f82996c8bcb6d77d"
     },
     "admin": {
       "packageName": "com.mohand.vadmin",
