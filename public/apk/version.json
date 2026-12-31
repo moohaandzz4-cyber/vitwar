@@ -1,11 +1,11 @@
 {
-  "latest": 22,
+  "latest": 23,
   "url": "https://vitwar.pages.dev/apk/",
   "version": "1.0.11",
   "size": {
     "customer": 23850682,
     "admin": 13683892,
-    "owner": 13782196
+    "owner": 13771293
   },
   "note": "تطبيق العملاء الأصلي 1.0 - المنيه والطلب والتتبع من غير متصفح",
   "schema": 2,
@@ -28,11 +28,11 @@
     },
     "owner": {
       "packageName": "com.mohand.vowner",
-      "versionCode": 10,
-      "versionName": "1.0.9",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.9.apk",
-      "bytes": 13782196,
-      "sha256": "14a667bcb34e312edce12bf4b9e24613acf25dec6ddb75335d63dac4d5905630"
+      "versionCode": 12,
+      "versionName": "1.0.11",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.11.apk",
+      "bytes": 13771293,
+      "sha256": "a73b2f89aa42a6157ab686ce39e2b5a8b667a552548ceb507c265300f35bea67"
     }
   }
 }
