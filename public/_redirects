@@ -19,10 +19,12 @@
 /menu/extras/*  /menu/  301
 /intro  /  301
 /intro/*  /  301
-# the customer build moves on: a link someone kept to 1.0.11 lands on the current file
-/apk/vitwar-customer-1.0.11.apk  /apk/vitwar-customer-1.0.12.apk  301
-# the branch and owner builds move on: old links land on the current files
-/apk/vitwar-admin-1.0.9.apk  /apk/vitwar-admin-1.0.10.apk  301
-/apk/vitwar-admin-1.0.0.apk  /apk/vitwar-admin-1.0.10.apk  301
-/apk/vitwar-owner-1.0.11.apk  /apk/vitwar-owner-1.0.12.apk  301
-/apk/vitwar-owner-1.0.0.apk  /apk/vitwar-owner-1.0.12.apk  301
+# every older build link lands on the current file, one hop
+/apk/vitwar-customer-1.0.11.apk  /apk/vitwar-customer-1.0.13.apk  301
+/apk/vitwar-customer-1.0.12.apk  /apk/vitwar-customer-1.0.13.apk  301
+/apk/vitwar-admin-1.0.0.apk  /apk/vitwar-admin-1.0.11.apk  301
+/apk/vitwar-admin-1.0.9.apk  /apk/vitwar-admin-1.0.11.apk  301
+/apk/vitwar-admin-1.0.10.apk  /apk/vitwar-admin-1.0.11.apk  301
+/apk/vitwar-owner-1.0.0.apk  /apk/vitwar-owner-1.0.13.apk  301
+/apk/vitwar-owner-1.0.11.apk  /apk/vitwar-owner-1.0.13.apk  301
+/apk/vitwar-owner-1.0.12.apk  /apk/vitwar-owner-1.0.13.apk  301

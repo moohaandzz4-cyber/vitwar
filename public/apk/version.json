@@ -1,38 +1,38 @@
 {
-  "latest": 25,
+  "latest": 26,
   "url": "https://vitwar.pages.dev/apk/",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "size": {
-    "customer": 23833683,
-    "admin": 13656597,
-    "owner": 13771297
+    "customer": 23885579,
+    "admin": 13708489,
+    "owner": 13823189
   },
   "note": "تطبيق العملاء الأصلي 1.0 - المنيه والطلب والتتبع من غير متصفح",
   "schema": 2,
   "apps": {
     "customer": {
       "packageName": "com.mohand.vitwar",
-      "versionCode": 13,
-      "versionName": "1.0.12",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.12.apk",
-      "bytes": 23833683,
-      "sha256": "fbbe1574b2873ff93676cbb08aef70736ff4c5101def99d2f82996c8bcb6d77d"
+      "versionCode": 14,
+      "versionName": "1.0.13",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.13.apk",
+      "bytes": 23885579,
+      "sha256": "714e9d8f4cfc502d1e963919ad009f55ffd2592ced36ae4852a7c713f026270c"
     },
     "admin": {
       "packageName": "com.mohand.vadmin",
-      "versionCode": 11,
-      "versionName": "1.0.10",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-admin-1.0.10.apk",
-      "bytes": 13656597,
-      "sha256": "16cd5125416f7a2eb95925ed957bbdba19f92283486ef518f293d11814b1a235"
+      "versionCode": 12,
+      "versionName": "1.0.11",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-admin-1.0.11.apk",
+      "bytes": 13708489,
+      "sha256": "61231d58a8fe6ec872c14dfac59d3264b155afd7593b0cff3d981d01c467c2b2"
     },
     "owner": {
       "packageName": "com.mohand.vowner",
-      "versionCode": 13,
-      "versionName": "1.0.12",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.12.apk",
-      "bytes": 13771297,
-      "sha256": "27d074b39b80488118cc129da28736b1ecc486718b416fe1f6857d39a6b37e62"
+      "versionCode": 14,
+      "versionName": "1.0.13",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.13.apk",
+      "bytes": 13823189,
+      "sha256": "be6c81901fa416988681c621cd85d526970036a636db03413cb0a83ec621aa18"
     }
   }
 }
