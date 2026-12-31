@@ -3,7 +3,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, doc, getDoc, getDocs, getDocsFromServer, addDoc, setDoc, updateDoc, deleteDoc,
-  onSnapshot, query, where, orderBy, limit, serverTimestamp, runTransaction,
+  onSnapshot, query, where, orderBy, limit, serverTimestamp, runTransaction, writeBatch,
   arrayUnion, Timestamp, increment, deleteField
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
@@ -1059,6 +1059,51 @@ export async function stampChat(uid, side, atMs, { read = true } = {}) {
     await updateDoc(ref, patch);
     return patch;
   } catch (e) { return null; }
+}
+
+/* ---------- the apps' two receipts, on the message itself ----------
+ * This site's own screens draw their ticks from the thread watermarks above.
+ * The Android apps read two fields on the message document instead:
+ * deliveredToStaffAt and readByStaffAt. A branch that answers from the panel
+ * rather than from the app writes no message field, so the customer's ticks
+ * stay grey however the conversation goes - which is the gap these fill.
+ *
+ * Written once per message and never again: a field already on the message is
+ * the whole guard, so a thread left open on the screen writes nothing after the
+ * first pass, and the in-flight set stops two renders racing each other into a
+ * second write. The set goes out as one batch, so opening a thread with twenty
+ * unread messages costs one round trip, not twenty.
+ */
+const stampedMsg = new Set();
+export async function stampThreadMessages(uid, msgs, { read = false } = {}) {
+  if (!uid || !Array.isArray(msgs) || !msgs.length) return 0;
+  const now = Date.now();
+  const jobs = [];
+  for (const m of msgs) {
+    if (!m || !m.id || m.from === "staff") continue;
+    const kd = uid + "/" + m.id + "/d", kr = uid + "/" + m.id + "/r";
+    const patch = {};
+    if (!m.deliveredToStaffAt && !stampedMsg.has(kd)) patch.deliveredToStaffAt = now;
+    if (read && !m.readByStaffAt && !stampedMsg.has(kr)) patch.readByStaffAt = now;
+    if (!Object.keys(patch).length) continue;
+    const d = "deliveredToStaffAt" in patch, r = "readByStaffAt" in patch;
+    if (d) stampedMsg.add(kd);
+    if (r) stampedMsg.add(kr);
+    jobs.push({ id: m.id, patch, kd, kr, d, r });
+  }
+  if (!jobs.length) return 0;
+  try {
+    await ensureAuth();
+    const b = writeBatch(db);
+    for (const j of jobs) b.update(doc(db, "vitwar_chats", uid, "messages", j.id), j.patch);
+    await b.commit();
+    return jobs.length;
+  } catch (e) {
+    /* a refused write must not leave the message marked done in memory, or the
+       next open would skip it for good */
+    for (const j of jobs) { if (j.d) stampedMsg.delete(j.kd); if (j.r) stampedMsg.delete(j.kr); }
+    return 0;
+  }
 }
 
 /* the tick a message has earned, from the watermarks only - no local guessing */

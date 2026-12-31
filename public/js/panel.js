@@ -1746,6 +1746,11 @@ function openThread(uid) {
     }
     seenMsgIds = new Set(msgs.map((m) => m.id));
     state.msgsNow = msgs;
+    /* the customer's app draws its ✓✓ from two fields on the message itself, so
+       the panel writes them as well as the thread watermark: delivered the
+       moment the branch opens the thread, read when it is really on screen.
+       Once per message, one batch, never on a timer. */
+    FB.stampThreadMessages(uid, msgs, { read: document.visibilityState === "visible" }).catch(() => {});
     $("#threadMsgs").innerHTML = msgs.map(m => {
       const voice = m.kind === "voice" && m.audio;
       const photo = m.kind === "image" && m.photo;
@@ -1793,6 +1798,13 @@ function openThread(uid) {
   $("#threadTitle").textContent = state.chatNames?.[uid] || "محادثة";
   syncThreadClose();
 }
+
+/* a thread opened in a background tab is delivered, not read: the read stamp
+   lands when the tab comes back to the front, once, for the messages on screen */
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible" || !state.chatUid) return;
+  FB.stampThreadMessages(state.chatUid, state.msgsNow || [], { read: true }).catch(() => {});
+});
 
 const chatPhotoBtn = document.getElementById("threadPhoto");
 if (chatPhotoBtn) chatPhotoBtn.onclick = pickPhotoP;
