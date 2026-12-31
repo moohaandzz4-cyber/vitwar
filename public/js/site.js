@@ -120,20 +120,28 @@ async function init() {
      const declared further down is not hoisted - calling it there threw and
      took every line after it down with it. */
   const setStatItems = (n) => { const el = document.getElementById("statItems"); if (el && n) el.textContent = String(n); };
-  loadCart();
+  /* One broken step used to take the whole page down with it: init() is a chain
+     of calls, and an exception in any of them left every line below it unrun -
+     the cart button, the overlay, the X on every sheet and the chat all stopped
+     answering while the menu still painted. Each step now stands on its own, and
+     the first failure is written on <html data-boot-error> so it can be read
+     instead of guessed at. */
+  const bootErrors = [];
+  const safe = (fn, tag) => { try { fn(); } catch (e) { bootErrors.push(tag + ": " + ((e && e.message) || e)); document.documentElement.dataset.bootError = bootErrors.join(" | "); console.error("boot step failed", tag, e); } };
+  safe(loadCart, "cart");
   try { state.contact = JSON.parse(localStorage.getItem("vitwar_contact") || "null"); } catch {}
-  renderMenu(state.items);
-  setStatItems(state.items.length);
-  renderBranches(state.branches);
-  renderStatus();
-  showQuickFab();
-  $("#yr").textContent = new Date().getFullYear();
-  wireChrome();
-  wireChatGate();
-  wireVoiceRecorder();
-  wireOrderbar();
-  renderOrderbar();
-  observeReveal();
+  safe(() => renderMenu(state.items), "menu");
+  safe(() => setStatItems(state.items.length), "stat-items");
+  safe(() => renderBranches(state.branches), "branches");
+  safe(renderStatus, "status");
+  safe(showQuickFab, "quick-fab");
+  safe(() => { $("#yr").textContent = new Date().getFullYear(); }, "year");
+  safe(wireChrome, "chrome");
+  safe(wireChatGate, "chat-gate");
+  safe(wireVoiceRecorder, "voice");
+  safe(wireOrderbar, "orderbar-wire");
+  safe(renderOrderbar, "orderbar");
+  safe(observeReveal, "reveal");
 
   const cachedS = FB.cachedSettings();
   applyBrand();
@@ -509,8 +517,13 @@ function wireChrome() {
   const cb = $("#cartbar");
   if (cb) cb.onclick = openCart;
   $("#ov").onclick = () => closeAll();
-  $$("[data-close]").forEach(b => b.onclick = closeAll);
-  $$("[data-close-chat]").forEach(b => b.onclick = closeAll);
+  /* One delegated handler, not a binding per button at boot: the account sheet
+     and the tracking sheet redraw their own bodies, and any close button that
+     appears after this line used to be a dead X. */
+  document.addEventListener("click", (e) => {
+    const t = e.target && e.target.closest ? e.target.closest("[data-close],[data-close-chat]") : null;
+    if (t) { e.preventDefault(); closeAll(); }
+  });
   $("#chatFab").onclick = openChat;
   const qf = $("#quickFab");
   if (qf) qf.onclick = openQuick;
@@ -4099,7 +4112,7 @@ function paintHomeAdds() {
 
 /* boot last: every top-level const above is initialised by now */
 applyLang();
-init().then(openDeepLinkedItem).then(() => { try { paintHomeAdds(); } catch (e) { console.warn("home blocks", e); } }).catch(() => {});
+init().then(openDeepLinkedItem).then(() => { try { paintHomeAdds(); } catch (e) { console.warn("home blocks", e); } }).catch((e) => { document.documentElement.dataset.bootError = String((e && e.message) || e); console.error("boot", e); });
 
 /* ---------------- account ---------------- */
 initAccount({ toast, openSheet, closeAll, showTracking, state });
