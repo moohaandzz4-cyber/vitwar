@@ -19,3 +19,5 @@
 /menu/extras/*  /menu/  301
 /intro  /  301
 /intro/*  /  301
+# the customer build moves on: a link someone kept to 1.0.11 lands on the current file
+/apk/vitwar-customer-1.0.11.apk  /apk/vitwar-customer-1.0.12.apk  301
