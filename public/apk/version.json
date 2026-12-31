@@ -1,38 +1,38 @@
 {
-  "latest": 21,
+  "latest": 22,
   "url": "https://vitwar.pages.dev/apk/",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "size": {
-    "customer": 22817836,
-    "admin": 13127217,
-    "owner": 13274649
+    "customer": 23850682,
+    "admin": 13683892,
+    "owner": 13782196
   },
   "note": "تطبيق العملاء الأصلي 1.0 - المنيه والطلب والتتبع من غير متصفح",
   "schema": 2,
   "apps": {
     "customer": {
       "packageName": "com.mohand.vitwar",
-      "versionCode": 11,
-      "versionName": "1.0.10",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.10.apk",
-      "bytes": 22817836,
-      "sha256": "8948a4e6e13286ca30acfbe659ddef6ddb8985f86bf80da9212d0e489ac6396a"
+      "versionCode": 12,
+      "versionName": "1.0.11",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.11.apk",
+      "bytes": 23850682,
+      "sha256": "02a00f6e3b7ec626c587f1e95f89d1693e10d263646d154b08b71a93fc15a3f1"
     },
     "admin": {
       "packageName": "com.mohand.vadmin",
-      "versionCode": 9,
-      "versionName": "1.0.8",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-admin-1.0.8.apk",
-      "bytes": 13127217,
-      "sha256": "1dd0559de558545c50df7e1859b5217c0f353b23afbaafdaf6f028b1d02c97e3"
+      "versionCode": 10,
+      "versionName": "1.0.9",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-admin-1.0.9.apk",
+      "bytes": 13683892,
+      "sha256": "9c587f8359fd48b305b18a79dcae00d6c2c16c3055414060656a7508d32ed6d4"
     },
     "owner": {
       "packageName": "com.mohand.vowner",
-      "versionCode": 9,
-      "versionName": "1.0.8",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.8.apk",
-      "bytes": 13274649,
-      "sha256": "5a1ccd1101d782346d0289240fa14c07ef8f3e96a2b9e841a4ce80d3851ac013"
+      "versionCode": 10,
+      "versionName": "1.0.9",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.9.apk",
+      "bytes": 13782196,
+      "sha256": "14a667bcb34e312edce12bf4b9e24613acf25dec6ddb75335d63dac4d5905630"
     }
   }
 }
