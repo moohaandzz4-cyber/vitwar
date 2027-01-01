@@ -186,8 +186,13 @@ async function notify(sa, me, body) {
     if (!d.token) return false;
     /* the person who placed the order hears about it on their own phone, at
        whatever role that phone registered with */
-    if (kind === "order_status") return String(d.uid || "") === customerUid;
+    if (kind === "order_status") return String(d.uid || "") === customerUid
+      && String(d.platform || "") !== "android-admin" && String(d.platform || "") !== "android-owner";
+    /* a staff alert goes to the staff apps. The customer app registers with
+       whatever account signed into it, so an owner's own customer app is a
+       role-owner device - and it must still never show a staff order alert. */
     return (d.role === "admin" || d.role === "owner")
+      && String(d.platform || "") !== "android-customer"
       && (!d.branchId || d.branchId === "all" || d.branchId === branchId);
   }).slice(0, MAX_DEVICES);
 
