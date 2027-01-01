@@ -76,6 +76,21 @@ async function runQuery(token, structuredQuery) {
   return rows.filter((x) => x.document).map((x) => parseDoc(x.document));
 }
 
+async function claimFields(token, id, fields, updateTime) {
+  const mask = Object.keys(fields).map((f) => "updateMask.fieldPaths=" + encodeURIComponent(f)).join("&");
+  const q = mask + "&currentDocument.updateTime=" + encodeURIComponent(updateTime);
+  const r = await fetch(FS + "/vitwar_orders/" + encodeURIComponent(id) + "?" + q, {
+    method: "PATCH", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: JSON.stringify({ fields }),
+  });
+  return r.ok;
+}
+
+async function getDoc(token, path) {
+  const r = await fetch(FS + "/" + path, { headers: { authorization: "Bearer " + token } });
+  if (!r.ok) return null;
+  return parseDoc(await r.json());
+}
+
 async function claim(token, id, field, value, updateTime) {
   const q = "updateMask.fieldPaths=" + encodeURIComponent(field) + "&currentDocument.updateTime=" + encodeURIComponent(updateTime);
   const r = await fetch(FS + "/vitwar_orders/" + encodeURIComponent(id) + "?" + q, {
@@ -97,6 +112,22 @@ async function fcm(token, payload) {
   return { ok: r.ok };
 }
 
+/* a plain JS value back into the shape the REST API writes. Only what an order
+   carries is handled: strings, numbers, booleans, arrays and maps. */
+function toVal(v) {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === "string") return { stringValue: v };
+  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (typeof v === "boolean") return { booleanValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(toVal) } };
+  if (typeof v === "object") {
+    const fields = {};
+    for (const k of Object.keys(v)) fields[k] = toVal(v[k]);
+    return { mapValue: { fields } };
+  }
+  return { nullValue: null };
+}
+
 const dataOf = (kind, o, status) => ({ kind, orderId: o.id, num: String(o.num || ""), status, route: "track" });
 
 /* The words, and the channel they land on. A data-only message is drawn by the
@@ -104,10 +135,23 @@ const dataOf = (kind, o, status) => ({ kind, orderId: o.id, num: String(o.num ||
    same reason /api/push carries a notification block on every kind. */
 const STATUS_AR = { new: "طلب جديد", accepted: "تم القبول", preparing: "بيتجهّز", ready: "جاهز", on_way: "في الطريق", done: "تم التسليم", rejected: "مرفوض" };
 const TYPE_AR = { delivery: "توصيل", pickup: "استلام", cafe: "كافيه" };
+/* quantity, name and size for each line, three at most, then a count */
+function itemsLine(items) {
+  const list = Array.isArray(items) ? items.filter(Boolean) : [];
+  const parts = list.slice(0, 3).map((it) => {
+    const qty = Number(it.qty || 1) || 1;
+    const name = String(it.name || "").trim();
+    const size = String(it.sizeLabel || "").trim();
+    return name ? qty + "× " + name + (size ? " (" + size + ")" : "") : "";
+  }).filter(Boolean);
+  const more = list.length - parts.length;
+  return parts.join("، ") + (more > 0 ? " +" + more : "");
+}
 function noteOf(kind, o, status) {
   if (kind === "order_status") return { title: "ڤيتوار", body: "طلب #" + String(o.num || "") + " — " + (STATUS_AR[status] || status) };
   const t = TYPE_AR[String(o.type || "")] || "";
-  return { title: "ڤيتوار", body: "طلب " + (t ? t + " " : "") + "#" + String(o.num || "") + " — " + Number(o.total || 0) + " ج.م" };
+  const what = itemsLine(o.items);
+  return { title: "ڤيتوار", body: "طلب " + (t ? t + " " : "") + "#" + String(o.num || "") + (what ? " — " + what : "") + " — " + Number(o.total || 0) + " ج.م" };
 }
 
 async function sendTo(token, list, data, note) {
@@ -145,6 +189,38 @@ async function sweep(env) {
     limit: 100,
   });
   out.scanned += fresh.length;
+
+  /* ---- auto-accept: an order nobody answered inside the owner's window is
+     accepted by the shop, exactly as a manual accept would leave it. The claim
+     is a compare-and-set on updateTime, so this worker, a second copy of it and
+     a branch panel can never accept the same order twice. */
+  out.accepted = 0;
+  let autoSec = 60;
+  try {
+    const st = await getDoc(token, "vitwar_settings/app");
+    const raw = st && st.autoAcceptSec;
+    autoSec = (raw === undefined || raw === null || raw === "") ? 60 : Math.max(0, Math.min(900, Number(raw) || 0));
+  } catch (e) { autoSec = 60; }
+  out.autoSec = autoSec;
+  if (autoSec > 0) {
+    for (const o of fresh) {
+      if (String(o.status || "") !== "new") continue;
+      const born = Date.parse(String(o.createdAt || "")) || 0;
+      if (!born || Date.now() - born < autoSec * 1000) continue;
+      const history = [...(o.history || []), { status: "accepted", at: Date.now() }];
+      const ok = await claimFields(token, o.id, {
+        status: { stringValue: "accepted" },
+        seen: { booleanValue: true },
+        updatedAt: { timestampValue: new Date().toISOString() },
+        history: toVal(history),
+      }, o.updateTime);
+      if (!ok) continue;
+      o.status = "accepted";        /* the status pass below sees it and pushes */
+      o.pushedStatus = "";
+      out.accepted++;
+    }
+  }
+
   for (const o of fresh) {
     if (o.pushedNewAt) continue;
     const branchId = String(o.branchId || "");

@@ -205,8 +205,9 @@ async function notify(sa, me, body) {
   const STATUS_AR = { new: "طلب جديد", accepted: "تم القبول", preparing: "بيتجهّز", ready: "جاهز", on_way: "في الطريق", done: "تم التسليم", rejected: "مرفوض" };
   const TYPE_AR = { delivery: "توصيل", pickup: "استلام", cafe: "كافيه" };
   const typeAr = TYPE_AR[String(order.type || "")] || "";
+  const what = itemsLine(order.items);
   const note = kind === "order_new"
-    ? { title: "ڤيتوار", body: "طلب " + (typeAr ? typeAr + " " : "") + "#" + num + " — " + money + " ج.م", channel: CH_ORDERS, ttl: "3600s" }
+    ? { title: "ڤيتوار", body: "طلب " + (typeAr ? typeAr + " " : "") + "#" + num + (what ? " — " + what : "") + " — " + money + " ج.م", channel: CH_ORDERS, ttl: "3600s" }
     : { title: "ڤيتوار", body: "طلب #" + num + " — " + (STATUS_AR[status] || status), channel: CH_ORDERS, ttl: "3600s" };
   let sent = 0, failed = 0, pruned = 0;
   const errors = [];
@@ -519,6 +520,21 @@ async function unregister(sa, me, body) {
 
 /* The send itself, with the numbers FCM gave back. The caller decides what to
    record: a refused send is not a delivered one. */
+/* what was actually ordered, the way the counter reads it off the ticket:
+   quantity, name, and the size when there is one. Three lines at most, then a
+   count - a notification that cannot be read in the shade is not a notification. */
+function itemsLine(items) {
+  const list = Array.isArray(items) ? items.filter(Boolean) : [];
+  const parts = list.slice(0, 3).map((it) => {
+    const qty = Number(it.qty || 1) || 1;
+    const name = String(it.name || "").trim();
+    const size = String(it.sizeLabel || "").trim();
+    return name ? qty + "× " + name + (size ? " (" + size + ")" : "") : "";
+  }).filter(Boolean);
+  const more = list.length - parts.length;
+  return parts.join("، ") + (more > 0 ? " +" + more : "");
+}
+
 function pushMessage(token, data, note) {
   const n = note || {};
   const msg = {
