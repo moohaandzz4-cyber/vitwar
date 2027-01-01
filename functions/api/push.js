@@ -25,6 +25,13 @@ import {
 } from "./_core.js";
 
 const COLLECTION = "vitwar_devices";
+/* The app's three channels, matched with the apps build. The manifest default is
+   vitwar_orders_v4; every message still names its channel, so a message that
+   arrives while the app is force-stopped lands on the right one, with that
+   channel's own sound and heads-up. */
+const CH_ORDERS = "vitwar_orders_v5";
+const CH_CHAT = "vitwar_chat_v5";
+const CH_UPDATE = "vitwar_update_v4";
 const MAX_DEVICES = 2000;
 const BATCH = 20;
 
@@ -49,7 +56,10 @@ function devicePayload(token, msg, id) {
       icon: "/assets/icon-192.png",
     },
     notification: { title: emoji ? emoji + " " + title : title, body },
-    android: { priority: "high", notification: { sound: "default" } },
+    android: {
+      priority: "high",
+      notification: { channel_id: CH_ORDERS, sound: "default", notification_priority: "PRIORITY_HIGH" },
+    },
     webpush: { headers: { Urgency: "high", TTL: "3600" } },
   };
 }
@@ -188,9 +198,11 @@ async function notify(sa, me, body) {
      only that something happened; this says which order and for how much. */
   const money = Number(order.total || 0);
   const STATUS_AR = { new: "طلب جديد", accepted: "تم القبول", preparing: "بيتجهّز", ready: "جاهز", on_way: "في الطريق", done: "تم التسليم", rejected: "مرفوض" };
+  const TYPE_AR = { delivery: "توصيل", pickup: "استلام", cafe: "كافيه" };
+  const typeAr = TYPE_AR[String(order.type || "")] || "";
   const note = kind === "order_new"
-    ? { title: "ڤيتوار", body: "طلب جديد #" + num + " — " + money + " ج.م" }
-    : { title: "ڤيتوار", body: "طلب #" + num + " — " + (STATUS_AR[status] || status) };
+    ? { title: "ڤيتوار", body: "طلب " + (typeAr ? typeAr + " " : "") + "#" + num + " — " + money + " ج.م", channel: CH_ORDERS, ttl: "3600s" }
+    : { title: "ڤيتوار", body: "طلب #" + num + " — " + (STATUS_AR[status] || status), channel: CH_ORDERS, ttl: "3600s" };
   let sent = 0, failed = 0, pruned = 0;
   const errors = [];
   for (let i = 0; i < devices.length; i += BATCH) {
@@ -283,7 +295,12 @@ async function branchClosed(sa, me, body) {
     totalText: egp(rev.total), route: "revenue",
   };
   if (!devices.length) return json({ ok: true, kind: "branch_closed", sent: 0, devices: 0, note: "no-devices", revenue: rev });
-  return sendAll(sa, devices, data, "branch_closed");
+  return sendAll(sa, devices, data, "branch_closed", {
+    title: "ڤيتوار",
+    body: "الفرع " + String(b.ar || b.en || "") + " قفل — إيراد اليوم " + egp(rev.total) + " من " + rev.count + " طلب",
+    channel: CH_ORDERS,
+    ttl: "3600s",
+  });
 }
 
 /* A chat message, from the message document, never from the caller's words.
@@ -333,7 +350,12 @@ async function chatNotify(sa, me, body) {
      delivered: FCM answered 400 on every chat message, because the data key
      "from" is reserved, and nothing on the message said so. The result FCM
      gave back is stored on the message either way. */
-  const r = await deliver(sa, devices, data, { title: "ڤيتوار", body: String(msg.text || "") });
+  const r = await deliver(sa, devices, data, {
+    title: "ڤيتوار",
+    body: String(msg.text || "") || (msg.kind === "voice" ? "رسالة صوتية" : msg.kind === "image" ? "صورة" : "رسالة جديدة"),
+    channel: CH_CHAT,
+    ttl: "86400s",
+  });
   if (!r.sent) {
     const why = String(r.status || 0) + " " + String(r.errors[0] || "");
     await saPatch(sa, path, { pushError: V.s(why), pushTriedAt: V.ts(Date.now()) }, ["pushError", "pushTriedAt"], {});
@@ -370,7 +392,12 @@ async function orderDelete(sa, me, body) {
   const claim = await saPatch(sa, "vitwar_orders/" + encodeURIComponent(orderId),
     { pushedDeleteAt: V.ts(Date.now()) }, ["pushedDeleteAt"], { updateTime: order.updateTime });
   if (!claim.ok) return json({ error: claim.status === 409 ? "already_sent" : "claim-failed", status: claim.status }, 409);
-  return sendAll(sa, devices, data, "order_delete");
+  return sendAll(sa, devices, data, "order_delete", {
+    title: "ڤيتوار",
+    body: "طلب #" + String(order.num || "") + " اتحذف",
+    channel: CH_ORDERS,
+    ttl: "3600s",
+  });
 }
 
 /* A new build: the words and the numbers come from the version file the site
@@ -402,7 +429,12 @@ async function appUpdate(sa, me, env, request, body) {
     bytes: String(a.bytes || ""), route: "update", tag: "vt-upd-" + key + "-" + versionCode,
   };
   if (!devices.length) return json({ ok: true, kind: "app_update", sent: 0, devices: 0, note: "no-devices", versionCode });
-  return sendAll(sa, devices, data, "app_update");
+  return sendAll(sa, devices, data, "app_update", {
+    title: "ڤيتوار",
+    body: "نسخة جديدة " + String(a.versionName || "") + " جاهزة — افتح التطبيق للتحديث",
+    channel: CH_UPDATE,
+    ttl: "86400s",
+  });
 }
 
 /* one send loop, so every kind prunes the same way and reports the same shape */
@@ -483,18 +515,30 @@ async function unregister(sa, me, body) {
 /* The send itself, with the numbers FCM gave back. The caller decides what to
    record: a refused send is not a delivered one. */
 function pushMessage(token, data, note) {
+  const n = note || {};
   const msg = {
     token,
     data,
-    android: { priority: "high", notification: { sound: "default" } },
+    android: {
+      priority: "high",
+      notification: {
+        channel_id: String(n.channel || CH_ORDERS),
+        sound: "default",
+        notification_priority: "PRIORITY_HIGH",
+      },
+    },
     webpush: { headers: { Urgency: "high", TTL: "3600" } },
   };
   /* A data-only message is drawn by the app, and until the app draws one the
-     phone shows the app's name and nothing else. The notification block makes
-     Android show the words the shop actually sent, on the default channel from
-     the manifest - channel_id is deliberately left out because the manifest's
-     channel is the only one that exists on every phone. */
-  if (note && (note.title || note.body)) msg.notification = { title: String(note.title || "ڤيتوار").slice(0, 200), body: String(note.body || "").slice(0, 1000) };
+     phone shows the app's name and nothing else - so every message carries a
+     notification block, even the ones the app also handles itself. Title and
+     body are never empty: a system-drawn notification with no words is worse
+     than no notification at all. */
+  if (n.ttl) msg.android.ttl = String(n.ttl);
+  msg.notification = {
+    title: String(n.title || "ڤيتوار").slice(0, 200),
+    body: String(n.body || "عندك جديد في ڤيتوار").slice(0, 1000),
+  };
   return msg;
 }
 
@@ -519,8 +563,8 @@ async function deliver(sa, devices, data, note) {
   return { sent, failed, pruned, status, errors };
 }
 
-async function sendAll(sa, devices, data, kind) {
-  const r = await deliver(sa, devices, data);
+async function sendAll(sa, devices, data, kind, note) {
+  const r = await deliver(sa, devices, data, note);
   return json({ ok: true, kind, sent: r.sent, failed: r.failed, pruned: r.pruned, devices: devices.length, errors: r.errors, status: r.status });
 }
 
