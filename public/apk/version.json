@@ -1,38 +1,38 @@
 {
-  "latest": 26,
+  "latest": 27,
   "url": "https://vitwar.pages.dev/apk/",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "size": {
-    "customer": 23885579,
-    "admin": 13708489,
-    "owner": 13823189
+    "customer": 23985922,
+    "admin": 13840345,
+    "owner": 13889505
   },
   "note": "تطبيق العملاء الأصلي 1.0 - المنيه والطلب والتتبع من غير متصفح",
   "schema": 2,
   "apps": {
     "customer": {
       "packageName": "com.mohand.vitwar",
-      "versionCode": 14,
-      "versionName": "1.0.13",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.13.apk",
-      "bytes": 23885579,
-      "sha256": "714e9d8f4cfc502d1e963919ad009f55ffd2592ced36ae4852a7c713f026270c"
+      "versionCode": 15,
+      "versionName": "1.0.14",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.14.apk",
+      "bytes": 23985922,
+      "sha256": "33c50a5415aff599ced9013e3e407a5b7696db37c6304b1b84538def78f6462a"
     },
     "admin": {
       "packageName": "com.mohand.vadmin",
-      "versionCode": 12,
-      "versionName": "1.0.11",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-admin-1.0.11.apk",
-      "bytes": 13708489,
-      "sha256": "61231d58a8fe6ec872c14dfac59d3264b155afd7593b0cff3d981d01c467c2b2"
+      "versionCode": 13,
+      "versionName": "1.0.12",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-admin-1.0.12.apk",
+      "bytes": 13840345,
+      "sha256": "08cb894b28e105620c8c094c6afd2e6e036a2e03210dd95faf7e436cfad34f05"
     },
     "owner": {
       "packageName": "com.mohand.vowner",
-      "versionCode": 14,
-      "versionName": "1.0.13",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.13.apk",
-      "bytes": 13823189,
-      "sha256": "be6c81901fa416988681c621cd85d526970036a636db03413cb0a83ec621aa18"
+      "versionCode": 15,
+      "versionName": "1.0.14",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.14.apk",
+      "bytes": 13889505,
+      "sha256": "b7b24b721f7dde6781b18cb845006d9667210b950a44a8b152e22204bfb5307b"
     }
   }
 }

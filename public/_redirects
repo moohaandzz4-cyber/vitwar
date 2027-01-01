@@ -20,11 +20,14 @@
 /intro  /  301
 /intro/*  /  301
 # every older build link lands on the current file, one hop
-/apk/vitwar-customer-1.0.11.apk  /apk/vitwar-customer-1.0.13.apk  301
-/apk/vitwar-customer-1.0.12.apk  /apk/vitwar-customer-1.0.13.apk  301
-/apk/vitwar-admin-1.0.0.apk  /apk/vitwar-admin-1.0.11.apk  301
-/apk/vitwar-admin-1.0.9.apk  /apk/vitwar-admin-1.0.11.apk  301
-/apk/vitwar-admin-1.0.10.apk  /apk/vitwar-admin-1.0.11.apk  301
-/apk/vitwar-owner-1.0.0.apk  /apk/vitwar-owner-1.0.13.apk  301
-/apk/vitwar-owner-1.0.11.apk  /apk/vitwar-owner-1.0.13.apk  301
-/apk/vitwar-owner-1.0.12.apk  /apk/vitwar-owner-1.0.13.apk  301
+/apk/vitwar-customer-1.0.11.apk  /apk/vitwar-customer-1.0.14.apk  301
+/apk/vitwar-customer-1.0.12.apk  /apk/vitwar-customer-1.0.14.apk  301
+/apk/vitwar-customer-1.0.13.apk  /apk/vitwar-customer-1.0.14.apk  301
+/apk/vitwar-admin-1.0.0.apk  /apk/vitwar-admin-1.0.12.apk  301
+/apk/vitwar-admin-1.0.9.apk  /apk/vitwar-admin-1.0.12.apk  301
+/apk/vitwar-admin-1.0.10.apk  /apk/vitwar-admin-1.0.12.apk  301
+/apk/vitwar-admin-1.0.11.apk  /apk/vitwar-admin-1.0.12.apk  301
+/apk/vitwar-owner-1.0.0.apk  /apk/vitwar-owner-1.0.14.apk  301
+/apk/vitwar-owner-1.0.11.apk  /apk/vitwar-owner-1.0.14.apk  301
+/apk/vitwar-owner-1.0.12.apk  /apk/vitwar-owner-1.0.14.apk  301
+/apk/vitwar-owner-1.0.13.apk  /apk/vitwar-owner-1.0.14.apk  301
