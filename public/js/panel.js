@@ -4470,6 +4470,18 @@ function wireSettingsExtras() {
   const url = dl.getAttribute("data-apk") || btn.getAttribute("href");
   const name = btn.getAttribute("download") || "app.apk";
   const FLAG = dl.getAttribute("data-flag") || "vitwar_install_seen";
+  /* the version and the size on the card are read from the same file the
+     download pages read, so a rebuild can never leave a number behind that
+     disagrees with the bytes on the other side of the button */
+  const spec = document.querySelector("[data-appspec]");
+  if (spec) {
+    fetch("/apk/version.json", { cache: "no-store" }).then((r) => r.json()).then((j) => {
+      const key = spec.getAttribute("data-appspec");
+      const app = j && j.apps && j.apps[key];
+      if (!app) return;
+      spec.textContent = `الإصدار ${app.versionName} · ${(Number(app.bytes) / 1048576).toFixed(1)} م.ب · أندرويد 7.0+`;
+    }).catch(() => {});
+  }
   /* the total comes from the response content-length; there is no
      hardcoded size to fall out of date after a rebuild */
   let total = 0;
