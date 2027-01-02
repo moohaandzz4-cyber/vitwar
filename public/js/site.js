@@ -2413,7 +2413,7 @@ async function submitOrder() {
       zone: co.zone,
       geo: co.geo || null,
       customer: { name: co.name, phone: co.phone, address: co.address, cafe: co.cafe, note: co.note },
-      items: state.cart.map(c => ({ id: c.id, name: c.name, en: c.en || "", isOffer: !!c.isOffer, parts: c.parts || null, pct: c.pct || 0, size: c.size, sizeLabel: c.sizeLabel, choices: c.choices, extras: c.extras, qty: c.qty, unit: c.unit, line: c.unit * c.qty })),
+      items: state.cart.map(c => ({ id: c.id, name: c.name, en: c.en || "", isOffer: !!c.isOffer, parts: c.parts || null, pct: c.pct || 0, size: c.size, sizeLabel: c.sizeLabel, choices: c.choices, extras: c.extras, qty: c.qty, unit: c.unit, line: c.unit * c.qty, sizeCount: ((state.items.find(i => i.id === c.id) || {}).sizes || []).length, choiceItems: c.choiceItems || null })),
       subtotal: cartTotal(),
       total: placedTotal,
       payment: co.payment,

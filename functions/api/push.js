@@ -186,8 +186,18 @@ async function notify(sa, me, body) {
     if (!d.token) return false;
     /* the person who placed the order hears about it on their own phone, at
        whatever role that phone registered with */
-    if (kind === "order_status") return String(d.uid || "") === customerUid
-      && String(d.platform || "") !== "android-admin" && String(d.platform || "") !== "android-owner";
+    if (kind === "order_status") {
+      if (String(d.uid || "") !== customerUid) return false;
+      /* a status update belongs to the customer's own phone, not to a staff
+         app on the same account. The owner app registers with the owner's
+         account, and a build of it that predates the platform tag reports the
+         bare platform "android", so the account's role is what tells them
+         apart; a real customer's phone has role customer and still gets it. */
+      const p = String(d.platform || "");
+      const staffApp = p === "android-admin" || p === "android-owner"
+        || (p === "android" && (d.role === "admin" || d.role === "owner"));
+      return !staffApp;
+    }
     /* a staff alert goes to the staff apps. The customer app registers with
        whatever account signed into it, so an owner's own customer app is a
        role-owner device - and it must still never show a staff order alert. */
@@ -529,7 +539,21 @@ function itemsLine(items) {
     const qty = Number(it.qty || 1) || 1;
     const name = String(it.name || "").trim();
     const size = String(it.sizeLabel || "").trim();
-    return name ? qty + "× " + name + (size ? " (" + size + ")" : "") : "";
+    const sizeCount = Number(it.sizeCount || 0);
+    /* the presentation the customer chose (ساندوتش / طبق) is the choice the
+       kitchen needs; it lives in choiceItems on a new order and in choices on
+       one placed before this build */
+    const chosen = Array.isArray(it.choiceItems) && it.choiceItems.length
+      ? it.choiceItems.map((c) => String((c && c.n) || "").trim()).filter(Boolean).join(" · ")
+      : String(it.choices || "").trim();
+    const bits = [];
+    /* a waffle is one size and the size says nothing the customer chose, so a
+       single-size line shows the presentation alone; a tagine with two sizes
+       shows the size too. An order from before sizeCount carries no count, so
+       its size is kept. */
+    if (size && sizeCount !== 1) bits.push(size);
+    if (chosen) bits.push(chosen);
+    return name ? qty + "× " + name + (bits.length ? " (" + bits.join(" · ") + ")" : "") : "";
   }).filter(Boolean);
   const more = list.length - parts.length;
   return parts.join("، ") + (more > 0 ? " +" + more : "");

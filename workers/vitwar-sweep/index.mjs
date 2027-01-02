@@ -142,7 +142,14 @@ function itemsLine(items) {
     const qty = Number(it.qty || 1) || 1;
     const name = String(it.name || "").trim();
     const size = String(it.sizeLabel || "").trim();
-    return name ? qty + "× " + name + (size ? " (" + size + ")" : "") : "";
+    const sizeCount = Number(it.sizeCount || 0);
+    const chosen = Array.isArray(it.choiceItems) && it.choiceItems.length
+      ? it.choiceItems.map((c) => String((c && c.n) || "").trim()).filter(Boolean).join(" · ")
+      : String(it.choices || "").trim();
+    const bits = [];
+    if (size && sizeCount !== 1) bits.push(size);
+    if (chosen) bits.push(chosen);
+    return name ? qty + "× " + name + (bits.length ? " (" + bits.join(" · ") + ")" : "") : "";
   }).filter(Boolean);
   const more = list.length - parts.length;
   return parts.join("، ") + (more > 0 ? " +" + more : "");
@@ -245,7 +252,12 @@ async function sweep(env) {
     if (!status || String(o.pushedStatus || "") === status) continue;
     /* the customer's own phones, whatever app they run: a status update is
        theirs, and a staff app on the same account is not the customer */
-    const targets = devs.filter((d) => String(d.uid || "") === String(o.customerUid || "") && String(d.platform || "") !== "android-admin" && String(d.platform || "") !== "android-owner");
+    const targets = devs.filter((d) => {
+      if (String(d.uid || "") !== String(o.customerUid || "")) return false;
+      const p = String(d.platform || "");
+      return !(p === "android-admin" || p === "android-owner"
+        || (p === "android" && (d.role === "admin" || d.role === "owner")));
+    });
     if (!targets.length) continue;
     if (!(await claim(token, o.id, "pushedStatus", V.s(status), o.updateTime))) continue;
     const r = await sendTo(token, targets, dataOf("order_status", o, status), { ...noteOf("order_status", o, status), channel: CH_ORDERS });
