@@ -1398,7 +1398,7 @@ function wireCardActions() {
     if (addBtn) {
       e.preventDefault(); e.stopPropagation();
       const it = (state.items || []).find((i) => i.id === addBtn.dataset.add);
-      if (it) cardAdd(it);
+      if (it && cardAdd(it)) flyToCart(addBtn);
       return;
     }
     const offBtn = t.closest("[data-addoffer]");
@@ -1412,6 +1412,40 @@ function wireCardActions() {
       toast(on ? L("اتضاف للمفضلة", "Added to favourites") : L("اتشال من المفضلة", "Removed from favourites"));
     }
   }, true);
+}
+
+/* The tap travels: a small round copy of the dish lifts off the card and lands
+   on the cart, which takes the hit. Transform and opacity only, one element,
+   removed on arrival, and nothing at all under prefers-reduced-motion. */
+function flyToCart(fromEl) {
+  if (REDUCE) return;
+  const cart = $("#hdrCart");
+  if (!cart || !fromEl) return;
+  const card = fromEl.closest(".card");
+  const img = card && card.querySelector("img");
+  if (!img) return;
+  const a = img.getBoundingClientRect();
+  const b = cart.getBoundingClientRect();
+  if (!a.width || b.bottom < 0 || b.top > innerHeight) return;
+  const size = 54;
+  const el = document.createElement("div");
+  el.className = "fly";
+  el.style.width = el.style.height = size + "px";
+  el.style.left = Math.round(a.left + a.width / 2 - size / 2) + "px";
+  el.style.top = Math.round(a.top + a.height / 2 - size / 2) + "px";
+  el.style.backgroundImage = 'url("' + (img.currentSrc || img.src) + '")';
+  document.body.appendChild(el);
+  const dx = Math.round(b.left + b.width / 2 - (a.left + a.width / 2));
+  const dy = Math.round(b.top + b.height / 2 - (a.top + a.height / 2));
+  requestAnimationFrame(() => {
+    el.style.transform = "translate(" + dx + "px," + dy + "px) scale(.3)";
+    el.style.opacity = ".2";
+  });
+  setTimeout(() => el.remove(), 620);
+  setTimeout(() => {
+    cart.classList.add("bump");
+    setTimeout(() => cart.classList.remove("bump"), 400);
+  }, 400);
 }
 
 /* ---------------- menu search ---------------- */
@@ -1516,6 +1550,16 @@ function cleanDesc(s) {
      sit at the start of a line - never left hanging at the end of one. */
   return parts.map((x, i) => i ? `<span>${esc(x)}</span>` : esc(x)).join("");
 }
+/* One ribbon, never two: the tags come from the shop's own menu, and "new"
+   outranks "most ordered", which outranks "spicy". */
+function cardBadge(it) {
+  const tags = (it && it.tags) || [];
+  if (tags.includes("new")) return L("جديد", "New");
+  if (tags.includes("hot")) return L("الأكثر طلبًا", "Most ordered");
+  if (tags.includes("spicy")) return L("حار", "Spicy");
+  return "";
+}
+
 function cardHTML(it) {
   const prices = it.sizes.map(s => s.price);
   const min = Math.min(...prices);
@@ -1533,7 +1577,7 @@ function cardHTML(it) {
       <div class="card__media">
         <img src="/assets/${esc(it.img || imgFor(cat || { id: it.cat }))}"${smallOf(it.img || imgFor(cat || { id: it.cat })) ? ` srcset="/assets/${esc(smallOf(it.img || imgFor(cat || { id: it.cat })))} 400w, /assets/${esc(it.img || imgFor(cat || { id: it.cat }))} 1000w" sizes="(max-width: 520px) 45vw, 210px"` : ""} alt="${esc(it.ar)}" data-cat="${esc(it.cat)}" onerror="imgFallback(this)" loading="lazy" decoding="async">
         ${sold ? `<span class="card__sold">مش متاح حاليًا</span>`
-          : ((it.tags || []).includes("hot") ? `<span class="card__tag">الأكثر طلبًا</span>` : "")}
+          : (cardBadge(it) ? `<span class="card__tag">${cardBadge(it)}</span>` : "")}
         <span class="card__price">${priceTxt}</span>
         <button class="card__fav ${isFav(it.id) ? "on" : ""}" type="button" data-fav="${esc(it.id)}"
           aria-pressed="${isFav(it.id) ? "true" : "false"}" aria-label="المفضلة">${HEART}</button>
@@ -1600,10 +1644,13 @@ function favRowHTML(it) {
    nothing to choose, and opens the sheet when it does, because a line added
    without its required choice is a wrong order, not a fast one. */
 function cardAdd(it) {
-  if (!it || !it.sizes || !it.sizes.length) return;
-  if ((it.choices || []).some((c) => c && c.required)) return openItem(it.id);
+  if (!it || !it.sizes || !it.sizes.length) return false;
+  /* an item that still needs a choice opens its sheet: nothing landed in the
+     cart, so the tap must not fly anywhere */
+  if ((it.choices || []).some((c) => c && c.required)) { openItem(it.id); return false; }
   const cheapest = it.sizes.reduce((a, b) => (Number(b.price) < Number(a.price) ? b : a), it.sizes[0]);
   quickAdd(it, cheapest);
+  return true;
 }
 
 function quickAdd(it, size) {

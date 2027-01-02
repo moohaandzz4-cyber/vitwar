@@ -2746,3 +2746,19 @@ html[data-style="dark"] .msg__rxbtn:hover{background:#2C2226}
    above it resets it; same selector, later in the file, so this one wins. */
 .chat__msgs{background-image:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22140%22%20height=%22140%22%20viewBox=%220%200%20140%20140%22%3E%3Cdefs%3E%3Cpattern%20id=%22w%22%20width=%2270%22%20height=%2270%22%20patternUnits=%22userSpaceOnUse%22%3E%3Cg%20fill=%22none%22%20stroke=%22%238E1E45%22%20stroke-opacity=%220.055%22%20stroke-width=%221.6%22%20stroke-linecap=%22round%22%3E%3Cpath%20d=%22M17%2017h36v36H17z%22/%3E%3Cpath%20d=%22M17%2029h36M17%2041h36M29%2017v36M41%2017v36%22/%3E%3C/g%3E%3Ccircle%20cx=%2235%22%20cy=%2235%22%20r=%221.8%22%20fill=%22%238E1E45%22%20fill-opacity=%220.05%22/%3E%3C/pattern%3E%3C/defs%3E%3Crect%20width=%22140%22%20height=%22140%22%20fill=%22url(%23w)%22/%3E%3C/svg%3E");background-size:140px 140px;background-repeat:repeat;background-position:0 0}
 html[data-style="dark"] .chat__msgs{background-image:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22140%22%20height=%22140%22%20viewBox=%220%200%20140%20140%22%3E%3Cdefs%3E%3Cpattern%20id=%22w%22%20width=%2270%22%20height=%2270%22%20patternUnits=%22userSpaceOnUse%22%3E%3Cg%20fill=%22none%22%20stroke=%22%238E1E45%22%20stroke-opacity=%220.055%22%20stroke-width=%221.6%22%20stroke-linecap=%22round%22%3E%3Cpath%20d=%22M17%2017h36v36H17z%22/%3E%3Cpath%20d=%22M17%2029h36M17%2041h36M29%2017v36M41%2017v36%22/%3E%3C/g%3E%3Ccircle%20cx=%2235%22%20cy=%2235%22%20r=%221.8%22%20fill=%22%238E1E45%22%20fill-opacity=%220.05%22/%3E%3C/pattern%3E%3C/defs%3E%3Crect%20width=%22140%22%20height=%22140%22%20fill=%22url(%23w)%22/%3E%3C/svg%3E");background-size:140px 140px;background-repeat:repeat;background-position:0 0}
+
+/* fly-to-cart: the copy of the dish, then the cart taking the hit */
+.fly{position:fixed;z-index:130;border-radius:50%;background-size:cover;background-position:center;pointer-events:none;
+  box-shadow:0 12px 26px -12px rgba(23,17,20,.55);will-change:transform,opacity;
+  transition:transform .55s cubic-bezier(.2,.7,.3,1),opacity .55s ease}
+#hdrCart.bump{animation:cartBump .4s var(--ease)}
+@keyframes cartBump{0%{transform:scale(1)}38%{transform:scale(1.18)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.fly{display:none}#hdrCart.bump{animation:none}}
+
+/* The chat bubble is fixed, so over the menu it always landed on some card's
+   badge or price. It steps aside there exactly like the repeat control does,
+   and the chat stays reachable from the drawer. Elsewhere it sits a little
+   higher than before so it clears the cart bar. */
+body.scrolled .chatfab{bottom:118px}
+body.in-menu .chatfab{opacity:0;pointer-events:none;transform:translateY(8px)}
+@media (prefers-reduced-motion: reduce){ body.in-menu .chatfab{transform:none} }
