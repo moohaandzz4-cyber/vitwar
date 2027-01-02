@@ -887,6 +887,13 @@ html[data-style="dark"] .chgroup__label,html[data-style="dark"] .chrow__n,html[d
 .odt__line{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.55}
 .odt__items{margin-top:10px}
 .odt__acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+/* the five status steps and the delete action belong to the whole card: inside
+   a two-column grid they were squeezed into one column and left a big empty
+   cell next to them, which is what the order sheet looked like on a phone */
+.odt__acts .odt__steps{grid-column:1/-1}
+.odt__acts .odt__steps .btn{flex:1 1 30%}
+.odt__acts [data-ddel],.odt__acts [data-drestore]{grid-column:1/-1}
+@media(max-width:430px){.odt__acts{grid-template-columns:1fr}}
 .odt__acts .btn{width:100%;justify-content:center}
 
 .tmsg__quote{margin:0 0 6px;padding:5px 9px;border-inline-start:3px solid rgba(var(--brand-rgb),.4);background:rgba(var(--brand-rgb),.07);border-radius:8px;font-size:12px;line-height:1.4}

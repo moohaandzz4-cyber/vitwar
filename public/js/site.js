@@ -1566,6 +1566,16 @@ async function nativePushCall(action, body) {
   const j = await r.json().catch(() => ({}));
   return { ok: !!j.ok, ...j };
 }
+function nativePlatform() {
+  try {
+    const b = window.VitwarNative;
+    if (b && typeof b.platform === "function") {
+      const p = String(b.platform() || "").trim();
+      if (p === "android-customer" || p === "android-admin" || p === "android-owner") return p;
+    }
+  } catch (e) {}
+  return "android-customer";
+}
 let nativeInFlight = "";
 async function registerNativePush(override) {
   if (!nativeHasBridge() && !override) return { ok: false, why: "no-bridge" };
@@ -1583,7 +1593,7 @@ async function registerNativePush(override) {
     /* a new token means the phone left the old row behind: drop it first, so one
        phone never keeps two live devices */
     if (prev && prev !== token) { try { await nativePushCall("unregister", { token: prev }); } catch (e) {} }
-    const res = await nativePushCall("register", { token, platform: "android", branchId: "" });
+    const res = await nativePushCall("register", { token, platform: nativePlatform(), branchId: "" });
     if (res.ok) { try { localStorage.setItem(key, token); } catch (e) {} }
     return res;
   } finally { nativeInFlight = ""; }

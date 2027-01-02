@@ -584,6 +584,87 @@ function stopOrderAlert() {
  * without a reload), the branch's own state, and a plain refresh for a phone
  * that has been asleep.
  */
+
+/* ---------------- push for the panel apps ----------------
+   The panels run inside the admin and owner apps, which are WebViews: the page
+   cannot ask for web push, so the native side hands its FCM token over the same
+   bridge the customer page uses. Without this block the panels never registered
+   a device at all, so the server had no phone to send an order alert to and the
+   app stayed silent with the panel closed.
+   The platform string comes from the shell, so the server can tell a customer
+   phone from a staff phone without guessing from the account. */
+const NATIVE_KEY = "vitwar_native_token";
+const nativeHasBridge = () => { try { return !!window.VitwarNative; } catch (e) { return false; } };
+function nativeToken() {
+  try {
+    const b = window.VitwarNative;
+    if (!b || typeof b.getFcmToken !== "function") return "";
+    const v = b.getFcmToken();
+    return typeof v === "string" ? v.trim() : "";
+  } catch (e) { return ""; }
+}
+function nativePlatform() {
+  try {
+    const b = window.VitwarNative;
+    if (b && typeof b.platform === "function") {
+      const p = String(b.platform() || "").trim();
+      if (p === "android-customer" || p === "android-admin" || p === "android-owner") return p;
+    }
+  } catch (e) {}
+  return document.body.getAttribute("data-panel") === "owner" ? "android-owner" : "android-admin";
+}
+async function nativePushCall(action, body) {
+  const u = FB.auth.currentUser;
+  if (!u) return { ok: false, why: "no-user" };
+  const idToken = await u.getIdToken();
+  const r = await fetch("/api/push", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + idToken },
+    body: JSON.stringify({ action, ...body })
+  });
+  const j = await r.json().catch(() => ({}));
+  return { ok: !!j.ok, ...j };
+}
+let nativeInFlight = "";
+async function registerNativePush(override) {
+  if (!nativeHasBridge() && !override) return { ok: false, why: "no-bridge" };
+  const token = String(override || nativeToken() || "").trim();
+  if (token.length < 20) return { ok: false, why: "no-token" };
+  const u = FB.auth.currentUser;
+  if (!u) return { ok: false, why: "no-user" };
+  const uid = u.uid, key = NATIVE_KEY + ":" + uid;
+  let prev = "";
+  try { prev = localStorage.getItem(key) || ""; } catch (e) {}
+  if (prev === token) return { ok: true, why: "already" };
+  if (nativeInFlight === uid + ":" + token) return { ok: false, why: "in-flight" };
+  nativeInFlight = uid + ":" + token;
+  try {
+    if (prev && prev !== token) { try { await nativePushCall("unregister", { token: prev }); } catch (e) {} }
+    const res = await nativePushCall("register", { token, platform: nativePlatform(), branchId: ownBranchId() });
+    if (res.ok) { try { localStorage.setItem(key, token); } catch (e) {} }
+    return res;
+  } finally { nativeInFlight = ""; }
+}
+let nativeStarted = false;
+function initNativePush() {
+  if (nativeStarted || !nativeHasBridge()) return;
+  nativeStarted = true;
+  const attempt = () => { registerNativePush().catch(() => {}); };
+  FB.onAuthStateChanged(FB.auth, (u) => { if (u) attempt(); });
+  if (FB.auth.currentUser) attempt();
+  window.addEventListener("vitwar:fcm-token", (e) => {
+    const t = e && e.detail && (e.detail.token || e.detail);
+    if (t) registerNativePush(String(t)).catch(() => {});
+  });
+  let tries = 0;
+  const poll = setInterval(() => {
+    tries++;
+    const t = nativeToken();
+    if (t) { registerNativePush(t).catch(() => {}); clearInterval(poll); return; }
+    if (tries >= 20) clearInterval(poll);
+  }, 1500);
+}
+
 function ownBranchId() {
   return state.staff && state.staff.role !== "owner" ? String(state.staff.branchId || "") : "";
 }
@@ -652,7 +733,7 @@ function renderBranchState() {
 /* ---------- push, inert ----------
    PUSH_SEND turns the send on; pushOn mirrors the box the owner ticks on each
    message. Both have to be true before anything leaves the building. */
-const PUSH_SEND = false;
+const PUSH_SEND = true;
 let pushOn = false;
 /* ---------- the day's takings, sent when a branch closes ----------
    Marking a branch مغلق asks the revenue route for that branch's day. The route
@@ -4677,6 +4758,8 @@ function wireSettingsExtras() {
     setTimeout(() => { if (seen()) return; markSeen(); openSheet(); }, 5000);
   }
   const appEl = $("#app");
+  /* the panel's own push registration runs as soon as the app shell is here */
+  try { initNativePush(); } catch (e) {}
   if (appEl && appEl.classList.contains("on")) schedule();
   else if (appEl) new MutationObserver((_, o) => {
     if (appEl.classList.contains("on")) { o.disconnect(); schedule(); }
