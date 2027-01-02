@@ -1,38 +1,38 @@
 {
-  "latest": 33,
+  "latest": 34,
   "url": "https://vitwar.pages.dev/apk/",
-  "version": "1.0.25",
+  "version": "1.0.26",
   "size": {
-    "customer": 24821226,
-    "admin": 14658973,
-    "owner": 14708133
+    "customer": 24841110,
+    "admin": 14678857,
+    "owner": 14728017
   },
   "note": "تطبيق العملاء الأصلي 1.0 - المنيه والطلب والتتبع من غير متصفح",
   "schema": 2,
   "apps": {
     "customer": {
       "packageName": "com.mohand.vitwar",
-      "versionCode": 26,
-      "versionName": "1.0.25",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.25.apk",
-      "bytes": 24821226,
-      "sha256": "d50957916071119d2062218956191ed17e052bc62d58ea59940d4f9900a3d28f"
+      "versionCode": 27,
+      "versionName": "1.0.26",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.26.apk",
+      "bytes": 24841110,
+      "sha256": "4427617523d0443e19adc16bae5152963ec3b0ab58223f799036667086976ab6"
     },
     "admin": {
       "packageName": "com.mohand.vadmin",
-      "versionCode": 22,
-      "versionName": "1.0.21",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-admin-1.0.21.apk",
-      "bytes": 14658973,
-      "sha256": "52cb5471f7d065f17ba741df4ae7ec9f241e1c914adb049c695918213b673e87"
+      "versionCode": 23,
+      "versionName": "1.0.22",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-admin-1.0.22.apk",
+      "bytes": 14678857,
+      "sha256": "63aac40e97ffffeedc273a9ae52c9197f0cd338351075bfc87a017a2e0dc8979"
     },
     "owner": {
       "packageName": "com.mohand.vowner",
-      "versionCode": 24,
-      "versionName": "1.0.23",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.23.apk",
-      "bytes": 14708133,
-      "sha256": "82c54813b37002c37a949ce8fb30492812dc795f905bb990a1ad6c2f6ef215ed"
+      "versionCode": 25,
+      "versionName": "1.0.24",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.24.apk",
+      "bytes": 14728017,
+      "sha256": "2f0b48c3e9e20fb32bba2208261e929cce5fd1b53ba4671d9f555871052b7bc8"
     }
   }
 }
