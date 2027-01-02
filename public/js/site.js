@@ -3248,6 +3248,9 @@ function renderMsgs(msgs) {
     const tick = mine ? FB.tickFor(m.at, state.chatThread, "staff") : "";
     /* a reply carries the line it answers. older messages have no reply field at
        all, so this renders nothing for them instead of an empty box */
+    /* an emoji on its own is the message: drawing it inside a coloured bubble
+       put the glyph's own white plate on the pink and read as a broken box */
+    const emojiOnly = !voice && !photo && /^[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/u.test(String(m.text || "").trim());
     const rq = m.replyTo && (m.replyTo.text || m.replyTo.kind);
     const quote = rq
       ? `<div class="msg__quote"><b>${esc(m.replyTo.name || (m.from === "customer" ? "العميل" : "الدعم"))}</b><span>${esc(m.replyTo.kind === "voice" ? "🎤 رسالة صوتية" : (m.replyTo.text || ""))}</span></div>`
@@ -3257,7 +3260,7 @@ function renderMsgs(msgs) {
     const chips = rxChips(m, myUid);
     return `
     <div class="msgrow ${mine ? "msgrow--me" : "msgrow--them"}">
-      <div class="msg ${mine ? "msg--me" : "msg--them"}" data-rxmsg="${m.id}">
+      <div class="msg ${mine ? "msg--me" : "msg--them"}${emojiOnly ? " msg--emoji" : ""}" data-rxmsg="${m.id}">
         ${quote}
         ${body}
         ${mine ? "" : `<span class="msg__badge" title="الدعم">${HEADSET}</span>`}
@@ -3265,7 +3268,7 @@ function renderMsgs(msgs) {
         <small>${new Date(m.at || Date.now()).toLocaleTimeString(isEN() ? "en-GB" : "ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" })}${tick ? ` <span class="tick tick--${tick}" aria-label="${tick === "read" ? "اتقريت" : tick === "delivered" ? "وصلت" : "اتبعتت"}">${tick === "sent" ? TICK_ONE : TICK}</span>` : ""}</small>
       </div>
       ${chips ? "" : `<button class="msg__rxbtn" type="button" data-rxopen="${m.id}" aria-label="تفاعل">${SMILE}</button>`}
-      ${mine ? "" : (voice ? "" : `<button class="msg__say" type="button" data-say="${m.id}" aria-label="اسمع الرسالة">${SPEAK}</button>`)}
+
       ${mine ? "" : `<button class="msg__mic" type="button" data-replymic="${m.id}" aria-label="رد بصوت">${MIC}</button>`}
     </div>`;
   }).join("");
