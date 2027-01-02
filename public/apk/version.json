@@ -1,38 +1,38 @@
 {
-  "latest": 34,
+  "latest": 35,
   "url": "https://vitwar.pages.dev/apk/",
-  "version": "1.0.26",
+  "version": "1.0.27",
   "size": {
-    "customer": 24841110,
-    "admin": 14678857,
-    "owner": 14728017
+    "customer": 24857494,
+    "admin": 14695241,
+    "owner": 14744409
   },
   "note": "تطبيق العملاء الأصلي 1.0 - المنيه والطلب والتتبع من غير متصفح",
   "schema": 2,
   "apps": {
     "customer": {
       "packageName": "com.mohand.vitwar",
-      "versionCode": 27,
-      "versionName": "1.0.26",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.26.apk",
-      "bytes": 24841110,
-      "sha256": "4427617523d0443e19adc16bae5152963ec3b0ab58223f799036667086976ab6"
+      "versionCode": 28,
+      "versionName": "1.0.27",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.27.apk",
+      "bytes": 24857494,
+      "sha256": "c5c3ff25ef1afe6365a056ac76386ff9c7b449839ad83ed303725c2625e81ad2"
     },
     "admin": {
       "packageName": "com.mohand.vadmin",
-      "versionCode": 23,
-      "versionName": "1.0.22",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-admin-1.0.22.apk",
-      "bytes": 14678857,
-      "sha256": "63aac40e97ffffeedc273a9ae52c9197f0cd338351075bfc87a017a2e0dc8979"
+      "versionCode": 24,
+      "versionName": "1.0.23",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-admin-1.0.23.apk",
+      "bytes": 14695241,
+      "sha256": "3a91c2aa7faaadc270e920fdeb5eb63a3887ed32b8b1805b6d59dff48d293aaf"
     },
     "owner": {
       "packageName": "com.mohand.vowner",
-      "versionCode": 25,
-      "versionName": "1.0.24",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.24.apk",
-      "bytes": 14728017,
-      "sha256": "2f0b48c3e9e20fb32bba2208261e929cce5fd1b53ba4671d9f555871052b7bc8"
+      "versionCode": 26,
+      "versionName": "1.0.25",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.25.apk",
+      "bytes": 14744409,
+      "sha256": "a86be3676e897649b849a1fe55e9fb4140d67784ebc141c44f7ae2c8b0ba1a2a"
     }
   }
 }
