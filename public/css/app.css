@@ -2773,3 +2773,12 @@ body.in-menu .chatfab{opacity:0;pointer-events:none;transform:translateY(8px)}
 .card-enter{animation:cardIn .17s var(--ease) both;animation-delay:calc(var(--i,0) * 24ms)}
 @keyframes cardIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.card-enter{animation:none}}
+
+/* the window before the branch's auto-accept: a thin line draining under the
+   words, so it reads as time passing rather than a number ticking down */
+.tk__auto{margin-top:12px;background:rgba(var(--brand-rgb),.06);border:1px solid rgba(var(--brand-rgb),.12);border-radius:14px;padding:11px 13px 12px}
+.tk__autoTxt{font-size:13.5px;color:var(--accent-text);font-weight:600}
+.tk__autoTxt b{font-variant-numeric:tabular-nums}
+.tk__autoTrack{margin-top:9px;height:5px;border-radius:999px;background:rgba(var(--brand-rgb),.12);overflow:hidden}
+.tk__autoTrack i{display:block;height:100%;width:100%;border-radius:999px;background:var(--maroon-fill);transform-origin:right center;transform:scaleX(1);transition:transform 1s linear}
+@media (prefers-reduced-motion: reduce){.tk__autoTrack i{transition:none}}

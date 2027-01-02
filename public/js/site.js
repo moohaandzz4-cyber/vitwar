@@ -225,6 +225,9 @@ async function init() {
   /* the app shells hand over their FCM token through a bridge; in a browser
      this call returns immediately and nothing is requested */
   try { initNativePush(); } catch (e) {}
+  /* the auto-accept countdown runs on server time */
+  syncServerClock();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncServerClock(); });
 
   mountReviewForm();
   wireReviewAsk();
@@ -317,6 +320,22 @@ async function init() {
 /* ---------------- branch status ----------------
    Read from vitwar_branches (open flag) and vitwar_settings.hours. It says only
    what the data says: no hours invented, no "closed" claim without a flag. */
+/* Every device has to reach zero at the same moment, so the countdown runs on
+   the server's clock, not the phone's: the offset is read once from the Date
+   header of our own response and refreshed if the tab sleeps. */
+let serverSkew = 0;
+const serverNow = () => Date.now() + serverSkew;
+async function syncServerClock() {
+  try {
+    const r = await fetch("/", { method: "HEAD", cache: "no-store" });
+    const d = r.headers.get("date");
+    if (d) {
+      const t = Date.parse(d);
+      if (isFinite(t)) serverSkew = t - Date.now();
+    }
+  } catch (e) {}
+}
+
 function cairoMinutes() {
   try {
     const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
@@ -2900,7 +2919,10 @@ function renderTrack(o) {
           <div class="tk__status"><i></i>${st.ar}</div>
         </div>
       </div>
-      ${o.status === "new" && autoSec > 0 ? `<div class="note" id="tkAuto" style="margin-top:12px">بيتم تأكيد طلبك خلال <b id="tkAutoN">${autoSec}</b> ثانية</div>` : ""}
+      ${o.status === "new" && autoSec > 0 ? `<div class="tk__auto" id="tkAuto">
+        <div class="tk__autoTxt">بيتم تأكيد طلبك خلال <b id="tkAutoN">${autoSec}</b> ثانية</div>
+        <div class="tk__autoTrack"><i id="tkAutoBar"></i></div>
+      </div>` : ""}
 
       <section class="tk__card">
         <div class="tk__chips">
@@ -2970,13 +2992,22 @@ function renderTrack(o) {
   clearInterval(trackTimer); clearInterval(trackPoll);
   const autoBox = $("#tkAuto");
   if (autoBox && autoSec > 0) {
-    const created = o.createdAt && o.createdAt.toDate ? o.createdAt.toDate().getTime() : Date.now();
+    /* the order's own created time, from the server, plus the shop's window:
+       no timer starts when this screen opens */
+    const createdMs = o.createdAt
+      ? (o.createdAt.toDate ? o.createdAt.toDate().getTime() : (typeof o.createdAt === "number" ? o.createdAt : Date.parse(o.createdAt)))
+      : NaN;
+    const created = isFinite(createdMs) ? createdMs : serverNow();
     const deadline = created + autoSec * 1000;
+    const total = Math.max(1, autoSec * 1000);
     const tick = () => {
       const n = $("#tkAutoN");
       if (!n) { clearInterval(trackTimer); return; }
-      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      const msLeft = Math.max(0, deadline - serverNow());
+      const left = Math.ceil(msLeft / 1000);
       n.textContent = left;
+      const bar = $("#tkAutoBar");
+      if (bar) bar.style.transform = "scaleX(" + (msLeft / total).toFixed(3) + ")";
       if (left === 0) autoBox.innerHTML = "بيتم تأكيد طلبك تلقائيًا";
     };
     tick();
