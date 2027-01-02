@@ -29,8 +29,13 @@ const COLLECTION = "vitwar_devices";
    vitwar_orders_v4; every message still names its channel, so a message that
    arrives while the app is force-stopped lands on the right one, with that
    channel's own sound and heads-up. */
-const CH_ORDERS = "vitwar_orders_v5";
-const CH_CHAT = "vitwar_chat_v5";
+/* Android freezes a channel's sound and importance when it is first created, so
+   a silent channel cannot be repaired: the ids move with the build that creates
+   them at IMPORTANCE_HIGH with sound. Order alerts and status changes are two
+   channels, because a status change has its own sound. */
+const CH_ORDERS = "vitwar_orders_v6";
+const CH_STATUS = "vitwar_status_v6";
+const CH_CHAT = "vitwar_chat_v6";
 const CH_UPDATE = "vitwar_update_v4";
 const MAX_DEVICES = 2000;
 const BATCH = 20;
@@ -218,7 +223,7 @@ async function notify(sa, me, body) {
   const what = itemsLine(order.items);
   const note = kind === "order_new"
     ? { title: "ڤيتوار", body: "طلب " + (typeAr ? typeAr + " " : "") + "#" + num + (what ? " — " + what : "") + " — " + money + " ج.م", channel: CH_ORDERS, ttl: "3600s" }
-    : { title: "ڤيتوار", body: "طلب #" + num + " — " + (STATUS_AR[status] || status), channel: CH_ORDERS, ttl: "3600s" };
+    : { title: "ڤيتوار", body: "طلب #" + num + " — " + (STATUS_AR[status] || status), channel: CH_STATUS, ttl: "3600s" };
   let sent = 0, failed = 0, pruned = 0;
   const errors = [];
   for (let i = 0; i < devices.length; i += BATCH) {
