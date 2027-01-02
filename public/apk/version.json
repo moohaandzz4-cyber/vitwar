@@ -1,38 +1,38 @@
 {
-  "latest": 32,
+  "latest": 33,
   "url": "https://vitwar.pages.dev/apk/",
-  "version": "1.0.24",
+  "version": "1.0.25",
   "size": {
-    "customer": 24002598,
-    "admin": 13840345,
-    "owner": 13889505
+    "customer": 24821226,
+    "admin": 14658973,
+    "owner": 14708133
   },
   "note": "تطبيق العملاء الأصلي 1.0 - المنيه والطلب والتتبع من غير متصفح",
   "schema": 2,
   "apps": {
     "customer": {
       "packageName": "com.mohand.vitwar",
-      "versionCode": 25,
-      "versionName": "1.0.24",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.24.apk",
-      "bytes": 24002598,
-      "sha256": "9175fa881e83d70fab40d28300baa09f1ba1e38db540274e7737cada94bbaeb4"
+      "versionCode": 26,
+      "versionName": "1.0.25",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-customer-1.0.25.apk",
+      "bytes": 24821226,
+      "sha256": "d50957916071119d2062218956191ed17e052bc62d58ea59940d4f9900a3d28f"
     },
     "admin": {
       "packageName": "com.mohand.vadmin",
-      "versionCode": 21,
-      "versionName": "1.0.20",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-admin-1.0.20.apk",
-      "bytes": 13840345,
-      "sha256": "26b03b18cb30ae73d4ca24ad59863ade1f2401ebddde5ebd981fef928eaf498d"
+      "versionCode": 22,
+      "versionName": "1.0.21",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-admin-1.0.21.apk",
+      "bytes": 14658973,
+      "sha256": "52cb5471f7d065f17ba741df4ae7ec9f241e1c914adb049c695918213b673e87"
     },
     "owner": {
       "packageName": "com.mohand.vowner",
-      "versionCode": 23,
-      "versionName": "1.0.22",
-      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.22.apk",
-      "bytes": 13889505,
-      "sha256": "2020b3199927701f39fa2d1bdf280cb07ac910f84ab718e2ba19881128c8f6c2"
+      "versionCode": 24,
+      "versionName": "1.0.23",
+      "apkUrl": "https://vitwar.pages.dev/apk/vitwar-owner-1.0.23.apk",
+      "bytes": 14708133,
+      "sha256": "82c54813b37002c37a949ce8fb30492812dc795f905bb990a1ad6c2f6ef215ed"
     }
   }
 }
