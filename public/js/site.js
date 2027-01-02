@@ -384,6 +384,30 @@ function branchHours(b) {
   const raw = String((state.settings || {}).hours || "");
   return isEN() ? hoursEn(raw) : lat(raw);
 }
+/* How long is left before the branch closes, from the same window the status
+   uses. Nothing is shown for a branch a human opened or closed by hand: the
+   countdown only exists where the shop's own hours say when closing is. */
+function closingEta(list) {
+  const now = cairoMinutes();
+  let best = null;
+  (list || []).forEach((b) => {
+    if (!b || b.open === false || b.statusBy) return;
+    const a = b.autoOpen;
+    if (!a || a.on !== true) return;
+    const from = clockMinutes(a.from), to = clockMinutes(a.to);
+    if (from == null || to == null || from === to) return;
+    const inside = from < to ? (now >= from && now < to) : (now >= from || now < to);
+    if (!inside) return;
+    const left = from < to ? (to - now) : (now >= from ? (1440 - now) + to : (to - now));
+    if (left > 0 && (best === null || left < best)) best = left;
+  });
+  if (best === null) return "";
+  const h = Math.floor(best / 60), m = best % 60;
+  if (isEN()) return h ? `Closes in ${h}h ${m}m` : `Closes in ${m}m`;
+  if (h) return `فاضل ${h} ساعة و${m} دقيقة على القفل`;
+  return `فاضل ${m} دقيقة على القفل`;
+}
+
 function renderStatus() {
   const bar = $("#statusBar");
   if (!bar) return;
@@ -418,13 +442,31 @@ function renderStatus() {
   if (isOpen) {
     dot.className = "statusbar__dot is-open";
     txt.textContent = t("مفتوح دلوقتي · بنستقبل طلبات");
-    sub.textContent = hoursOfOpen;
+    const eta = closingEta(list);
+    sub.textContent = [hoursOfOpen, eta].filter(Boolean).join(" · ");
   } else {
     dot.className = "statusbar__dot is-shut";
     txt.textContent = t("مقفول دلوقتي");
     sub.textContent = hoursOfAny ? L(`بنفتح ${hoursOfAny}`, `We open ${hoursOfAny}`) : "";
   }
 }
+
+/* the countdown has to keep counting without a reload, and it must cost
+   nothing: one text node, once every thirty seconds, and only while the bar is
+   showing an open branch */
+setInterval(() => {
+  try {
+    if (document.hidden) return;
+    const list = liveBranches();
+    if (!list.length) return;
+    if (!list.some(b => b.open !== false && effectiveStatus(b) !== "closed")) return;
+    const sub = $("#statusSub");
+    if (!sub) return;
+    const eta = closingEta(list);
+    const hours = (list.filter(b => b.open !== false).map(branchHours).find(Boolean)) || "";
+    sub.textContent = [hours, eta].filter(Boolean).join(" · ");
+  } catch (e) {}
+}, 30000);
 
 /* ---------------- chrome ---------------- */
 function wireChrome() {
