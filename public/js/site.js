@@ -1318,11 +1318,32 @@ function renderMenu(items) {
       </section>`;
   }).join("");
 
+  /* The row above the categories. The order history is nine orders in total, so
+     ranking it would be invention; the row is the shop's own bestseller marks
+     (the "hot" tag it already sets on an item) and, when it wants a different
+     order, a list it sets in settings: state.settings.best = [ids]. */
+  const bestIds = Array.isArray(state.settings && state.settings.best) ? state.settings.best : null;
+  let bestItems = bestIds
+    ? bestIds.map((id) => items.find((i) => i.id === id)).filter(Boolean)
+    : items.filter((i) => (i.tags || []).includes("hot") && !isSoldOut(i));
+  bestItems = bestItems.slice(0, 8);
+  const bestSec = bestItems.length ? `
+      <section class="menu__best" aria-label="${L("الأكثر طلبًا", "Most ordered")}">
+        <div class="besthead"><h3>${L("الأكثر طلبًا", "Most ordered")}</h3><small>${L("اللي الناس بتطلبه", "What people order")}</small></div>
+        <div class="bestrow">${bestItems.map(cardHTML).join("")}</div>
+      </section>` : "";
+
   $("#menuBody").innerHTML = `
     <nav class="mnav"><div class="mnav__in">${nav}</div></nav>
+    ${bestSec}
     ${offersSec}
     ${body}`;
 
+  /* the row is the first thing under the bar, so its seven pictures are asked
+     for immediately instead of waiting for the scroll */
+  $$("#menuBody .menu__best .card img").forEach((img) => {
+    try { img.loading = "eager"; img.fetchPriority = "high"; } catch (e) {}
+  });
   wireMnavFade();
   $$("#menuBody .card").forEach(el => {
     el.onclick = (e) => {
@@ -1350,7 +1371,10 @@ function renderMenu(items) {
   $$("#menuBody [data-jump]").forEach(b => {
     b.onclick = () => {
       const el = document.getElementById(b.dataset.jump);
-      const y = el.getBoundingClientRect().top + window.scrollY - 128;
+      const hdr = document.querySelector(".hdr");
+      const bar = document.querySelector(".mnav");
+      const off = (hdr ? hdr.offsetHeight : 64) + (bar ? bar.offsetHeight : 56) + 26;
+      const y = el.getBoundingClientRect().top + window.scrollY - off;
       window.scrollTo({ top: y, behavior: "smooth" });
     };
   });
@@ -1413,6 +1437,10 @@ function wireMenuSearch() {
       sec.hidden = vis === 0;
       shown += vis;
     });
+    /* a search is a search: the bestseller row steps aside instead of sitting
+       above results that have nothing to do with it */
+    const bestSec = document.querySelector("#menuBody .menu__best");
+    if (bestSec) bestSec.hidden = !!q;
     if (!empty) return;
     if (!q || shown) { empty.hidden = true; empty.innerHTML = ""; return; }
     empty.hidden = false;
@@ -3723,9 +3751,6 @@ if ($("#chatReopen")) $("#chatReopen").onclick = async () => {
 const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function observeReveal() {
-  /* the pictures are asked for ahead of the scroll whether or not the page is
-     animating */
-  preloadMenuImages();
   if (REDUCE) return;
   /* A menu section is taller than the phone, so hiding the whole section until
      6% of it is on screen kept every card in it invisible while the customer
