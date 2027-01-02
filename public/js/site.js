@@ -3759,15 +3759,18 @@ function preloadMenuImages(root) {
         if (!r.isIntersecting) return;
         const img = r.target;
         box._imgIO.unobserve(img);
-        try { img.loading = "eager"; } catch (e) {}
         const src = img.currentSrc || img.src;
-        if (src && !(img.complete && img.naturalWidth)) {
+        if (!src || (img.complete && img.naturalWidth)) return;
+        /* warm the cache only: the decode stays where the browser already does
+           it, when the tag actually shows. Decoding ahead of the scroll was
+           measurably more main-thread work than it saved. */
+        const warm = () => {
           const pre = new Image();
           pre.decoding = "async";
           try { pre.fetchPriority = "low"; } catch (e) {}
           pre.src = src;
-          if (pre.decode) pre.decode().catch(() => {});
-        }
+        };
+        if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 600 }); else setTimeout(warm, 120);
       });
     }, { rootMargin: "150% 0px 150% 0px", threshold: 0 });
   }
