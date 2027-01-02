@@ -259,6 +259,12 @@ async function init() {
     closeAll();
     setTimeout(() => { submitOrder().catch(() => {}); }, 250);
   });
+  /* a returning customer finds the address they used last time already there */
+  try {
+    const saved = localStorage.getItem("vitwar_addr");
+    if (saved && !state.co.address) state.co.address = saved;
+  } catch (e) {}
+
   renderCart();
   /* A device that is left open has to pick up a new build by itself. The worker
      already takes over on install; what is missing is the page: it keeps running
@@ -2816,6 +2822,14 @@ async function submitOrder() {
     state.cart = []; saveCart(); renderCart();
     state.contact = { name: co.name, phone: co.phone };
     try { localStorage.setItem("vitwar_contact", JSON.stringify(state.contact)); } catch {}
+    /* the address they just used is the one they will want next time; they can
+       still edit it in the field, and an order for pickup does not overwrite a
+       delivery address with an empty one */
+    try {
+      if (co.type === "delivery" && co.address.trim().length >= 6) {
+        localStorage.setItem("vitwar_addr", co.address.trim());
+      }
+    } catch {}
     state.lastOrder = { id, num };
     recordOrder({ id, num, total: placedTotal, at: Date.now() });
     localStorage.setItem("vitwar_last_order", JSON.stringify({ id, num, phone: co.phone, at: Date.now(),
