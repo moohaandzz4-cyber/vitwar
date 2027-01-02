@@ -2713,10 +2713,13 @@ html[data-style="dark"] .pmsg{box-shadow:0 0 0 1px rgba(255,255,255,.16)}
 html[data-style="dark"] .msg__rxbtn{background:#221A1E;border-color:rgba(255,255,255,.10);color:#E9B9C9}
 html[data-style="dark"] .msg__rxbtn:hover{background:#2C2226}
 
-/* v6.373: the chat's wallpaper - the shop's waffle grid. One SVG for both
-   themes (the strokes are the brand maroon at 5.5%, so on the dark ground it
-   reads as a quiet dark-red grid and on white as a soft rose one). The dark
-   block repeats the image because the shorthand above it resets
-   background-image; same selector, later in the file, so this one wins. */
-.chat__msgs{background-image:url(/wall/waffle.svg);background-size:140px 140px;background-repeat:repeat;background-position:0 0}
-html[data-style="dark"] .chat__msgs{background-image:url(/wall/waffle.svg);background-size:140px 140px;background-repeat:repeat;background-position:0 0}
+/* v6.374: the chat's wallpaper. Light theme wears the shop's own counter photo,
+   blurred and warmed so the food still reads but never competes with a bubble;
+   dark theme wears the waffle grid instead, because a photo ground at this
+   light turns to mud on the dark sheet. Both live in CSS under the theme
+   selector, so the switch happens with the theme itself - no JS, no reload, and
+   no frame of the wrong one. The grid is inlined so a theme flip never waits on
+   a request. The dark block repeats background-image because the shorthand
+   above it resets it; same selector, later in the file, so this one wins. */
+.chat__msgs{background-image:url(/wall/chat-a-light.webp);background-size:cover;background-position:center center;background-repeat:no-repeat}
+html[data-style="dark"] .chat__msgs{background-image:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22140%22%20height=%22140%22%20viewBox=%220%200%20140%20140%22%3E%3Cdefs%3E%3Cpattern%20id=%22w%22%20width=%2270%22%20height=%2270%22%20patternUnits=%22userSpaceOnUse%22%3E%3Cg%20fill=%22none%22%20stroke=%22%238E1E45%22%20stroke-opacity=%220.055%22%20stroke-width=%221.6%22%20stroke-linecap=%22round%22%3E%3Cpath%20d=%22M17%2017h36v36H17z%22/%3E%3Cpath%20d=%22M17%2029h36M17%2041h36M29%2017v36M41%2017v36%22/%3E%3C/g%3E%3Ccircle%20cx=%2235%22%20cy=%2235%22%20r=%221.8%22%20fill=%22%238E1E45%22%20fill-opacity=%220.05%22/%3E%3C/pattern%3E%3C/defs%3E%3Crect%20width=%22140%22%20height=%22140%22%20fill=%22url(%23w)%22/%3E%3C/svg%3E");background-size:140px 140px;background-repeat:repeat;background-position:0 0}
