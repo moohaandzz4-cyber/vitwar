@@ -4613,6 +4613,17 @@ function wireSettingsExtras() {
   }
   function start(e) {
     if (e) e.preventDefault();
+    /* Inside the app the panel runs in a WebView, and a blob download there is
+       invisible: the click on the generated link does nothing and the button
+       looks dead, which is exactly what it did in the admin and owner apps.
+       The shell's own downloader takes the file by URL, so hand it the URL. */
+    if (window.VitwarNative) {
+      msg.textContent = "بيبدأ التحميل…";
+      state("loading");
+      try { window.location.href = url; } catch (err) {}
+      setTimeout(() => { if (dl.getAttribute("data-state") === "loading") state("done"); }, 1500);
+      return;
+    }
     if (running) return;
     if (navigator.onLine === false) { state("error"); return; }
     if (!window.fetch || !window.ReadableStream || !window.Blob) return;
