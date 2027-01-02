@@ -2585,3 +2585,8 @@ html[data-style="dark"] .hdr__theme .thm--moon{opacity:1;transform:none}
   .hdr__theme .thm{transition:none}
   .hdr__theme:active .thm{transform:none}
 }
+
+/* the invoice chooser: the install prompt's two buttons, stacked */
+.rcptpick{display:grid;gap:10px;margin-top:6px}
+.apkdl__btn--line{background:transparent;border:1.5px solid rgba(var(--brand-rgb),.28);color:var(--accent-text);box-shadow:none}
+.apkdl__btn--line svg{stroke:currentColor}

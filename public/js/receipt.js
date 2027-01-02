@@ -467,3 +467,117 @@ export function openReceipt(order, opts) {
     download();
   };
 }
+
+/* ---------- the invoice: print, and a real PDF ----------
+ * The customer copy is the document both actions use, at 80mm. Print goes
+ * through a throwaway frame that holds nothing but the invoice and its own
+ * stylesheet, so the site's header, footer and pink surfaces cannot reach the
+ * paper. PDF is built from the same node: it is drawn once at 3x into a canvas
+ * and wrapped in a one-page PDF, so what opens in a reader is the invoice the
+ * customer saw, not a second document written by hand.
+ */
+function invoiceDoc(order, opts) {
+  const { html, model } = receiptHtml(order, { ...(opts || {}), only: "customer" });
+  return { html, model };
+}
+
+export function printInvoice(order, opts) {
+  const { html } = invoiceDoc(order, opts);
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;";
+  document.body.appendChild(frame);
+  const doc = frame.contentDocument;
+  doc.open();
+  doc.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
+    <style>${CSS}
+    @page{size:80mm auto;margin:0}
+    html,body{margin:0;padding:0;background:#fff}
+    .vt{padding:0}
+    </style></head><body>${html}</body></html>`);
+  doc.close();
+  const go = () => {
+    try {
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+    } catch (e) {}
+    setTimeout(() => frame.remove(), 60000);
+  };
+  if (doc.readyState === "complete") setTimeout(go, 250);
+  else frame.onload = () => setTimeout(go, 250);
+}
+
+/* one page, the picture of the invoice, at its own proportions */
+function pdfFromJpeg(bytes, pxW, pxH) {
+  const ptW = 80 / 25.4 * 72;                 // 80mm in points
+  const ptH = ptW * (pxH / pxW);
+  const enc = new TextEncoder();
+  const parts = []; let len = 0;
+  const push = (x) => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const offs = {};
+  const obj = (n, head, stream) => {
+    offs[n] = len;
+    push(`${n} 0 obj\n${head}\n`);
+    if (stream) { push("stream\n"); push(stream); push("\nendstream\n"); }
+    push("endobj\n");
+  };
+  push("%PDF-1.4\n");
+  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW.toFixed(2)} ${ptH.toFixed(2)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  obj(4, `<< /Type /XObject /Subtype /Image /Width ${pxW} /Height ${pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>`, bytes);
+  const content = `q ${ptW.toFixed(2)} 0 0 ${ptH.toFixed(2)} 0 0 cm /Im0 Do Q`;
+  obj(5, `<< /Length ${content.length} >>`, content);
+  const xref = len;
+  push("xref\n0 6\n0000000000 65535 f \n");
+  for (let i = 1; i <= 5; i++) push(String(offs[i]).padStart(10, "0") + " 00000 n \n");
+  push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: "application/pdf" });
+}
+
+export async function saveInvoicePdf(order, opts) {
+  const { html, model } = invoiceDoc(order, opts);
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;left:-10000px;top:0;background:#fff;width:80mm;";
+  box.innerHTML = html;
+  document.body.appendChild(box);
+  const node = box.querySelector(".vt") || box;
+  try {
+    /* a picture referenced by URL does not load inside the drawn SVG, so the
+       logo came out as its alt text; inline every image first */
+    for (const img of Array.from(node.querySelectorAll("img"))) {
+      const src = img.getAttribute("src") || "";
+      if (!src || src.startsWith("data:")) continue;
+      try {
+        const r = await fetch(src, { cache: "force-cache" });
+        const b = await r.blob();
+        const data = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); });
+        img.setAttribute("src", String(data));
+      } catch (e) { img.remove(); }
+    }
+    const w = Math.ceil(node.scrollWidth || 302);
+    const h = Math.ceil(node.scrollHeight || 600);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">`
+      + `<foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">`
+      + `<style>${CSS}</style>${new XMLSerializer().serializeToString(node)}</div></foreignObject></svg>`;
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
+    const scale = 3;
+    const c = document.createElement("canvas");
+    c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.92));
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const pdf = pdfFromJpeg(bytes, c.width, c.height);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(pdf);
+    a.download = `vitwar-${model.num}.pdf`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    return true;
+  } finally {
+    box.remove();
+  }
+}

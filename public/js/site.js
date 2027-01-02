@@ -23,7 +23,7 @@ const isSoldOut = (it) => it.available === false
   || (STOCK_COUNTS && typeof it.stock === "number" && it.stock <= 0);
 const liveExtras = () => (extrasLive || []);
 import { ZONE_POLYGONS } from "./zones.js";
-import { openReceipt } from "./receipt.js";
+import { openReceipt, printInvoice, saveInvoicePdf } from "./receipt.js";
 import { initAccount, openAccount, recordOrder } from "./account.js";
 import { initLang, setLang, isEN, t, nm, lat } from "./i18n.js";
 import { badgeSvg } from "./badges.js";
@@ -2648,7 +2648,21 @@ function renderTrack(o) {
   /* the customer's own receipt is the priced page, not the two-page document:
      the kitchen ticket is the branch's copy and carries no money on it, and it
      was the first thing the customer saw when this opened "both" */
-  $("#tkReceipt").onclick = () => openReceipt(o, { branches: state.branches, settings: state.settings || {}, only: "customer" });
+  /* the invoice is two choices now, in the shape of the install prompt: print
+     it, or take it as a PDF. Both draw the same customer copy. */
+  $("#tkReceipt").onclick = () => {
+    const opts = { branches: state.branches, settings: state.settings || {} };
+    openSheet("rcptSheet");
+    const pBtn = $("#rcptDoPrint"), dBtn = $("#rcptDoPdf");
+    if (pBtn) pBtn.onclick = () => { closeAll(); printInvoice(o, opts); };
+    if (dBtn) dBtn.onclick = async () => {
+      const was = dBtn.innerHTML;
+      dBtn.disabled = true; dBtn.textContent = "بنجهّز الملف…";
+      try { await saveInvoicePdf(o, opts); closeAll(); }
+      catch (e) { dBtn.innerHTML = was; toast("الملف مجهزش، جرّب تاني"); }
+      finally { dBtn.disabled = false; if (dBtn.textContent === "بنجهّز الملف…") dBtn.innerHTML = was; }
+    };
+  };
 
   /* The customer watches the window run out, and the sheet asks the order for
      its stage while it waits, so the moment the branch accepts it the steps

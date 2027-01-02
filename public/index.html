@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="vitwar-version" content="v6.359">
+<meta name="vitwar-version" content="v6.361">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>/* the language is set before the first paint, so an English reader never sees the Arabic page flash past */try{var l=localStorage.getItem("vitwar_lang");if(l==="en"){var h=document.documentElement;h.lang="en";h.dir="ltr";}}catch(e){}</script>
 <title>Vitwar - Taste the joy, live the sweetness!</title>
@@ -678,6 +678,26 @@
 </div>
 
 <!-- تثبيت تطبيق العميل — نفس شكل سي رانشو: شيت واحد، تطبيق واحد، والنسبة من البايتات -->
+<div class="sheet" id="rcptSheet" role="dialog" aria-modal="true" aria-label="الفاتورة">
+  <div class="sheet__grab"></div>
+  <div class="sheet__head">
+    <h3>الفاتورة</h3>
+    <button class="sheet__x" data-close aria-label="اقفل">✕</button>
+  </div>
+  <div class="sheet__body">
+    <p class="appsheet__lead">اطبع الفاتورة على ورق، أو نزّلها PDF على موبايلك.</p>
+    <div class="rcptpick">
+      <button class="apkdl__btn" id="rcptDoPrint" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><path d="M7 18H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg>
+        اطبع الفاتورة
+      </button>
+      <button class="apkdl__btn apkdl__btn--line" id="rcptDoPdf" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M5 19h14"/></svg>
+        نزّل PDF
+      </button>
+    </div>
+  </div>
+</div>
 <div class="sheet appsheet" id="appSheet" role="dialog" aria-modal="true" aria-labelledby="appSheetTitle">
   <div class="sheet__grab"></div>
   <div class="sheet__head">
