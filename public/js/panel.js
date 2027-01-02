@@ -1699,7 +1699,16 @@ if ($("#threadClose")) $("#threadClose").onclick = async (e) => {
 
 /* staff react to a customer's message with the same seven, and the write is
    their own uid key only - the rule enforces the same shape server-side */
+/* The customer keeps the small set of seven; the shop reacts with whatever it
+   likes, so the counter gets a real picker instead of the same seven. */
 const TRX = ["👍", "🩷", "🤗", "❓", "✅", "👋", "🙏"];
+const TRX_ALL = [
+  "👍","👎","🩷","❤️","🧡","💛","💚","💙","🤍","🔥","🎉","✨",
+  "🤗","🙏","👏","💪","😍","🥰","😘","😊","😂","🤣","😅","🙂",
+  "😉","😎","🤔","🧐","😮","😢","😭","😡","🤬","😴","🤤","🤯",
+  "❓","❗","✅","❌","⏰","⏳","🚀","🛵","🍽️","☕","🎁","💰",
+  "👋","🤝","🙌","👌","✌️","🤞","⭐","💯"
+];
 const TRX_SMILE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.6 14.2c.9 1.2 2 1.8 3.4 1.8s2.5-.6 3.4-1.8"/><circle cx="9.2" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10" r="1" fill="currentColor" stroke="none"/></svg>`;
 let trxPicker = null;
 function closeTrxPicker() { if (trxPicker) { trxPicker.remove(); trxPicker = null; } }
@@ -1710,7 +1719,8 @@ function wireThreadReactions(root) {
       closeTrxPicker();
       const el = document.createElement("div");
       el.className = "trxpick";
-      el.innerHTML = TRX.map((e) => `<button type="button" data-e="${e}">${e}</button>`).join("");
+      el.classList.add("trxpick--all");
+      el.innerHTML = TRX_ALL.map((e) => `<button type="button" data-e="${e}">${e}</button>`).join("");
       document.body.appendChild(el);
       trxPicker = el;
       const row = btn.closest(".tmsgrow");

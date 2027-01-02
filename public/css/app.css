@@ -1481,7 +1481,7 @@ body.rcpt-open{overflow:hidden}
 /* ---------- chat sheet: fit the conversation, not the screen ---------- */
 .chat{height:auto;max-height:min(74svh,560px)}
 .chat .sheet__head{padding-bottom:8px}
-.chat__msgs{flex:1;min-height:0;max-height:calc(74svh - 150px);justify-content:flex-end}
+.chat__msgs{flex:1;min-height:0;max-height:calc(74svh - 150px)}
 @media(min-width:760px){ .chat{max-height:min(70vh,620px)} }
 
 
@@ -2313,7 +2313,7 @@ html[data-style="dark"] .hdr__logo::before{
 /* ---------- the two controls under a shop message ----------
    hear it read aloud, or answer it with a voice note. They sit in the message
    row beside the reaction button, same size and weight as it. */
-.msg__say,.msg__mic{width:34px;height:34px;flex:0 0 auto;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(var(--brand-rgb),.07);color:var(--maroon-ink);cursor:pointer;transition:background .18s,transform .18s,color .18s}
+.msg__reply,.msg__mic{width:34px;height:34px;flex:0 0 auto;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(var(--brand-rgb),.07);color:var(--maroon-ink);cursor:pointer;transition:background .18s,transform .18s,color .18s}
 .msg__say svg,.msg__mic svg{width:17px;height:17px}
 .msg__say:hover,.msg__mic:hover{background:rgba(var(--brand-rgb),.14)}
 .msg__say:active,.msg__mic:active{transform:scale(.94)}
@@ -2600,7 +2600,8 @@ html[data-style="dark"] .hdr__theme .thm--moon{opacity:1;transform:none}
 .chat{position:fixed;inset:0;inset-inline:0;height:100svh;max-height:none;width:100%;
   border-radius:0;background:var(--paper);z-index:110;display:flex;flex-direction:column;
   transform:translateY(101%);transition:transform .32s var(--ease)}
-.chat.show{transform:none}
+.chat:not(.show){visibility:hidden;opacity:0;pointer-events:none}
+.chat.show{transform:none;visibility:visible;opacity:1}
 .chat .sheet__head{padding:14px 18px 10px;border-bottom:1px solid rgba(var(--brand-rgb),.10);flex:none}
 .chat__msgs{flex:1;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch;padding:16px 16px 12px}
@@ -2634,3 +2635,25 @@ html[data-style="dark"] .pmsg{box-shadow:0 0 0 1px rgba(255,255,255,.16)}
   font-size:34px;line-height:1.15;box-shadow:none}
 .msg--emoji small{margin-top:2px;font-size:11px;opacity:.8}
 .msg--emoji .msg__badge{display:none}
+
+/* the add button on a card: one line, always. In English "Add · 110 EGP" broke
+   into two lines on the narrow cards and pushed the price out of the button. */
+.card__add{white-space:nowrap;gap:6px}
+@media(max-width:420px){.card__add{font-size:12.5px;padding:8px 11px}}
+
+.msg__reply{width:34px;height:34px;flex:0 0 auto;display:grid;place-items:center;border:0;border-radius:50%;
+  background:rgba(var(--brand-rgb),.07);color:var(--maroon-ink);cursor:pointer;transition:background .18s,transform .18s}
+.msg__reply svg{width:17px;height:17px}
+.msg__reply:hover{background:rgba(var(--brand-rgb),.14)}
+.msg__reply:active{transform:scale(.94)}
+
+/* the message list is a plain scroller. It used to be a flex column with
+   justify-content:flex-end, and in that combination the overflow at the top is
+   clipped and scrollHeight reports the height of the box - so the conversation
+   could not be dragged at all, which is exactly what he was seeing. A first
+   child with margin-top:auto keeps a short conversation sitting at the bottom
+   and costs nothing once the list is taller than the box. */
+.chat__msgs{display:flex;flex-direction:column;justify-content:flex-start;
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.chat__msgs > *:first-child{margin-top:auto}
+.chat__msgs > *:last-child{margin-bottom:2px}

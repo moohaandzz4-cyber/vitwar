@@ -2948,6 +2948,7 @@ async function openChat() {
 /* The headset marks a message as coming from support, the same way the orders
    screen marks a support thread. It is a mark, not a control. */
 const HEADSET = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4.5" height="6.5" rx="2"/><rect x="17" y="13" width="4.5" height="6.5" rx="2"/><path d="M19.2 19.5v.8a2.7 2.7 0 0 1-2.7 2.7H13"/></svg>`;
+const QUOTE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7 4 12l5 5"/><path d="M4 12h9a6 6 0 0 1 6 6v1"/></svg>`;
 const PLAY = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>`;
 const PAUSE = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1"/><rect x="13.4" y="5" width="3.6" height="14" rx="1"/></svg>`;
 
@@ -3269,12 +3270,14 @@ function renderMsgs(msgs) {
       </div>
       ${chips ? "" : `<button class="msg__rxbtn" type="button" data-rxopen="${m.id}" aria-label="تفاعل">${SMILE}</button>`}
 
+      ${mine ? "" : `<button class="msg__reply" type="button" data-replytext="${m.id}" aria-label="رد">${QUOTE}</button>`}
       ${mine ? "" : `<button class="msg__mic" type="button" data-replymic="${m.id}" aria-label="رد بصوت">${MIC}</button>`}
     </div>`;
   }).join("");
   wireVoiceBubbles(box);
   wireReactions(box, state.chatUid);
   wireSay(box);
+  wireReplyText(box);
   wireReplyMic(box);
   wirePhotoBubbles(box);
   /* the customer has the thread on screen: one watermark write, throttled and
@@ -3352,6 +3355,24 @@ function paintReply() {
   if (pendingReply) txt.textContent = pendingReply.kind === "voice" ? "رسالة صوتية" : String(pendingReply.text || "").slice(0, 90);
 }
 function clearReply() { pendingReply = null; paintReply(); }
+function wireReplyText(root) {
+  root.querySelectorAll("[data-replytext]").forEach((btn) => {
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const m = (state.msgsById || {})[btn.dataset.replytext];
+      if (!m) return;
+      pendingReply = {
+        id: m.id,
+        text: m.kind === "voice" ? "" : String(m.text || "").slice(0, 120),
+        kind: m.kind === "voice" ? "voice" : "text",
+        name: m.from === "customer" ? "العميل" : "الدعم"
+      };
+      paintReply();
+      const inp = $("#chatInput");
+      if (inp) inp.focus();
+    });
+  });
+}
 function wireReplyMic(root) {
   root.querySelectorAll("[data-replymic]").forEach((btn) => {
     btn.addEventListener("click", (ev) => {

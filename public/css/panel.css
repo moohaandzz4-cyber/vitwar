@@ -979,3 +979,7 @@ html[data-style="dark"] .brhours__f input{background:#241B20;color:#F3EDEF;borde
 .odt__steps .btn[disabled]{opacity:.42;cursor:default}
 .odt__steps .btn.is-done{opacity:.72;border-color:rgba(var(--brand-rgb),.28)}
 .odt__steps .btn.is-now{box-shadow:0 0 0 2px rgba(var(--brand-rgb),.28) inset}
+
+/* the shop's full picker: a wrapped grid instead of one long row */
+.trxpick--all{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-width:320px;max-height:210px;overflow-y:auto}
+.trxpick--all button{width:36px;height:36px;font-size:22px}
