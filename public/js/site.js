@@ -556,6 +556,15 @@ function wireChrome() {
     const t = e.target && e.target.closest ? e.target.closest("[data-close],[data-close-chat]") : null;
     if (t) { e.preventDefault(); closeAll(); }
   });
+  /* the entry openChat pushed: the back button lands here, closes the chat and
+     leaves the page where it was */
+  addEventListener("popstate", () => {
+    if (!chatPushed) return;
+    chatPushed = false;
+    shutChat();
+    $("#ov").classList.remove("show");
+    document.body.classList.remove("locked");
+  });
   $("#chatFab").onclick = openChat;
   const qf = $("#quickFab");
   if (qf) qf.onclick = openQuick;
@@ -644,6 +653,11 @@ function closeAll() {
   // backdrop blur and the scroll lock on a screen with nothing open
   $("#ov").classList.remove("show");
   document.body.classList.remove("locked");
+  const chat = $("#chatPanel");
+  if (chat && chat.classList.contains("show")) {
+    shutChat();
+    if (chatPushed) { chatPushed = false; try { history.back(); } catch (e) {} }
+  }
 }
 
 function toast(msg) {
@@ -1281,7 +1295,10 @@ function renderMenu(items) {
 
   wireMnavFade();
   $$("#menuBody .card").forEach(el => {
-    el.onclick = () => (el.dataset.offer ? addOfferToCart(el.dataset.offer) : openItem(el.dataset.id));
+    el.onclick = (e) => {
+      if (e.target && e.target.closest && e.target.closest("button, a")) return;
+      return el.dataset.offer ? addOfferToCart(el.dataset.offer) : openItem(el.dataset.id);
+    };
   });
   /* A photo that will not load - a filename that moved, an offer saved against
      an image that was later deleted - keeps the card's shape instead of showing
@@ -1295,15 +1312,24 @@ function renderMenu(items) {
     img.addEventListener("error", fail);
     if (img.complete && img.naturalWidth === 0) fail();
   });
-  $$("#menuBody [data-fav]").forEach(b => {
-    b.onclick = (e) => {
+  /* The heart is wired once, on the grid, in the capture phase: a card that is
+     redrawn after a filter or a favourite lost its own handler and the tap fell
+     through to the card and opened the product. Capture runs before the card's
+     own click, so the heart can never open the item. */
+  const menuBody = $("#menuBody");
+  if (menuBody && !menuBody._favWired) {
+    menuBody._favWired = true;
+    menuBody.addEventListener("click", (e) => {
+      const b = e.target && e.target.closest ? e.target.closest("[data-fav]") : null;
+      if (!b) return;
+      e.preventDefault();
       e.stopPropagation();
       const on = toggleFav(b.dataset.fav);
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", String(on));
       toast(on ? "اتضاف للمفضلة" : "اتشال من المفضلة");
-    };
-  });
+    }, true);
+  }
   $$("#menuBody [data-jump]").forEach(b => {
     b.onclick = () => {
       const el = document.getElementById(b.dataset.jump);
@@ -2878,9 +2904,22 @@ function renderBranches(list) {
 /* ---------------- chat ---------------- */
 let chatUnsub = null;
 let chatThreadUnsub = null;
+let chatPushed = false;
+/* the chat is a screen, not a card over the menu: it takes the viewport, the
+   page behind it stops scrolling, and it puts one entry in the history so the
+   phone's back button closes the chat instead of walking out of the site */
+function shutChat() {
+  const c = $("#chatPanel");
+  if (c) c.classList.remove("show");
+  document.body.classList.remove("chat-open");
+}
 async function openChat() {
   shutDrawer();
+  document.body.classList.add("chat-open");
   $("#chatPanel").classList.add("show");
+  if (!chatPushed) {
+    try { history.pushState({ vtChat: 1 }, ""); chatPushed = true; } catch (e) {}
+  }
   $("#ov").classList.add("show");
   if (!chatUnsub) {
     try {
