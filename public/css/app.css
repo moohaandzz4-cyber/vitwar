@@ -679,7 +679,7 @@ html[data-style="dark"] .installpick button{background:#241B20;border-color:rgba
 /* toast */
 .toast{
   position:fixed;left:50%;right:auto;bottom:96px;transform:translate(-50%,20px);z-index:85;
-  background:var(--chrome-bg);color:var(--on-chrome);padding:12px 20px;border-radius:999px;
+  background:var(--chrome-bg);color:rgb(var(--on-chrome-rgb));padding:12px 20px;border-radius:999px;
   font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:all .35s var(--ease);
   box-shadow:var(--sh-2);max-width:90vw;text-align:center;
 }
