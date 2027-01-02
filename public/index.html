@@ -2,9 +2,17 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="vitwar-version" content="v6.368">
+<meta name="vitwar-version" content="v6.370">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* the language is set before the first paint, so an English reader never sees the Arabic page flash past */try{var l=localStorage.getItem("vitwar_lang");if(l==="en"){var h=document.documentElement;h.lang="en";h.dir="ltr";}}catch(e){}</script>
+<script>/* before the first paint: the language, and the scroll. A link that carries
+#branches used to make the browser jump down to the branches on every reload,
+and a reload also restored the old scroll position - so the page opened in the
+middle instead of at the top. The fragment is dropped and the scroll position is
+not restored, which puts every visit at the top of the page. */
+try{var l=localStorage.getItem("vitwar_lang");if(l==="en"){var h=document.documentElement;h.lang="en";h.dir="ltr";}}catch(e){}
+try{if("scrollRestoration" in history)history.scrollRestoration="manual";}catch(e){}
+try{if(location.hash)history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+try{addEventListener("load",function(){window.scrollTo(0,0);},{once:true});}catch(e){}</script>
 <title>Vitwar - Taste the joy, live the sweetness!</title>
 <meta name="description" content="ڤيتوار: وافل وميني بان كيك وبراونيز وتشيز كيك وكنافة، بتتعمل ساعة الطلب. اطلب أونلاين من التجمع الخامس، توصيل أو استلام.">
 <meta name="theme-color" content="#FCFAFB" media="(prefers-color-scheme: light)">
@@ -26,6 +34,7 @@
 <meta name="twitter:description" content="ڤيتوار: وافل وميني بان كيك وبراونيز وتشيز كيك وكنافة، بتتعمل ساعة الطلب. اطلب أونلاين من التجمع الخامس، توصيل أو استلام.">
 <meta name="twitter:image" content="https://vitwar.pages.dev/assets/share-1200x630-v693c.jpg">
 <link rel="preload" href="/assets/hero.webp" as="image">
+<link rel="preload" href="/fonts/vitwar-text.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/app.css">
 <script>
 (function(){

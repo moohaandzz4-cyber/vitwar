@@ -45,8 +45,8 @@
   --warn:#B3541E;
   --bad:#A81E2B;
 
-  --f-display:'Baloo Bhaijaan 2', 'IBM Plex Sans Arabic', system-ui, sans-serif;
-  --f-body:'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+  --f-display:'Vitwar Text', 'Baloo Bhaijaan 2', 'IBM Plex Sans Arabic', 'VitwarEmoji', system-ui, sans-serif;
+  --f-body:'Vitwar Text', 'IBM Plex Sans Arabic', 'VitwarEmoji', system-ui, -apple-system, sans-serif;
 
   --ease:cubic-bezier(.22,1,.36,1);
   --ease-soft:cubic-bezier(.4,0,.2,1);
@@ -2657,3 +2657,16 @@ html[data-style="dark"] .pmsg{box-shadow:0 0 0 1px rgba(255,255,255,.16)}
   overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .chat__msgs > *:first-child{margin-top:auto}
 .chat__msgs > *:last-child{margin-bottom:2px}
+
+/* ---------- the shop's type and its emoji ----------
+ * The text face is the one he picked; the fallback stack behind it is the
+ * fonts the site already carried, so a failed load looks like the old site
+ * rather than like nothing. font-display:swap with a preload in the head means
+ * no invisible text and no layout jump: the swap happens from a font of the
+ * same shape, in the same block.
+ * The emoji face is 572 KB and is not on the critical path at all: its
+ * @font-face rule is added after the first paint (see applyLang's caller), so
+ * the browser cannot request it before the page is already on screen.
+ */
+@font-face{font-family:'Vitwar Text';src:url('/fonts/vitwar-text.woff2') format('woff2');
+  font-weight:100 900;font-style:normal;font-display:swap}

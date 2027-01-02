@@ -305,8 +305,9 @@ async function init() {
 
   if (location.pathname.replace(/\/$/, "") === "/track") setTimeout(openTrackLookup, 300);
   watchMenuForFab();
-  const hash = location.hash.replace("#", "");
-  if (hash && hash !== "menu") setTimeout(() => document.getElementById(hash)?.scrollIntoView({ behavior: "smooth" }), 400);
+  /* no scroll on arrival: the page opens at the top. A hash in the link is
+     dropped by the script in the head, and an in-page jump still works because
+     the browser handles a click on #menu itself. */
 }
 
 /* ---------------- branch status ----------------
@@ -4299,6 +4300,29 @@ function paintHomeAdds() {
 }
 
 /* boot last: every top-level const above is initialised by now */
+/* The emoji face is 572 KB. Adding its @font-face after the first paint keeps
+   it out of the critical path: until this runs the family name resolves to
+   nothing and the browser does not fetch it. */
+function loadEmojiFace() {
+  if (document.getElementById("vt-emoji-face")) return;
+  const st = document.createElement("style");
+  st.id = "vt-emoji-face";
+  st.textContent = "@font-face{font-family:'VitwarEmoji';src:url('/fonts/vitwar-emoji.woff2') format('woff2');"
+    + "font-display:swap;font-weight:400;font-style:normal;unicode-range:U+2190-21FF,U+2300-23FF,U+2600-27BF,U+2B00-2BFF,U+1F000-1FAFF}";
+  document.head.appendChild(st);
+  const fam = "'VitwarEmoji'";
+  if (!document.documentElement.style.getPropertyValue("--vt-emoji")) {
+    document.documentElement.style.setProperty("--vt-emoji", fam);
+  }
+}
+function scheduleEmojiFace() {
+  const go = () => { try { loadEmojiFace(); } catch (e) {} };
+  if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2500 });
+  else setTimeout(go, 1200);
+}
+if (document.readyState === "complete") requestAnimationFrame(scheduleEmojiFace);
+else addEventListener("load", () => requestAnimationFrame(scheduleEmojiFace), { once: true });
+
 applyLang();
 init().then(openDeepLinkedItem).then(() => { try { paintHomeAdds(); } catch (e) { console.warn("home blocks", e); } }).catch((e) => { document.documentElement.dataset.bootError = String((e && e.message) || e); console.error("boot", e); });
 
