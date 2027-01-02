@@ -972,3 +972,10 @@ html[data-style="dark"] .brhours__f input{background:#241B20;color:#F3EDEF;borde
 .offererr{margin:10px 0 2px;padding:10px 12px;border-radius:10px;background:#fdecec;color:#8d1f1f;font-size:13px;font-weight:600;line-height:1.5;border:1px solid #f3c9c9}
 .offererr[hidden]{display:none}
 .field--bad input,.field--bad select,.field--bad .offerprev{outline:2px solid #c0392b;outline-offset:2px;border-radius:8px}
+
+/* the five status buttons, in flow order, one pressable at a time */
+.odt__steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.odt__steps .btn{flex:1 1 auto;min-width:92px;justify-content:center}
+.odt__steps .btn[disabled]{opacity:.42;cursor:default}
+.odt__steps .btn.is-done{opacity:.72;border-color:rgba(var(--brand-rgb),.28)}
+.odt__steps .btn.is-now{box-shadow:0 0 0 2px rgba(var(--brand-rgb),.28) inset}

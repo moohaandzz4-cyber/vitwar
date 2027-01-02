@@ -1180,11 +1180,33 @@ function visibleOrders() {
  * here: the phone, the two prints, the money, the fee and the delete. A card
  * with eight buttons makes the counter read before it can act.
  */
+/* The status flow, the same for every order type. A pickup order used to go
+   from "جاهز" straight to "تم التسليم", so "في الطريق إليك" never happened on
+   those orders at all - and the customer's screen, which draws all six steps,
+   sat on جاهز until it jumped to delivered. Each step now has its own button in
+   order, and only the next one is pressable, so nothing can skip a step. */
+const FLOW = ["accepted", "preparing", "ready", "on_way", "done"];
+function nextOf(o) {
+  if (!o || o.status === "new") return "accepted";
+  const i = FLOW.indexOf(o.status);
+  return i >= 0 && i < FLOW.length - 1 ? FLOW[i + 1] : null;
+}
+function stepsRow(o, attr) {
+  const nx = nextOf(o);
+  const i = FLOW.indexOf(o.status);
+  return `<div class="odt__steps">` + FLOW.map((s, k) => {
+    const isNext = s === nx;
+    const isNow = s === o.status;
+    const was = i >= 0 && k < i;
+    const a = isNext ? `${attr === "d" ? `data-dnext="${s}"` : `data-act="next" data-id="${o.id}" data-next="${s}"`}` : "disabled";
+    return `<button class="btn btn--sm ${isNext ? "btn--gold" : "btn--line"}${was ? " is-done" : ""}${isNow ? " is-now" : ""}" type="button" ${a}${isNow ? ' aria-current="step"' : ""}>${FB.STATUS[s].ar}</button>`;
+  }).join("") + `</div>`;
+}
+
 function openOrderDetail(id) {
   const o = state.orders.find((x) => x.id === id);
   if (!o) return;
   const st = FB.STATUS[o.status] || FB.STATUS.new;
-  const nextStatus = { new: "accepted", accepted: "preparing", preparing: "ready", ready: o.type === "delivery" ? "on_way" : "done", on_way: "done" }[o.status];
   const h = pSheetHost();
   h.innerHTML = `
     <div class="psheet__back" data-x></div>
@@ -1214,7 +1236,7 @@ function openOrderDetail(id) {
         <button class="btn btn--line btn--sm" type="button" data-dprint="both">الاتنين</button>
         ${o.status === "new" ? `<button class="btn btn--line btn--sm" type="button" data-drefuse>رفض</button>` : ""}
         ${o.status === "rejected" ? `<button class="btn btn--line btn--sm" type="button" data-dunreject>رجّعه</button>` : ""}
-        ${nextStatus && o.status !== "deleted" ? `<button class="btn btn--gold btn--sm" type="button" data-dnext="${nextStatus}">${FB.STATUS[nextStatus].ar}</button>` : ""}
+        ${o.status !== "deleted" ? stepsRow(o, "d") : ""}
         ${o.status === "deleted"
           ? `<button class="btn btn--line btn--sm" type="button" data-drestore>رجّعه</button>`
           : `<button class="btn btn--line btn--sm" type="button" data-ddel>امسح</button>`}
@@ -1265,8 +1287,7 @@ function renderOrders() {
   const taken = list.filter(o => o.status !== "new");
   const card = (o) => {
     const st = FB.STATUS[o.status] || FB.STATUS.new;
-    const nextStatus = { new: "accepted", accepted: "preparing", preparing: "ready", ready: o.type === "delivery" ? "on_way" : "done", on_way: "done" }[o.status];
-    return `
+      return `
     <article class="ord ord--open s-${o.status}" data-ord="${esc(o.id)}" data-open="${esc(o.id)}" style="border-inline-start-color:${st.color}" tabindex="0" role="button" aria-label="افتح الطلب #${o.num}">
       <div class="ord__top">
         <span class="ord__num">#${o.num}</span>
@@ -1292,7 +1313,7 @@ function renderOrders() {
       </div>
       <div class="ord__acts">
         ${o.status === "new" ? `<button class="btn btn--maroon btn--sm" data-act="accept" data-id="${o.id}">قبول</button>` : ""}
-        ${nextStatus && o.status !== "new" && o.status !== "deleted" ? `<button class="btn btn--gold btn--sm" data-act="next" data-id="${o.id}" data-next="${nextStatus}">${FB.STATUS[nextStatus].ar}</button>` : ""}
+        ${o.status !== "new" && o.status !== "deleted" && o.status !== "rejected" ? stepsRow(o, "c") : ""}
         ${o.status === "new" ? `<button class="btn btn--line btn--sm" data-act="reject" data-id="${o.id}">رفض</button>` : ""}
         ${o.status === "deleted" ? `<button class="btn btn--line btn--sm" data-act="restore" data-id="${o.id}">رجّعه</button>` : ""}
         ${o.status === "rejected" ? `<button class="btn btn--line btn--sm" data-act="unreject" data-id="${o.id}">رجّعه</button>` : ""}
@@ -1449,7 +1470,12 @@ async function act(kind, id, next, what) {
   if (!o) return;
   try {
     if (kind === "accept") await setStatus(o, "accepted");
-    if (kind === "next") await setStatus(o, next);
+    if (kind === "next") {
+      /* one step at a time, always: a stale card, a double tap or a button that
+         names a later step cannot jump over "في الطريق إليك" */
+      const nx = nextOf(o);
+      if (nx) await setStatus(o, nx);
+    }
     if (kind === "reject") {
       const reason = await askReason({
         title: `رفض الطلب #${o.num}`,

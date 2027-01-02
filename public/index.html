@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="vitwar-version" content="v6.357">
+<meta name="vitwar-version" content="v6.359">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>/* the language is set before the first paint, so an English reader never sees the Arabic page flash past */try{var l=localStorage.getItem("vitwar_lang");if(l==="en"){var h=document.documentElement;h.lang="en";h.dir="ltr";}}catch(e){}</script>
 <title>Vitwar - Taste the joy, live the sweetness!</title>
@@ -73,16 +73,14 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h15l-1.7 9H7.5L6 6Z"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M6 6 5 3H2"/></svg>
       <i class="hdr__count" id="hdrCount" hidden>0</i>
     </button>
-    <!-- The theme switch is two icons in the header, not a pill floating over
-         the hero: a visitor looks for controls here, and nothing covers the
-         headline any more. Sun on the right in Arabic, moon beside it. -->
-    <div class="hdr__style" role="group" aria-label="شكل الموقع">
-      <button class="hdr__ic hdr__style-ic" type="button" data-pick="cream" aria-pressed="true" aria-label="فاتح">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.1 5.1l1.5 1.5M17.4 17.4l1.5 1.5M18.9 5.1l-1.5 1.5M6.6 17.4l-1.5 1.5"/></svg>
-      </button>
-      <button class="hdr__ic hdr__style-ic" type="button" data-pick="dark" aria-pressed="false" aria-label="غامق">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 14.8A8.6 8.6 0 0 1 9.2 3.8 8.6 8.6 0 1 0 20.2 14.8Z"/></svg>
-      </button>
+    <!-- One control for the theme, in the header with the other icons: a sun
+         that becomes a moon. It is not hidden on a phone any more - that is the
+         screen most people use, and it left the site stuck on whatever the
+         device asked for. -->
+    <button class="hdr__ic hdr__theme" id="hdrTheme" type="button" aria-label="الوضع الغامق" aria-pressed="false">
+      <svg class="thm thm--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.1 5.1l1.5 1.5M17.4 17.4l1.5 1.5M18.9 5.1l-1.5 1.5M6.6 17.4l-1.5 1.5"/></svg>
+      <svg class="thm thm--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.8A8.6 8.6 0 0 1 9.2 3.8 8.6 8.6 0 1 0 20.2 14.8Z"/></svg>
+    </button>
     </div>
     </div>
   </div>

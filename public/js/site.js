@@ -754,8 +754,14 @@ function applyStyleSetting() {
   if (mode === "dark") html.dataset.style = "dark";
   /* the owner's choice owns the switch: forced means hidden, and clearing the
      choice gives the visitor their control back */
-  const box = document.querySelector(".hdr__style");
-  if (box) box.hidden = (mode === "cream" || mode === "dark" || mode === "hide");
+  /* The owner's setting is the default for a visitor who has not chosen a side;
+     it no longer takes the control away, because a visitor who cannot switch
+     back is stuck with it. A stored choice always wins. */
+  let stored = null;
+  try { stored = localStorage.getItem("vitwar_style"); } catch (e) {}
+  if ((mode === "cream" || mode === "dark") && !stored) {
+    if (mode === "cream") html.removeAttribute("data-style"); else html.dataset.style = "dark";
+  }
 }
 function mapLink(b) {
   /* the coordinates are the truth now; a stored link is only a fallback */
@@ -3612,34 +3618,37 @@ function observeReveal() {
 })();
 
 /* ---------------- style switcher (الشكل) ----------------
- * Two icons in the header, no pill and no popover. The active one carries the
- * brand colour; the other sits in the same material as the icons beside it.
+ * One button, two icons, one stored choice. The choice is written before the
+ * first paint by the small script in the head, so a reader who picked dark never
+ * sees the light page flash past; this only changes it afterwards.
  */
 (function () {
   const html = document.documentElement;
-  const opts = $$(".hdr__style-ic");
-  if (!opts.length) return;
-  let stored = null;
-  try { stored = localStorage.getItem("vitwar_style"); } catch (e) {}
-  let current = (stored === "dark" || stored === "cream") ? stored
-              : (html.dataset.style === "dark" ? "dark" : "cream");
+  const btn = document.getElementById("hdrTheme");
+  if (!btn) return;
+  const read = () => { try { return localStorage.getItem("vitwar_style"); } catch (e) { return null; } };
+  let current = (() => {
+    const s = read();
+    if (s === "dark" || s === "cream") return s;
+    return html.dataset.style === "dark" ? "dark" : "cream";
+  })();
   function sync() {
-    opts.forEach((b) => {
-      const on = b.dataset.pick === current;
-      b.setAttribute("aria-pressed", String(on));
-      b.classList.toggle("on", on);
-    });
+    const dark = current === "dark";
+    btn.setAttribute("aria-pressed", String(dark));
+    btn.setAttribute("aria-label", dark ? "الوضع الفاتح" : "الوضع الغامق");
+    btn.title = dark ? "فاتح" : "غامق";
   }
   function apply(s) {
     if (s === "cream") html.removeAttribute("data-style"); else html.dataset.style = s;
     try { localStorage.setItem("vitwar_style", s); } catch (e) {}
   }
-  function setStyle(s, origin) {
+  function setStyle(s) {
     if (s === current) return;
     current = s; sync();
     const run = () => apply(s);
-    if (document.startViewTransition && origin) {
-      const r = origin.getBoundingClientRect();
+    if (document.startViewTransition) {
+      /* the change blooms out of the button that was pressed */
+      const r = btn.getBoundingClientRect();
       const x = r.left + r.width / 2, y = r.top + r.height / 2;
       const rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
       html.style.setProperty("--vt-x", x + "px");
@@ -3648,13 +3657,13 @@ function observeReveal() {
       document.startViewTransition(run);
     } else run();
   }
-  opts.forEach((b) => b.onclick = (e) => { e.stopPropagation(); setStyle(b.dataset.pick, b); });
+  btn.onclick = (e) => { e.stopPropagation(); setStyle(current === "dark" ? "cream" : "dark"); };
   sync();
+  /* a device that switches to dark on its own does so only while the reader has
+     not chosen a side */
   const mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
   if (mq && mq.addEventListener) mq.addEventListener("change", (ev) => {
-    let chosen = null;
-    try { chosen = localStorage.getItem("vitwar_style"); } catch (e) {}
-    if (chosen) return;
+    if (read()) return;
     current = ev.matches ? "dark" : "cream";
     sync(); apply(current);
   });

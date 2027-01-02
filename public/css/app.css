@@ -2547,7 +2547,7 @@ body.in-menu .quickfab{opacity:0;pointer-events:none;transform:translateY(6px)}
 
 /* on a phone the theme switch is a manual override for something the site
    already takes from the phone, and it was eating the space the badge needs */
-@media(max-width:560px){.hdr__style{display:none}}
+
 
 /* the line that says this is a fresh conversation after the branch closed the
    old one: it is a marker, not a message, so it has no bubble and no time */
@@ -2567,3 +2567,21 @@ body.in-menu .quickfab{opacity:0;pointer-events:none;transform:translateY(6px)}
 .branch__tiles img{pointer-events:none}
 .branch__pin{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-16px 0 0 -8px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#8f1d3f;box-shadow:0 3px 8px rgba(0,0,0,.35)}
 .branch__pin::after{content:"";position:absolute;inset:4px;border-radius:50%;background:#fff}
+
+/* ---------- the theme control ----------
+ * One icon in the header, in the same material as the icons beside it. The sun
+ * and the moon are stacked in the same cell and trade places: the one that is
+ * leaving turns and shrinks into the one that arrives. Nothing moves unless the
+ * theme does, and nothing animates when the reader asked for no motion.
+ */
+.hdr__theme{position:relative;display:grid;place-items:center;overflow:hidden}
+.hdr__theme .thm{grid-area:1/1;width:19px;height:19px;
+  transition:transform .52s cubic-bezier(.22,.9,.24,1),opacity .26s ease}
+.hdr__theme .thm--moon{opacity:0;transform:rotate(-75deg) scale(.5)}
+html[data-style="dark"] .hdr__theme .thm--sun{opacity:0;transform:rotate(75deg) scale(.5)}
+html[data-style="dark"] .hdr__theme .thm--moon{opacity:1;transform:none}
+.hdr__theme:active .thm{transform:scale(.86)}
+@media(prefers-reduced-motion:reduce){
+  .hdr__theme .thm{transition:none}
+  .hdr__theme:active .thm{transform:none}
+}
