@@ -1348,6 +1348,19 @@ function renderMenu(items) {
   $$("#menuBody .menu__best .card img").forEach((img) => {
     try { img.loading = "eager"; img.fetchPriority = "high"; } catch (e) {}
   });
+  /* A short entrance, once, on the cards already on screen when the menu is
+     first drawn: six at most, 24ms apart, 170ms each, so the whole thing is
+     over in under 300ms. Nothing waits for an observer, so a fast flick never
+     catches a card that is still invisible. */
+  if (!REDUCE) {
+    const first = document.querySelector("#menuBody .menu__cat .grid");
+    if (first) {
+      [...first.children].slice(0, 6).forEach((el, i) => {
+        el.classList.add("card-enter");
+        el.style.setProperty("--i", String(i));
+      });
+    }
+  }
   wireMnavFade();
   $$("#menuBody .card").forEach(el => {
     el.onclick = (e) => {

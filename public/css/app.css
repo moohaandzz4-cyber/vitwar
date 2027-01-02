@@ -2768,3 +2768,8 @@ body.in-menu .chatfab{opacity:0;pointer-events:none;transform:translateY(8px)}
 @media (prefers-reduced-motion: reduce){ body.in-menu .chatfab{transform:none} }
 
 @media (prefers-reduced-motion: reduce){ .tk__flow::after,.tk__flow li i{transition:none} }
+
+/* the menu's first six cards settle in, once, in under 300ms total */
+.card-enter{animation:cardIn .17s var(--ease) both;animation-delay:calc(var(--i,0) * 24ms)}
+@keyframes cardIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.card-enter{animation:none}}
