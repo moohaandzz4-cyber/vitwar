@@ -449,13 +449,13 @@ function wireChrome() {
         drawer.classList.add("is-open");
         if (scrim) scrim.classList.add("is-open");
       });
-      document.body.classList.add("nav-locked");
+      lockPage("drawer");
       navBtn.setAttribute("aria-expanded", "true");
     };
     const closeDrawer = () => {
       drawer.classList.remove("is-open");
       if (scrim) scrim.classList.remove("is-open");
-      document.body.classList.remove("nav-locked");
+      unlockPage("drawer");
       navBtn.setAttribute("aria-expanded", "false");
       closing = setTimeout(() => {
         drawer.hidden = true;
@@ -563,8 +563,10 @@ function wireChrome() {
     if (!chatPushed) return;
     chatPushed = false;
     shutChat();
+    closeSheets();
+    shutDrawer();
     $("#ov").classList.remove("show");
-    document.body.classList.remove("locked");
+    reconcilePageLock();
   });
   $("#chatFab").onclick = openChat;
   const qf = $("#quickFab");
@@ -604,6 +606,33 @@ function wireChrome() {
    stayed blurred after the sheet that opened on top of it was closed. Every
    path that opens something from the drawer now goes through here, and
    closeAll() calls it too, so no close order can leave the blur on. */
+/* ---------------- one page-scroll lock ----------------
+   Every overlay used to toggle its own body class, so a close path that missed
+   its own class left the page frozen. The chat did exactly that: the X ran
+   closeAll, which stripped .show from the panel first and then skipped
+   shutChat, so body.chat-open stayed behind and the page would not scroll.
+   The classes are still the styling hooks, but they are driven from one set of
+   owners that has to come back to empty, and reconcilePageLock() re-derives
+   them from what is actually on screen after every close. */
+const lockOwners = new Set();
+function syncPageLock() {
+  const b = document.body;
+  b.classList.toggle("locked", lockOwners.size > 0);
+  b.classList.toggle("chat-open", lockOwners.has("chat"));
+  b.classList.toggle("nav-locked", lockOwners.has("drawer"));
+}
+function lockPage(owner) { lockOwners.add(owner); syncPageLock(); }
+function unlockPage(owner) { lockOwners.delete(owner); syncPageLock(); }
+function releaseAllLocks() { lockOwners.clear(); syncPageLock(); }
+function reconcilePageLock() {
+  const chat = $("#chatPanel");
+  if (chat && chat.classList.contains("show")) lockOwners.add("chat"); else lockOwners.delete("chat");
+  if ($$(".sheet.show").length) lockOwners.add("sheet"); else lockOwners.delete("sheet");
+  const dr = $("#navDrawer");
+  if (dr && dr.classList.contains("is-open")) lockOwners.add("drawer"); else lockOwners.delete("drawer");
+  syncPageLock();
+}
+
 function shutDrawer() {
   const d = $("#navDrawer");
   const scrim = $("#navScrim");
@@ -615,7 +644,8 @@ function shutDrawer() {
     scrim.classList.remove("is-open");
     scrim.hidden = true;
   }
-  document.body.classList.remove("nav-locked");
+  unlockPage("drawer");
+  reconcilePageLock();
   const nb = $("#navBtn");
   if (nb) nb.setAttribute("aria-expanded", "false");
 }
@@ -629,7 +659,7 @@ function openSheet(id) {
   if (_t) { _t.classList.remove("show"); clearTimeout(_t._h); }
   $("#ov").classList.add("show");
   $("#" + id).classList.add("show");
-  document.body.classList.add("locked");
+  lockPage("sheet");
 }
 function closeSheets() {
   /* The review sheet cannot be dismissed until a star is picked: that is what
@@ -642,23 +672,22 @@ function closeSheets() {
   }
   $$(".sheet").forEach(s => s.classList.remove("show"));
   $("#ov").classList.remove("show");
-  document.body.classList.remove("locked");
+  unlockPage("sheet");
+  reconcilePageLock();
 }
 function closeAll() {
   clearInterval(trackTimer); clearInterval(trackPoll);
+  const chat = $("#chatPanel");
+  const wasChat = !!(chat && chat.classList.contains("show"));
+  /* the order matters: shutChat has to see the panel still open, or the chat's
+     lock is never released */
+  shutChat();
   closeSheets();
   shutDrawer();
-  $("#chatPanel").classList.remove("show");
   stopSay();
-  // the chat's own close button used to leave #ov.show behind, which kept the
-  // backdrop blur and the scroll lock on a screen with nothing open
   $("#ov").classList.remove("show");
-  document.body.classList.remove("locked");
-  const chat = $("#chatPanel");
-  if (chat && chat.classList.contains("show")) {
-    shutChat();
-    if (chatPushed) { chatPushed = false; try { history.back(); } catch (e) {} }
-  }
+  reconcilePageLock();
+  if (wasChat && chatPushed) { chatPushed = false; try { history.back(); } catch (e) {} }
 }
 
 function toast(msg) {
@@ -2943,11 +2972,12 @@ let chatPushed = false;
 function shutChat() {
   const c = $("#chatPanel");
   if (c) c.classList.remove("show");
-  document.body.classList.remove("chat-open");
+  unlockPage("chat");
+  reconcilePageLock();
 }
 async function openChat() {
   shutDrawer();
-  document.body.classList.add("chat-open");
+  lockPage("chat");
   $("#chatPanel").classList.add("show");
   if (!chatPushed) {
     try { history.pushState({ vtChat: 1 }, ""); chatPushed = true; } catch (e) {}
