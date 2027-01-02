@@ -3723,12 +3723,18 @@ if ($("#chatReopen")) $("#chatReopen").onclick = async () => {
 const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function observeReveal() {
+  /* the pictures are asked for ahead of the scroll whether or not the page is
+     animating */
+  preloadMenuImages();
   if (REDUCE) return;
-  const els = $$(".menu__cat, .cat, .branch, .story > *, .sec__head, .buildcta, .rev");
+  /* A menu section is taller than the phone, so hiding the whole section until
+     6% of it is on screen kept every card in it invisible while the customer
+     was scrolling through it. The head animates; the grid never waits. */
+  const els = $$(".menu__cathead, .cat, .branch, .story > *, .sec__head, .buildcta, .rev");
   const io = ("IntersectionObserver" in window)
     ? new IntersectionObserver((ents) => {
         ents.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
-      }, { rootMargin: "0px 0px -6% 0px", threshold: 0.06 })
+      }, { rootMargin: "0px 0px 12% 0px", threshold: 0 })
     : null;
   const fresh = els.filter(el => !el.classList.contains("in"));
   fresh.forEach(el => el.classList.add("rv"));
@@ -3738,6 +3744,34 @@ function observeReveal() {
     if (i > 0) el.style.setProperty("--i", i);
     if (io) io.observe(el); else el.classList.add("in");
   });
+}
+
+/* A card's picture used to be requested at the moment the card reached the
+   screen, so a fast flick showed a grid of empty plates. The picture is asked
+   for and decoded about a screen and a half early instead: same bytes, same
+   lazy attribute on the tag, only the moment of the fetch moves. */
+function preloadMenuImages(root) {
+  const box = root || document.getElementById("menuBody");
+  if (!box || typeof IntersectionObserver === "undefined") return;
+  if (!box._imgIO) {
+    box._imgIO = new IntersectionObserver((rows) => {
+      rows.forEach((r) => {
+        if (!r.isIntersecting) return;
+        const img = r.target;
+        box._imgIO.unobserve(img);
+        try { img.loading = "eager"; } catch (e) {}
+        const src = img.currentSrc || img.src;
+        if (src && !(img.complete && img.naturalWidth)) {
+          const pre = new Image();
+          pre.decoding = "async";
+          try { pre.fetchPriority = "low"; } catch (e) {}
+          pre.src = src;
+          if (pre.decode) pre.decode().catch(() => {});
+        }
+      });
+    }, { rootMargin: "150% 0px 150% 0px", threshold: 0 });
+  }
+  box.querySelectorAll(".card img").forEach((img) => box._imgIO.observe(img));
 }
 
 /* the hero: the photograph lags behind the page and the copy lifts and dims,
