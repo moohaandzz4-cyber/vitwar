@@ -566,6 +566,22 @@ async function loadSettingsInner() {
     console.warn("branches from firestore failed", e);
   }
   let settings = pub && pub.settings ? pub.settings : null;
+  /* autoAcceptSec decides whether the customer is shown the wait at all, and the
+     published snapshot only changes when the panel republishes - a shop that set
+     sixty seconds was showing nothing because the snapshot still said zero. This
+     one field is read live, the rest stays on the snapshot so the page keeps its
+     single read. */
+  if (settings) {
+    try {
+      const live = await within(getDoc(doc(db, "vitwar_settings", "app")), 3000, null);
+      if (live && live.exists()) {
+        const d = live.data() || {};
+        if (d.autoAcceptSec !== undefined && d.autoAcceptSec !== null) {
+          settings = { ...settings, autoAcceptSec: d.autoAcceptSec };
+        }
+      }
+    } catch (e) {}
+  }
   if (!settings) {
     try {
       const s = await within(getDoc(doc(db, "vitwar_settings", "app")), 4000, null);
