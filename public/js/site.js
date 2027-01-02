@@ -2873,7 +2873,7 @@ function renderTrack(o) {
       </section>
 
       <section class="tk__card">
-        <ol class="tk__flow">${steps}</ol>
+        <ol class="tk__flow" style="--p:${flow.length > 1 ? (Math.max(0, idx) / (flow.length - 1)).toFixed(3) : 0}">${steps}</ol>
       </section>
     </div>
     ${o.payment === "instapay" && !(o.proof || o.hasProof) && !trackPre ? `<div class="note" style="margin-top:12px">ارفع صورة التحويل عشان الفرع يبدأ التحضير.</div>
