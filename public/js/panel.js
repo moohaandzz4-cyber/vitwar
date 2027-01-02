@@ -1701,9 +1701,9 @@ if ($("#threadClose")) $("#threadClose").onclick = async (e) => {
    their own uid key only - the rule enforces the same shape server-side */
 /* The customer keeps the small set of seven; the shop reacts with whatever it
    likes, so the counter gets a real picker instead of the same seven. */
-const TRX = ["👍", "🩷", "🤗", "❓", "✅", "👋", "🙏"];
+const TRX = ["👍", "❤️", "🤗", "❓", "✅", "👋", "🙏"];
 const TRX_ALL = [
-  "👍","👎","🩷","❤️","🧡","💛","💚","💙","🤍","🔥","🎉","✨",
+  "👍","👎","❤️","🧡","🧡","💛","💚","💙","🤍","🔥","🎉","✨",
   "🤗","🙏","👏","💪","😍","🥰","😘","😊","😂","🤣","😅","🙂",
   "😉","😎","🤔","🧐","😮","😢","😭","😡","🤬","😴","🤤","🤯",
   "❓","❗","✅","❌","⏰","⏳","🚀","🛵","🍽️","☕","🎁","💰",

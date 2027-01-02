@@ -2958,8 +2958,8 @@ function mmss(sec) {
   return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 }
 
-const RX = ["👍", "🩷", "🤗", "❓", "✅", "👋", "🙏"];
-const RX_HEART = "🩷";
+const RX = ["👍", "❤️", "🤗", "❓", "✅", "👋", "🙏"];
+const RX_HEART = "❤️";
 const SPEAK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18 6a8.5 8.5 0 0 1 0 12"/></svg>`;
 const MIC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`;
 /* WhatsApp's own two-tick shape in our line weight, and its colours: grey for

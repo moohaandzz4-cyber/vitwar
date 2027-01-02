@@ -2593,36 +2593,71 @@ html[data-style="dark"] .hdr__theme .thm--moon{opacity:1;transform:none}
 
 /* ---------- the chat, as a screen ----------
  * It was a card floating over the menu, so the menu scrolled under it and the
- * phone's back button left the site. It now owns the viewport, scrolls inside
- * itself, and its colours follow the theme instead of being one dark box on a
- * light page.
+ * phone's back button left the site. It owns the viewport now, scrolls inside
+ * itself, and its surfaces are one set drawn for each theme rather than colours
+ * added one at a time: a ground, a raised bubble, a hairline, and the accent
+ * kept for the customer's own messages and for what can be pressed.
  */
 .chat{position:fixed;inset:0;inset-inline:0;height:100svh;max-height:none;width:100%;
   border-radius:0;background:var(--paper);z-index:110;display:flex;flex-direction:column;
   transform:translateY(101%);transition:transform .32s var(--ease)}
 .chat:not(.show){visibility:hidden;opacity:0;pointer-events:none}
 .chat.show{transform:none;visibility:visible;opacity:1}
-.chat .sheet__head{padding:14px 18px 10px;border-bottom:1px solid rgba(var(--brand-rgb),.10);flex:none}
-.chat__msgs{flex:1;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch;padding:16px 16px 12px}
-.chat__in{flex:none}
+.chat .sheet__head{padding:14px 18px 10px;border-bottom:1px solid rgba(var(--brand-rgb),.10);flex:none;background:var(--paper)}
+.chat .sheet__head h3{font-family:var(--f-display);letter-spacing:.01em}
+.chat__msgs{flex:1;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;padding:18px 16px 14px;background:var(--paper)}
+.chat__msgs > *:first-child{margin-top:auto}
+.chat__in{flex:none;background:var(--paper)}
 body.chat-open{overflow:hidden}
 @media(min-width:900px){
   .chat{inset-inline:auto;left:50%;transform:translate(-50%,101%);width:min(560px,100%);
     border-inline:1px solid rgba(var(--brand-rgb),.12)}
   .chat.show{transform:translate(-50%,0)}
 }
-html[data-style="dark"] .chat{background:#141013}
+/* the bubbles: a raised card for the shop, the accent for the customer, both
+   with the same corner rhythm and the same quiet time line */
+.msg{box-shadow:0 1px 2px rgba(23,17,20,.05)}
+.msg--them{background:var(--card);border:1px solid rgba(var(--brand-rgb),.10);color:var(--ink)}
+.msg--me{background:var(--maroon-fill);color:var(--on-accent);box-shadow:0 6px 16px -12px rgba(var(--brand-rgb),.9)}
+.msg small{color:var(--muted)}
+.msg--me small{color:rgba(255,255,255,.82)}
+/* the composer: one surface, the input sunk into it */
+.chat__in{gap:9px;padding:11px 12px calc(13px + env(safe-area-inset-bottom));
+  border-top:1px solid rgba(var(--brand-rgb),.10);background:var(--card)}
+.chat__in input{background:var(--paper);border:1.5px solid rgba(var(--brand-rgb),.14);color:var(--ink)}
+.chat__in input::placeholder{color:var(--muted)}
+.chat__in #chatSend{background:var(--maroon-fill);color:var(--on-accent)}
+.chat__in #chatPhoto{background:rgba(var(--brand-rgb),.10);color:var(--accent-text)}
+.chat__in #chatMic{background:rgba(var(--brand-rgb),.10);color:var(--accent-text)}
+/* the reaction pills and the little round controls beside a bubble */
+.rxchip{background:var(--card);border:1px solid rgba(var(--brand-rgb),.14);color:var(--ink)}
+.rxchip.is-mine{background:rgba(var(--brand-rgb),.12);border-color:rgba(var(--brand-rgb),.28);color:var(--accent-text)}
+.msg__reply,.msg__mic{background:var(--card);border:1px solid rgba(var(--brand-rgb),.12);color:var(--accent-text)}
+.msg__reply:hover,.msg__mic:hover{background:rgba(var(--brand-rgb),.10)}
+.chat__reply{background:var(--card);border-top:1px solid rgba(var(--brand-rgb),.12)}
+.chat__reply-txt b{color:var(--accent-text)}
+/* dark: one ground, one raised surface, one hairline - not a black box on a
+   light page */
+html[data-style="dark"] .chat,
+html[data-style="dark"] .chat .sheet__head,
+html[data-style="dark"] .chat__msgs,
+html[data-style="dark"] .chat__in{background:#141013}
 html[data-style="dark"] .chat .sheet__head{border-bottom-color:rgba(255,255,255,.10)}
-html[data-style="dark"] .chat__msgs{background:#141013}
-html[data-style="dark"] .msg--them{background:#221A1E;border-color:rgba(255,255,255,.08)}
-html[data-style="dark"] .chat__in{background:#171214;border-top-color:rgba(255,255,255,.10)}
-html[data-style="dark"] .chat__in input{background:#221A1E;border-color:rgba(255,255,255,.12);color:#fff}
-/* a picture keeps its own white, but it is framed so it reads as a photo on the
-   dark screen instead of a hole punched in the bubble */
+html[data-style="dark"] .chat__in{border-top-color:rgba(255,255,255,.10);background:#171214}
+html[data-style="dark"] .chat__in input{background:#221A1E;border-color:rgba(255,255,255,.12);color:#F6EEF1}
+html[data-style="dark"] .chat__in input::placeholder{color:#A08E95}
+html[data-style="dark"] .msg--them{background:#221A1E;border-color:rgba(255,255,255,.08);color:#F6EEF1;box-shadow:none}
+html[data-style="dark"] .msg--them small{color:#A08E95}
+html[data-style="dark"] .rxchip{background:#221A1E;border-color:rgba(255,255,255,.12);color:#F6EEF1}
+html[data-style="dark"] .rxchip.is-mine{background:rgba(var(--brand-rgb),.28);border-color:rgba(var(--brand-rgb),.5);color:#fff}
+html[data-style="dark"] .msg__reply,html[data-style="dark"] .msg__mic{background:#221A1E;border-color:rgba(255,255,255,.10);color:#E9B9C9}
+html[data-style="dark"] .msg__reply:hover,html[data-style="dark"] .msg__mic:hover{background:#2C2226}
+html[data-style="dark"] .chat__reply{background:#221A1E;border-top-color:rgba(255,255,255,.10)}
+html[data-style="dark"] .chat__reply-txt span{color:#E7DCE1}
+html[data-style="dark"] .pmsg{box-shadow:0 0 0 1px rgba(255,255,255,.16)}
 .pmsg{display:block;line-height:0;border-radius:12px;overflow:hidden}
 .pmsg img{display:block;border-radius:12px;max-width:100%;height:auto}
-html[data-style="dark"] .pmsg{box-shadow:0 0 0 1px rgba(255,255,255,.16)}
 /* the time and the ticks sit on one line at the end of the bubble */
 .msg small{display:flex;align-items:center;justify-content:flex-end;gap:5px;
   margin-top:7px;font-size:11px;line-height:1;letter-spacing:.02em;opacity:.9}
@@ -2670,3 +2705,10 @@ html[data-style="dark"] .pmsg{box-shadow:0 0 0 1px rgba(255,255,255,.16)}
  */
 @font-face{font-family:'Vitwar Text';src:url('/fonts/vitwar-text.woff2') format('woff2');
   font-weight:100 900;font-style:normal;font-display:swap}
+
+/* the small round controls beside a bubble: the same material as the bubble it
+   belongs to, in both themes - in dark they were left as light grey discs */
+.msg__rxbtn{background:var(--card);border:1px solid rgba(var(--brand-rgb),.12);color:var(--accent-text)}
+.msg__rxbtn:hover{background:rgba(var(--brand-rgb),.10)}
+html[data-style="dark"] .msg__rxbtn{background:#221A1E;border-color:rgba(255,255,255,.10);color:#E9B9C9}
+html[data-style="dark"] .msg__rxbtn:hover{background:#2C2226}
