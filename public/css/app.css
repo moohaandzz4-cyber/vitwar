@@ -317,7 +317,10 @@ button:disabled:hover,
 .card__media{position:relative;aspect-ratio:4/3.35;overflow:hidden;background:var(--cream-3)}
 .card__media img{width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease)}
 .card:hover .card__media img{transform:scale(1.07)}
-.card__media::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(var(--chrome-rgb),.55),transparent 55%)}
+/* decorative shade over the photo: it must never eat a tap. It is painted after
+   the heart button in tree order, so without this it sat on top of the heart and
+   every tap opened the item instead of favouriting it. */
+.card__media::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to top,rgba(var(--chrome-rgb),.55),transparent 55%)}
 .card__tag{
   position:absolute;top:10px;inset-inline-start:10px;z-index:2;background:var(--maroon-fill);color:var(--on-accent);
   font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;letter-spacing:.02em;
@@ -1144,7 +1147,7 @@ html:not([data-style="dark"]) .buildcta__go{
 
 /* ---------- favourite heart on a card ---------- */
 .card__fav{
-  position:absolute;top:8px;inset-inline-end:8px;width:40px;height:40px;border-radius:50%;
+  position:absolute;top:8px;inset-inline-end:8px;z-index:3;width:40px;height:40px;border-radius:50%;
   display:grid;place-items:center;border:0;cursor:pointer;
   background:rgba(23,17,20,.42);color:#fff;
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
