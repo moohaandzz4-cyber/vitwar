@@ -128,6 +128,17 @@ function toVal(v) {
   return { nullValue: null };
 }
 
+/* the small icon in the shade, from the apps' own drawables: the payload has
+   to name it or Android draws the manifest default */
+let lastIcons = {};
+const ICON_KIND = { chat: "ic_n_chat", order_new: "ic_n_order_new", order_delete: "ic_n_order_delete", branch_closed: "ic_n_branch_closed", app_update: "ic_n_app_update" };
+const ICON_STATUS = { accepted: "ic_n_accepted", preparing: "ic_n_preparing", ready: "ic_n_ready", on_way: "ic_n_on_way", onway: "ic_n_on_way", done: "ic_n_done", delivered: "ic_n_done", rejected: "ic_n_rejected", canceled: "ic_n_rejected", cancelled: "ic_n_rejected", refused: "ic_n_rejected" };
+function iconFor(kind, status) {
+  const k = String(kind || "").trim().toLowerCase();
+  if (k === "order_status") return ICON_STATUS[String(status || "").trim().toLowerCase()] || "ic_n_order_new";
+  return ICON_KIND[k] || "ic_n_broadcast";
+}
+
 const dataOf = (kind, o, status) => ({ kind, orderId: o.id, num: String(o.num || ""), status, route: "track" });
 
 /* The words, and the channel they land on. A data-only message is drawn by the
@@ -155,14 +166,15 @@ function itemsLine(items) {
   return parts.join("، ") + (more > 0 ? " +" + more : "");
 }
 function noteOf(kind, o, status) {
-  if (kind === "order_status") return { title: "ڤيتوار", body: "طلب #" + String(o.num || "") + " — " + (STATUS_AR[status] || status) };
+  if (kind === "order_status") return { title: "ڤيتوار", body: "طلب #" + String(o.num || "") + " — " + (STATUS_AR[status] || status), icon: iconFor("order_status", status) };
   const t = TYPE_AR[String(o.type || "")] || "";
   const what = itemsLine(o.items);
-  return { title: "ڤيتوار", body: "طلب " + (t ? t + " " : "") + "#" + String(o.num || "") + (what ? " — " + what : "") + " — " + Number(o.total || 0) + " ج.م" };
+  return { title: "ڤيتوار", body: "طلب " + (t ? t + " " : "") + "#" + String(o.num || "") + (what ? " — " + what : "") + " — " + Number(o.total || 0) + " ج.م", icon: iconFor("order_new") };
 }
 
 async function sendTo(token, list, data, note) {
   let sent = 0, failed = 0;
+  lastIcons[String((data && data.kind) || "")] = String((note && note.icon) || iconFor(data && data.kind, data && data.status));
   const n = note || {};
   const msg = (d) => ({
     token: d.token,
@@ -170,7 +182,7 @@ async function sendTo(token, list, data, note) {
     android: {
       priority: "high",
       ttl: "3600s",
-      notification: { channel_id: n.channel || CH_ORDERS, sound: "default", notification_priority: "PRIORITY_HIGH" },
+      notification: { channel_id: n.channel || CH_ORDERS, sound: "default", notification_priority: "PRIORITY_HIGH", icon: String(n.icon || iconFor(data && data.kind, data && data.status)) },
     },
     webpush: { headers: { Urgency: "high", TTL: "3600" } },
     notification: { title: String(n.title || "ڤيتوار"), body: String(n.body || "عندك جديد في ڤيتوار") },
@@ -263,6 +275,7 @@ async function sweep(env) {
     const r = await sendTo(token, targets, dataOf("order_status", o, status), { ...noteOf("order_status", o, status), channel: CH_ORDERS });
     out.status++; out.sent += r.sent; out.failed += r.failed;
   }
+  out.icons = lastIcons;
   return out;
 }
 

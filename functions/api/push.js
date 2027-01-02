@@ -58,7 +58,7 @@ function devicePayload(token, msg, id) {
     notification: { title: emoji ? emoji + " " + title : title, body },
     android: {
       priority: "high",
-      notification: { channel_id: CH_ORDERS, sound: "default", notification_priority: "PRIORITY_HIGH" },
+      notification: { channel_id: CH_ORDERS, sound: "default", notification_priority: "PRIORITY_HIGH", icon: "ic_n_broadcast" },
     },
     webpush: { headers: { Urgency: "high", TTL: "3600" } },
   };
@@ -235,7 +235,7 @@ async function notify(sa, me, body) {
       }
     }
   }
-  return json({ ok: true, kind, sent, failed, pruned, devices: devices.length, errors });
+  return json({ ok: true, kind, icon: iconFor(kind, status), sent, failed, pruned, devices: devices.length, errors });
 }
 
 
@@ -310,13 +310,14 @@ async function branchClosed(sa, me, body) {
     total: String(Math.round(rev.total)), count: String(rev.count),
     totalText: egp(rev.total), route: "revenue",
   };
-  if (!devices.length) return json({ ok: true, kind: "branch_closed", sent: 0, devices: 0, note: "no-devices", revenue: rev });
-  return sendAll(sa, devices, data, "branch_closed", {
+  if (!devices.length) return json({ ok: true, kind: "branch_closed", icon: iconFor("branch_closed"), sent: 0, devices: 0, note: "no-devices", revenue: rev });
+  const rClosed = await sendAll(sa, devices, data, "branch_closed", {
     title: "ڤيتوار",
     body: "الفرع " + String(b.ar || b.en || "") + " قفل — إيراد اليوم " + egp(rev.total) + " من " + rev.count + " طلب",
     channel: CH_ORDERS,
     ttl: "3600s",
   });
+  return json({ ...rClosed, kind: "branch_closed", icon: iconFor("branch_closed") });
 }
 
 /* A chat message, from the message document, never from the caller's words.
@@ -361,7 +362,7 @@ async function chatNotify(sa, me, body) {
 
   const data = { kind: "chat", chatUid, dir: from, route: "chat", text: String(msg.text || "").slice(0, 120) };
   /* A message with nowhere to go is not a message that was sent. */
-  if (!devices.length) return json({ ok: true, kind: "chat", sent: 0, devices: 0, note: "no-devices" });
+  if (!devices.length) return json({ ok: true, kind: "chat", icon: iconFor("chat"), sent: 0, devices: 0, note: "no-devices" });
   /* Send first, then mark. Claiming before the send made a refused push look
      delivered: FCM answered 400 on every chat message, because the data key
      "from" is reserved, and nothing on the message said so. The result FCM
@@ -378,7 +379,7 @@ async function chatNotify(sa, me, body) {
     return json({ ok: false, kind: "chat", sent: 0, failed: r.failed, pruned: r.pruned, devices: devices.length, errors: r.errors, status: r.status }, 502);
   }
   await saPatch(sa, path, { pushedAt: V.ts(Date.now()), pushError: V.s(""), pushStatus: V.s(String(r.status || 200)) }, ["pushedAt", "pushError", "pushStatus"], {});
-  return json({ ok: true, kind: "chat", sent: r.sent, failed: r.failed, pruned: r.pruned, devices: devices.length, errors: r.errors, status: r.status });
+  return json({ ok: true, kind: "chat", icon: iconFor("chat"), sent: r.sent, failed: r.failed, pruned: r.pruned, devices: devices.length, errors: r.errors, status: r.status });
 }
 
 /* A deletion is a state in this shop, not a hole, so nobody loses an order
@@ -559,6 +560,37 @@ function itemsLine(items) {
   return parts.join("، ") + (more > 0 ? " +" + more : "");
 }
 
+/* The small icon in the shade. When a payload carries a notification block
+   Android's Firebase layer draws it itself and uses the manifest's default
+   icon, so a per-kind icon only appears when the payload names it. The names
+   are the apps' own drawables, identical in all three builds, and the bare
+   name is what the payload takes - no @drawable/, no .png. */
+const ICON_KIND = {
+  chat: "ic_n_chat",
+  order_new: "ic_n_order_new",
+  order_delete: "ic_n_order_delete",
+  branch_closed: "ic_n_branch_closed",
+  app_update: "ic_n_app_update",
+};
+const ICON_STATUS = {
+  accepted: "ic_n_accepted",
+  preparing: "ic_n_preparing",
+  ready: "ic_n_ready",
+  on_way: "ic_n_on_way",
+  onway: "ic_n_on_way",
+  done: "ic_n_done",
+  delivered: "ic_n_done",
+  rejected: "ic_n_rejected",
+  canceled: "ic_n_rejected",
+  cancelled: "ic_n_rejected",
+  refused: "ic_n_rejected",
+};
+function iconFor(kind, status) {
+  const k = String(kind || "").trim().toLowerCase();
+  if (k === "order_status") return ICON_STATUS[String(status || "").trim().toLowerCase()] || "ic_n_order_new";
+  return ICON_KIND[k] || "ic_n_broadcast";
+}
+
 function pushMessage(token, data, note) {
   const n = note || {};
   const msg = {
@@ -570,6 +602,7 @@ function pushMessage(token, data, note) {
         channel_id: String(n.channel || CH_ORDERS),
         sound: "default",
         notification_priority: "PRIORITY_HIGH",
+        icon: String(n.icon || iconFor(data && data.kind, data && data.status)),
       },
     },
     webpush: { headers: { Urgency: "high", TTL: "3600" } },
@@ -610,7 +643,7 @@ async function deliver(sa, devices, data, note) {
 
 async function sendAll(sa, devices, data, kind, note) {
   const r = await deliver(sa, devices, data, note);
-  return json({ ok: true, kind, sent: r.sent, failed: r.failed, pruned: r.pruned, devices: devices.length, errors: r.errors, status: r.status });
+  return json({ ok: true, kind, icon: String(note && note.icon || iconFor(data && data.kind, data && data.status)), sent: r.sent, failed: r.failed, pruned: r.pruned, devices: devices.length, errors: r.errors, status: r.status });
 }
 
 export async function onRequestPost({ request, env }) {
