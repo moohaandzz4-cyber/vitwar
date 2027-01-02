@@ -1317,20 +1317,7 @@ function renderMenu(items) {
      redrawn after a filter or a favourite lost its own handler and the tap fell
      through to the card and opened the product. Capture runs before the card's
      own click, so the heart can never open the item. */
-  const menuBody = $("#menuBody");
-  if (menuBody && !menuBody._favWired) {
-    menuBody._favWired = true;
-    menuBody.addEventListener("click", (e) => {
-      const b = e.target && e.target.closest ? e.target.closest("[data-fav]") : null;
-      if (!b) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const on = toggleFav(b.dataset.fav);
-      b.classList.toggle("on", on);
-      b.setAttribute("aria-pressed", String(on));
-      toast(on ? "اتضاف للمفضلة" : "اتشال من المفضلة");
-    }, true);
-  }
+  wireCardActions();
   $$("#menuBody [data-jump]").forEach(b => {
     b.onclick = () => {
       const el = document.getElementById(b.dataset.jump);
@@ -1340,6 +1327,38 @@ function renderMenu(items) {
   });
   trackActiveCat();
   wireMenuSearch();
+}
+
+/* The heart and the Add button are wired once, on the document, in the capture
+   phase: they live on cards that get redrawn by a filter, a favourite or a
+   language flip, and a per-card handler died with each redraw. Capture runs
+   before the card's own click, so a tap on either control can never open the
+   product instead - which is what the heart was doing. */
+let cardActionsWired = false;
+function wireCardActions() {
+  if (cardActionsWired) return;
+  cardActionsWired = true;
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const addBtn = t.closest("[data-add]");
+    if (addBtn) {
+      e.preventDefault(); e.stopPropagation();
+      const it = (state.items || []).find((i) => i.id === addBtn.dataset.add);
+      if (it) cardAdd(it);
+      return;
+    }
+    const offBtn = t.closest("[data-addoffer]");
+    if (offBtn) { e.preventDefault(); e.stopPropagation(); addOfferToCart(offBtn.dataset.addoffer); return; }
+    const favBtn = t.closest("[data-fav]");
+    if (favBtn) {
+      e.preventDefault(); e.stopPropagation();
+      const on = toggleFav(favBtn.dataset.fav);
+      favBtn.classList.toggle("on", on);
+      favBtn.setAttribute("aria-pressed", String(on));
+      toast(on ? L("اتضاف للمفضلة", "Added to favourites") : L("اتشال من المفضلة", "Removed from favourites"));
+    }
+  }, true);
 }
 
 /* ---------------- menu search ---------------- */
@@ -1405,7 +1424,7 @@ function offerCardHTML(o) {
         ${occWord ? `<span class="occ-seal">${esc(isEN() ? (OCCASION_WORD_EN[occ] || occWord) : occWord)}</span>` : ""}
         <h4 class="card__name">${esc(name)}</h4>
         <p class="card__desc">${parts.map((p) => esc(isEN() ? (p.en || p.ar) : p.ar)).join(" · ")}</p>
-        <button class="card__add"><bdi>${L("أضف", "Add")}</bdi> · <bdi>${egp(price)}</bdi>
+        <button class="card__add" type="button" data-addoffer="${esc(o.id)}"><bdi>${L("أضف", "Add")}</bdi> · <bdi>${egp(price)}</bdi>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         </button>
       </div>
@@ -1465,7 +1484,7 @@ function cardHTML(it) {
       <div class="card__body">
         <h4 class="card__name">${esc(itemName(it))}</h4>
         <p class="card__desc">${cleanDesc(itemDesc(it))}</p>
-        <button class="card__add">${sold ? L("مش متاح حاليًا", "Sold out") : `<bdi>${L("أضف", "Add")}</bdi> · <bdi>${egp(min)}</bdi>`}
+        <button class="card__add" type="button" data-add="${esc(it.id)}">${sold ? L("مش متاح حاليًا", "Sold out") : `<bdi>${L("أضف", "Add")}</bdi> · <bdi>${egp(min)}</bdi>`}
           ${sold ? "" : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`}
         </button>
       </div>
@@ -1518,8 +1537,20 @@ function favRowHTML(it) {
     </div>`;
 }
 /* one tap from the favourites sheet: the first size, no options, straight in */
-function quickAdd(it) {
-  const s = it.sizes[0];
+/* The Add button on a card used to be decoration: it carried no id, and the
+   card's own click handler skipped every button, so the tap fell into nothing.
+   It adds the size the card printed (the cheapest one) when the item has
+   nothing to choose, and opens the sheet when it does, because a line added
+   without its required choice is a wrong order, not a fast one. */
+function cardAdd(it) {
+  if (!it || !it.sizes || !it.sizes.length) return;
+  if ((it.choices || []).some((c) => c && c.required)) return openItem(it.id);
+  const cheapest = it.sizes.reduce((a, b) => (Number(b.price) < Number(a.price) ? b : a), it.sizes[0]);
+  quickAdd(it, cheapest);
+}
+
+function quickAdd(it, size) {
+  const s = size || it.sizes[0];
   const key = [it.id, s.k, "", ""].join("|");
   const found = state.cart.find(c => c.key === key);
   if (found) found.qty += 1;
@@ -3247,15 +3278,18 @@ function renderMsgs(msgs) {
       : esc(m.text);
     /* the tick belongs to the customer's own messages, and it is read from the
        shop's watermarks only - never from a local guess */
-    const tick = mine ? FB.tickFor(m.at, state.chatThread, "staff") : "";
+    const tick = mine ? FB.tickFor(m.at, state.chatThread, "staff", m) : "";
     /* a reply carries the line it answers. older messages have no reply field at
        all, so this renders nothing for them instead of an empty box */
     /* an emoji on its own is the message: drawing it inside a coloured bubble
        put the glyph's own white plate on the pink and read as a broken box */
     const emojiOnly = !voice && !photo && /^[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/u.test(String(m.text || "").trim());
     const rq = m.replyTo && (m.replyTo.text || m.replyTo.kind);
+    /* the two labels this site writes itself are stored in Arabic and read
+       back in the reader's language; a name the customer typed is left alone */
+    const qname = (n) => (n === "الدعم" || n === "العميل") ? t(n) : n;
     const quote = rq
-      ? `<div class="msg__quote"><b>${esc(m.replyTo.name || (m.from === "customer" ? "العميل" : "الدعم"))}</b><span>${esc(m.replyTo.kind === "voice" ? "🎤 رسالة صوتية" : (m.replyTo.text || ""))}</span></div>`
+      ? `<div class="msg__quote"><b>${esc(qname(m.replyTo.name) || (m.from === "customer" ? t("العميل") : t("الدعم")))}</b><span>${esc(m.replyTo.kind === "voice" ? "🎤 رسالة صوتية" : (m.replyTo.text || ""))}</span></div>`
       : "";
     /* with a reaction on the message the control beside it goes away: the chip
        is the control, and it opens the same picker */
@@ -3265,7 +3299,6 @@ function renderMsgs(msgs) {
       <div class="msg ${mine ? "msg--me" : "msg--them"}${emojiOnly ? " msg--emoji" : ""}" data-rxmsg="${m.id}">
         ${quote}
         ${body}
-        ${mine ? "" : `<span class="msg__badge" title="الدعم">${HEADSET}</span>`}
         ${chips}
         <small>${new Date(m.at || Date.now()).toLocaleTimeString(isEN() ? "en-GB" : "ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" })}${tick ? ` <span class="tick tick--${tick}" aria-label="${tick === "read" ? "اتقريت" : tick === "delivered" ? "وصلت" : "اتبعتت"}">${tick === "sent" ? TICK_ONE : TICK}</span>` : ""}</small>
       </div>

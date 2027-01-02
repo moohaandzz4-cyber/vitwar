@@ -1035,6 +1035,7 @@ export async function saveChatProfile(uid, profile) {
  */
 const STAMP_GAP = 30000;
 const stampAt = {};
+const stampQueue = {};
 const sideFields = (side) => side === "staff"
   ? { delivered: "deliveredToStaffAt", read: "readByStaffAt" }
   : { delivered: "deliveredToCustomerAt", read: "readByCustomerAt" };
@@ -1044,7 +1045,20 @@ export async function stampChat(uid, side, atMs, { read = true } = {}) {
   if (!uid || !upTo) return null;
   const key = uid + ":" + side + (read ? ":r" : ":d");
   const now = Date.now();
-  if (stampAt[key] && now - stampAt[key] < STAMP_GAP) return null;
+  if (stampAt[key] && now - stampAt[key] < STAMP_GAP) {
+    /* throttled, not dropped: remember the furthest mark asked for and let one
+       trailing write carry it. Dropping it left the newest message one grey
+       tick for good whenever the branch replied inside the same half minute. */
+    const p = stampQueue[key] || (stampQueue[key] = { at: 0, timer: null });
+    p.at = Math.max(p.at, upTo);
+    if (!p.timer) {
+      p.timer = setTimeout(() => {
+        const at = p.at; p.at = 0; p.timer = null;
+        stampChat(uid, side, at, { read: true }).catch(() => {});
+      }, STAMP_GAP - (now - stampAt[key]) + 60);
+    }
+    return null;
+  }
   stampAt[key] = now;
   try {
     const ref = doc(db, "vitwar_chats", uid);
@@ -1092,26 +1106,49 @@ export async function stampThreadMessages(uid, msgs, { read = false } = {}) {
     jobs.push({ id: m.id, patch, kd, kr, d, r });
   }
   if (!jobs.length) return 0;
-  try {
-    await ensureAuth();
-    const b = writeBatch(db);
-    for (const j of jobs) b.update(doc(db, "vitwar_chats", uid, "messages", j.id), j.patch);
-    await b.commit();
-    return jobs.length;
-  } catch (e) {
-    /* a refused write must not leave the message marked done in memory, or the
-       next open would skip it for good */
-    for (const j of jobs) { if (j.d) stampedMsg.delete(j.kd); if (j.r) stampedMsg.delete(j.kr); }
-    return 0;
+  try { await ensureAuth(); } catch (e) { return 0; }
+  /* A batch is atomic, so one message the rules refuse used to take the whole
+     thread's receipts down with it - which is why a real conversation could sit
+     with the watermark written and not a single field on its messages. Batches
+     are small now, and a refused batch is retried one message at a time so the
+     rest still land. */
+  const CHUNK = 25;
+  let written = 0;
+  for (let i = 0; i < jobs.length; i += CHUNK) {
+    const slice = jobs.slice(i, i + CHUNK);
+    try {
+      const b = writeBatch(db);
+      for (const j of slice) b.update(doc(db, "vitwar_chats", uid, "messages", j.id), j.patch);
+      await b.commit();
+      written += slice.length;
+    } catch (e) {
+      for (const j of slice) {
+        try {
+          await updateDoc(doc(db, "vitwar_chats", uid, "messages", j.id), j.patch);
+          written += 1;
+        } catch (e2) {
+          /* a refused write must not leave the message marked done in memory,
+             or the next open would skip it for good */
+          if (j.d) stampedMsg.delete(j.kd);
+          if (j.r) stampedMsg.delete(j.kr);
+        }
+      }
+    }
   }
+  return written;
 }
 
 /* the tick a message has earned, from the watermarks only - no local guessing */
-export function tickFor(msgAt, threadDoc, side) {
+export function tickFor(msgAt, threadDoc, side, msg) {
   const f = sideFields(side);
   const at = Number(msgAt) || 0;
-  const readAt = Number((threadDoc && threadDoc[f.read]) || 0);
-  const delAt = Number((threadDoc && threadDoc[f.delivered]) || 0);
+  /* two places can carry the receipt: the thread's watermark (what this site
+     writes) and the two fields on the message itself (what the branch's app
+     writes). Take whichever is further, so a tick earned by either client is
+     drawn - the branch answers from the app far more often than from the
+     panel, and the customer's messages used to stay grey for exactly that. */
+  const readAt = Math.max(Number((threadDoc && threadDoc[f.read]) || 0), Number((msg && msg[f.read]) || 0));
+  const delAt = Math.max(Number((threadDoc && threadDoc[f.delivered]) || 0), Number((msg && msg[f.delivered]) || 0));
   if (readAt && at && readAt >= at) return "read";
   if (delAt && at && delAt >= at) return "delivered";
   return "sent";

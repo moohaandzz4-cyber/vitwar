@@ -1800,7 +1800,7 @@ function openThread(uid) {
          thread up to this point, read when it has. A tick on the customer's own
          message would tell the branch something it already knows - it is reading
          it right now - so those stay bare. */
-      const tick = m.from === "staff" ? FB.tickFor(m.at, state.chatThread, "customer") : "";
+      const tick = m.from === "staff" ? FB.tickFor(m.at, state.chatThread, "customer", m) : "";
       /* what the customer left on this message, so the branch sees it too */
       /* a reply carries the line it answers; messages from before this existed
          have no replyTo, and must render exactly as they did */
@@ -1872,7 +1872,7 @@ function paintThreadTicks() {
     if (!m || m.from !== "staff") return;
     const small = row.querySelector(".tmsg small");
     if (!small) return;
-    const tick = FB.tickFor(m.at, state.chatThread, "customer");
+    const tick = FB.tickFor(m.at, state.chatThread, "customer", m);
     let el = small.querySelector(".tick");
     if (!el) { el = document.createElement("span"); small.appendChild(el); }
     el.className = "tick tick--" + tick;

@@ -5,6 +5,8 @@
 // shop's hand-kept entries win, and a missing entry falls back to Arabic rather
 // than showing a blank.
 export const EN_EXTRA = {
+  "الدعم": "Vitwar Support",
+  "العميل": "Customer",
   ". ولو مش عارف تختار، ابدأ بـ": ". And if you cannot decide, start with",
   "0 ج.م": "0 EGP",
   "0 من 251 ك.ب": "0 of 251 KB",
