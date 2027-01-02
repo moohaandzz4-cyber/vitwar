@@ -1311,6 +1311,14 @@ function renderOrders() {
         <b>${egp(o.total)}</b>
         <span class="ord__meta">${o.payment === "cash" ? "طريقة الدفع: كاش" : "طريقة الدفع: إنستاباي"}${o.queued ? " · اتحفظ والفرع كان مشغول" : ""}</span>
       </div>
+      ${o.status === "new" && AUTO_SEC() > 0 ? (() => {
+        const at = o.createdAt && o.createdAt.toDate ? o.createdAt.toDate().getTime()
+          : (typeof o.createdAt === "number" ? o.createdAt : Date.parse(o.createdAt || ""));
+        return `<div class="ord__auto" data-auto="${esc(o.id)}" data-created="${isFinite(at) ? at : ""}" data-sec="${AUTO_SEC()}">
+          <span>بيتقبل تلقائيًا خلال <b>—</b></span>
+          <span class="ord__autoTrack"><i></i></span>
+        </div>`;
+      })() : ""}
       <div class="ord__acts">
         ${o.status === "new" ? `<button class="btn btn--maroon btn--sm" data-act="accept" data-id="${o.id}">قبول</button>` : ""}
         ${o.status !== "new" && o.status !== "deleted" && o.status !== "rejected" ? stepsRow(o, "c") : ""}
@@ -1542,15 +1550,48 @@ async function act(kind, id, next, what) {
  */
 const liveArrivals = new Set();
 const autoTried = new Set();
+/* The counter and the customer's screen must hit zero together, so the wait is
+   measured on the server's clock: the offset comes from the Date header of our
+   own response, once at load and again when the tab wakes. */
+let serverSkew = 0;
+const serverNow = () => Date.now() + serverSkew;
+async function syncServerClock() {
+  try {
+    const r = await fetch("/", { method: "HEAD", cache: "no-store" });
+    const d = r.headers.get("date");
+    if (d) { const t = Date.parse(d); if (isFinite(t)) serverSkew = t - Date.now(); }
+  } catch (e) {}
+}
 const AUTO_SEC = () => {
   const raw = (state.settings || {}).autoAcceptSec;
   if (raw === undefined || raw === null || raw === "") return 60;
   return Math.max(0, Number(raw) || 0);
 };
+/* one ticker for every waiting card, one second, text and a scaleX only */
+setInterval(() => {
+  try {
+    if (document.hidden) return;
+    const now = serverNow();
+    $$("[data-auto]").forEach((el) => {
+      const created = Number(el.dataset.created);
+      const sec = Number(el.dataset.sec) || 0;
+      const b = el.querySelector("b");
+      const bar = el.querySelector(".ord__autoTrack i");
+      if (!created || !sec) { if (b) b.textContent = "—"; return; }
+      const msLeft = Math.max(0, created + sec * 1000 - now);
+      const left = Math.ceil(msLeft / 1000);
+      if (b) b.textContent = left;
+      if (bar) bar.style.transform = "scaleX(" + (msLeft / (sec * 1000)).toFixed(3) + ")";
+      el.classList.toggle("is-due", left === 0);
+    });
+  } catch (e) {}
+}, 1000);
+syncServerClock();
+
 async function autoAcceptTick() {
   const sec = AUTO_SEC();
   if (!sec) return;
-  const now = Date.now();
+  const now = serverNow();
   for (const o of state.orders || []) {
     if (o.status !== "new" || autoTried.has(o.id) || !liveArrivals.has(o.id)) continue;
     const at = o.createdAt && o.createdAt.toDate ? o.createdAt.toDate().getTime() : (o.createdAt ? new Date(o.createdAt).getTime() : 0);

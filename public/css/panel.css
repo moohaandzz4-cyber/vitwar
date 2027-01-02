@@ -983,3 +983,11 @@ html[data-style="dark"] .brhours__f input{background:#241B20;color:#F3EDEF;borde
 /* the shop's full picker: a wrapped grid instead of one long row */
 .trxpick--all{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-width:320px;max-height:210px;overflow-y:auto}
 .trxpick--all button{width:36px;height:36px;font-size:22px}
+
+/* the wait before the branch's auto-accept, on the card itself */
+.ord__auto{display:flex;flex-direction:column;gap:6px;margin:8px 0 2px;padding:8px 10px;border-radius:12px;background:rgba(var(--brand-rgb),.06);border:1px solid rgba(var(--brand-rgb),.12);font-size:12.5px;color:var(--accent-text);font-weight:600}
+.ord__auto b{font-variant-numeric:tabular-nums}
+.ord__autoTrack{display:block;height:4px;border-radius:999px;background:rgba(var(--brand-rgb),.14);overflow:hidden}
+.ord__autoTrack i{display:block;height:100%;width:100%;border-radius:999px;background:var(--maroon-fill);transform-origin:right center;transition:transform 1s linear}
+.ord__auto.is-due{background:rgba(168,30,43,.08);border-color:rgba(168,30,43,.25);color:#A81E2B}
+@media (prefers-reduced-motion: reduce){.ord__autoTrack i{transition:none}}
