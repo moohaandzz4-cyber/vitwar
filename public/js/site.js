@@ -1461,27 +1461,18 @@ function flyToCart(fromEl) {
    uid and the server still decides the role from the staff record.
    In a normal browser there is no bridge: nothing is read, nothing is sent. */
 const NATIVE_KEY = "vitwar_native_token";
+/* The contract, fixed with the apps side: one object, one synchronous getter,
+   one event. Nothing else is read. */
 const nativeHasBridge = () => {
-  try {
-    return !!(window.VitwarNative || window.AndroidBridge || window.VitwarApp ||
-      window.vitwarNative || window.Android ||
-      window.__VITWAR_FCM_TOKEN || window.VITWAR_FCM_TOKEN);
-  } catch (e) { return false; }
+  try { return !!window.VitwarNative; } catch (e) { return false; }
 };
 function nativeToken() {
   try {
-    for (const name of ["VitwarNative", "AndroidBridge", "VitwarApp", "vitwarNative", "Android"]) {
-      const b = window[name];
-      if (!b) continue;
-      for (const fn of ["getFcmToken", "getFCMToken", "getToken", "fcmToken"]) {
-        const v = typeof b[fn] === "function" ? b[fn]() : b[fn];
-        if (typeof v === "string" && v.trim()) return v.trim();
-      }
-    }
-    const direct = window.__VITWAR_FCM_TOKEN || window.VITWAR_FCM_TOKEN;
-    if (typeof direct === "string" && direct.trim()) return direct.trim();
-  } catch (e) {}
-  return "";
+    const b = window.VitwarNative;
+    if (!b || typeof b.getFcmToken !== "function") return "";
+    const v = b.getFcmToken();
+    return typeof v === "string" ? v.trim() : "";
+  } catch (e) { return ""; }
 }
 async function nativePushCall(action, body) {
   const u = FB.auth.currentUser;
@@ -1524,19 +1515,13 @@ function initNativePush() {
   const attempt = () => { registerNativePush().catch(() => {}); };
   FB.onAuthStateChanged(FB.auth, (u) => { if (u) attempt(); });
   if (FB.auth.currentUser) attempt();
-  ["vitwar:fcm", "vitwar:fcm-token", "vitwar:native-token"].forEach((ev) => {
-    window.addEventListener(ev, (e) => {
-      const t = e && e.detail && (e.detail.token || e.detail);
-      if (t) registerNativePush(String(t)).catch(() => {});
-    });
+  /* the apps side fires this the moment the token becomes known */
+  window.addEventListener("vitwar:fcm-token", (e) => {
+    const t = e && e.detail && (e.detail.token || e.detail);
+    if (t) registerNativePush(String(t)).catch(() => {});
   });
-  window.addEventListener("message", (e) => {
-    const d = e && e.data;
-    if (d && typeof d === "object" && d.type === "vitwar-fcm-token" && d.token) {
-      registerNativePush(String(d.token)).catch(() => {});
-    }
-  });
-  /* the native side can finish its own start-up after the page */
+  /* and a bridge that exists before its token does is polled, never trusted to
+     fire on its own */
   let tries = 0;
   const poll = setInterval(() => {
     tries++;
