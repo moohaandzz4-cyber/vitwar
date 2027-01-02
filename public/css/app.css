@@ -548,6 +548,46 @@ html:not([data-style="dark"]) .ftr__bottom{border-top-color:rgba(var(--brand-rgb
 .track__status{display:inline-flex;align-items:center;gap:8px;background:rgba(var(--brand-rgb),.07);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;color:var(--accent-text);margin-top:8px}
 .track__status i{width:8px;height:8px;border-radius:50%;background:var(--maroon-fill);animation:pulse 1.6s infinite}
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+/* ---------- the customer's order screen ----------
+   The customer app's shape, drawn in the site's own colours and type: the
+   number and its status on top, what was ordered, then the six steps as a
+   list of dots that fill as the order moves. Nothing here animates on its own,
+   so the order path stays as fast as it was. */
+.tk__head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.tk__id{text-align:end}
+.tk__num{font-family:var(--f-display);font-size:34px;line-height:1.05;color:var(--accent-text)}
+.tk__status{display:inline-flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;font-weight:700;color:var(--accent-text)}
+.tk__status i{width:8px;height:8px;border-radius:50%;background:var(--maroon-fill);animation:pulse 1.6s infinite}
+.tk__pay{display:inline-flex;align-items:center;padding:7px 14px;border-radius:999px;background:rgba(var(--brand-rgb),.07);color:var(--accent-text);font-size:13px;font-weight:600}
+.tk__card{background:var(--card);border:1px solid rgba(var(--brand-rgb),.10);border-radius:var(--r-l);padding:16px 16px 14px;margin-top:12px}
+.tk__chips{display:flex;flex-wrap:wrap;gap:8px}
+.tk__chip{display:inline-flex;align-items:center;padding:7px 14px;border-radius:999px;background:rgba(var(--brand-rgb),.07);color:var(--accent-text);font-size:13px;font-weight:600}
+.tk__chip--on{background:var(--maroon-fill);color:var(--on-accent)}
+.tk__rows{margin:12px 0 0;display:grid;gap:8px}
+.tk__rows div{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.tk__rows dt{color:var(--muted);font-size:13.5px}
+.tk__rows dd{margin:0;font-size:14.5px;font-weight:600;color:var(--ink)}
+.tk__item{display:flex;align-items:flex-start;gap:12px;padding:7px 0}
+.tk__item + .tk__item{border-top:1px solid rgba(var(--brand-rgb),.07)}
+.tk__qty{width:26px;height:26px;border-radius:50%;background:rgba(var(--brand-rgb),.08);color:var(--accent-text);display:grid;place-items:center;font-size:12.5px;font-weight:700;flex:none}
+.tk__itxt{flex:1;min-width:0}
+.tk__itxt b{display:block;font-size:15px;line-height:1.35;color:var(--ink)}
+.tk__itxt small{display:block;margin-top:2px;font-size:12.5px;color:var(--muted)}
+.tk__price{font-size:14.5px;font-weight:700;color:var(--ink);white-space:nowrap}
+.tk__sep{height:1px;background:rgba(var(--brand-rgb),.08);margin:8px 0}
+.tk__row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px}
+.tk__row span{color:var(--muted)}
+.tk__row b{font-weight:600;color:var(--ink)}
+.tk__row--total b{font-family:var(--f-display);font-size:20px;color:var(--accent-text)}
+.tk__flow{list-style:none;margin:0;padding:0;display:grid;gap:13px}
+.tk__flow li{display:flex;align-items:center;justify-content:flex-start;gap:12px}
+.tk__flow li i{width:12px;height:12px;border-radius:50%;background:rgba(var(--brand-rgb),.14);flex:none}
+.tk__flow li span{font-size:14.5px;color:var(--muted)}
+.tk__flow li.done i,.tk__flow li.now i{background:var(--maroon-fill)}
+.tk__flow li.done span{color:var(--ink);font-weight:600}
+.tk__flow li.now span{color:var(--accent-text);font-weight:700}
+@media (prefers-reduced-motion:reduce){.tk__status i{animation:none}}
+
 .tline{position:relative;margin:24px 0 6px;padding-inline-start:26px}
 .tline::before{content:"";position:absolute;inset-block:6px;inset-inline-start:7px;width:2px;background:rgba(var(--brand-rgb),.12)}
 .tstep{position:relative;padding:0 0 20px}

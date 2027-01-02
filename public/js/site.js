@@ -79,11 +79,30 @@ function applyLang() {
   const vbox = $("#drawerVer");
   if (ver && vbox) vbox.textContent = "ViTWAR · " + ver.content;
   translateTree(document.body);
-  let timer = null;
-  new MutationObserver(() => {
-    if (timer) return;
-    timer = setTimeout(() => { timer = null; translateTree(document.body); }, 60);
-  }).observe(document.body, { childList: true, subtree: true });
+  /* Every render writes the shop's Arabic and the English is a rendering on
+     top. That translation used to wait 60ms after a change, which meant a
+     customer reading English watched the words they had just tapped turn back
+     to Arabic and then flip again. A MutationObserver callback runs at the
+     microtask checkpoint, before the browser paints, so translating the nodes
+     that actually changed leaves no frame in which the Arabic is on screen.
+     Only the changed subtrees are walked, so this costs less than the old
+     full-body pass it replaces. */
+  const seen = new WeakSet();
+  const fix = (el) => {
+    if (!el || el.nodeType !== 1 || !el.isConnected || seen.has(el)) return;
+    seen.add(el);
+    translateTree(el);
+  };
+  new MutationObserver((records) => {
+    if (!isEN()) return;
+    for (const r of records) {
+      if (r.type === "characterData") { fix(r.target.parentElement); continue; }
+      for (const n of r.addedNodes) {
+        if (n.nodeType === 1) fix(n);
+        else if (n.nodeType === 3) fix(n.parentElement);
+      }
+    }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
 }
 // InstaPay: same account as C Rancho. Admin settings override these.
 const INSTAPAY = { handle: "@sherifsamysaeed", link: "https://ipn.eg/S/sherifsamysaeed/instapay/9zEWGz" };
@@ -2463,6 +2482,9 @@ let trackPoll = null, trackPollStop = 0;
 /* true while the sheet is drawing an order that came from the server route, not
    from a document this device is allowed to read: no proof upload there */
 let trackPre = false;
+/* the phone the customer typed to find a guest order: the tracking route does
+   not send it back, and the screen still has to name the order's number */
+let trackPhone = "";
 function stopTrackPoll() { if (trackPoll) { clearInterval(trackPoll); trackPoll = null; } }
 function startTrackPoll(num, phone) {
   stopTrackPoll();
@@ -2477,6 +2499,7 @@ function startTrackPoll(num, phone) {
 function showTracking(orderId, preload, phone) {
   if (unsubTrack) unsubTrack();
   stopTrackPoll();
+  trackPhone = String(phone || "");
   openSheet("trackSheet");
   trackPre = !!(preload && phone);
   if (preload && phone) { renderTrack(preload); startTrackPoll(preload.num, phone); return; }
@@ -2502,37 +2525,78 @@ function renderTrack(o) {
   }
   const st = FB.STATUS[o.status] || FB.STATUS.new;
   const autoSec = Number((state.settings || {}).autoAcceptSec) || 0;
-  const flow = o.type === "delivery" ? FB.FLOW : FB.FLOW.filter(s => s !== "on_way");
+  /* the six steps the customer app draws, always all six: a pickup order still
+     ends at "تم التسليم", and hiding a step made the line look short rather
+     than early */
+  const flow = FB.FLOW;
   const idx = flow.indexOf(o.status);
   const steps = flow.map((s, i) => `
-    <div class="tstep ${i < idx ? "done" : i === idx ? "now" : ""}">
-      <b>${FB.STATUS[s].ar}</b>
-      <small>${i <= idx ? "" : "لسه"}</small>
-    </div>`).join("");
+    <li class="${i < idx ? "done" : i === idx ? "now" : ""}">
+      <i aria-hidden="true"></i><span>${FB.STATUS[s].ar}</span>
+    </li>`).join("");
+  const branchName = o.branchName || ((state.branches.find(b => b.id === o.branchId) || {}).ar || "");
+  const typeAr = o.type === "pickup" ? "استلام من الفرع" : o.type === "cafe" ? "توصيل كافيه" : "توصيل";
+  const payAr = o.payment === "instapay" ? "إنستاباي" : o.payment === "cash" ? "كاش" : "";
+  /* the name and the phone the order was placed with. A guest's order comes
+     back from the tracking route without either on purpose, so the phone the
+     customer just typed and the name this device kept are what fill the block;
+     a row with nothing to say is left out rather than drawn empty. */
+  const nm = String((o.customer && o.customer.name) || (state.contact && state.contact.name) || "").trim();
+  const ph = String((o.customer && o.customer.phone) || trackPhone || "").trim();
+  const lineSub = (i) => {
+    const bits = [];
+    const size = String(i.sizeLabel || "").trim();
+    const chosen = String(i.choices || "").trim();
+    if (chosen) bits.push(chosen);
+    else if (size) bits.push(size);
+    return bits.join(" · ");
+  };
 
   $("#trackBody").innerHTML = `
-    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:10px">
-      <div>
-        <div style="font-size:12px;color:var(--muted);letter-spacing:.1em">رقم الطلب</div>
-        <div class="track__num">#${o.num}</div>
+    <div class="tk">
+      <div class="tk__head">
+        ${payAr ? `<span class="tk__pay">${payAr}</span>` : `<span></span>`}
+        <div class="tk__id">
+          <div class="tk__num">#${o.num}</div>
+          <div class="tk__status"><i></i>${st.ar}</div>
+        </div>
       </div>
-      <div class="track__status"><i></i>${st.ar}</div>
-    </div>
-    ${o.status === "new" && autoSec > 0 ? `<div class="note" id="tkAuto" style="margin-top:10px">بيتم تأكيد طلبك خلال <b id="tkAutoN">${autoSec}</b> ثانية</div>` : ""}
-    <div class="tline">${steps}</div>
-    ${o.status === "rejected" ? `<div class="note" style="border-color:#A81E2B33;background:#A81E2B0F">الطلب اترفض${o.rejectReason ? `: ${esc(o.rejectReason)}` : ""}. كلّمنا لو محتاج توضيح.</div>` : ""}
-    <div class="sum" style="margin-top:16px">
-      ${(o.items || []).map(i => `<div class="sum__row"><span>${i.qty}× ${esc(i.name)}</span><b>${egp(i.line)}</b></div>`).join("")}
-      <div class="sum__row sum__row--total"><span>الإجمالي</span><b>${egp(o.total)}</b></div>
-      ${o.payment ? `<div class="sum__row"><span>الدفع</span><b>${o.payment === "cash" ? "كاش" : "إنستاباي"}</b></div>` : ""}
-      ${o.payment === "instapay" ? `<div class="sum__row"><span>حالة الدفع</span><b>${
-        !(o.proof || o.hasProof) ? "مستني تحويلك" : (o.status === "new" ? "التحويل وصل · الفرع بيراجعه" : "الدفع اتأكد")
-      }</b></div>` : ""}
+      ${o.status === "new" && autoSec > 0 ? `<div class="note" id="tkAuto" style="margin-top:12px">بيتم تأكيد طلبك خلال <b id="tkAutoN">${autoSec}</b> ثانية</div>` : ""}
+
+      <section class="tk__card">
+        <div class="tk__chips">
+          <span class="tk__chip tk__chip--on">${typeAr}</span>
+          ${branchName ? `<span class="tk__chip">${esc(branchName)}</span>` : ""}
+        </div>
+        ${(nm || ph) ? `<dl class="tk__rows">
+          ${nm ? `<div><dt>الاسم</dt><dd>${esc(nm)}</dd></div>` : ""}
+          ${ph ? `<div><dt>الموبايل</dt><dd dir="ltr">${esc(ph)}</dd></div>` : ""}
+        </dl>` : ""}
+      </section>
+
+      <section class="tk__card">
+        ${(o.items || []).map(i => `<div class="tk__item">
+          <span class="tk__qty">${i.qty}</span>
+          <div class="tk__itxt"><b>${esc(i.name)}</b>${lineSub(i) ? `<small>${esc(lineSub(i))}</small>` : ""}</div>
+          <span class="tk__price">${egp(i.line)}</span>
+        </div>`).join("")}
+        <div class="tk__sep"></div>
+        <div class="tk__row"><span>المجموع</span><b>${egp(o.subtotal != null ? o.subtotal : o.total)}</b></div>
+        <div class="tk__row tk__row--total"><span>الإجمالي</span><b>${egp(o.total)}</b></div>
+        ${o.payment === "instapay" ? `<div class="tk__row"><span>حالة الدفع</span><b>${
+          !(o.proof || o.hasProof) ? "مستني تحويلك" : (o.status === "new" ? "التحويل وصل · الفرع بيراجعه" : "الدفع اتأكد")
+        }</b></div>` : ""}
+      </section>
+
+      <section class="tk__card">
+        <ol class="tk__flow">${steps}</ol>
+      </section>
     </div>
     ${o.payment === "instapay" && !(o.proof || o.hasProof) && !trackPre ? `<div class="note" style="margin-top:12px">ارفع صورة التحويل عشان الفرع يبدأ التحضير.</div>
       <div class="field" style="margin-top:10px"><input type="file" id="proofNow" accept="image/*"></div>` : ""}
     ${(o.proof || o.hasProof) ? `<div class="note" style="margin-top:12px">صورة التحويل وصلت ✓</div>` : ""}
     ${o.orderNote ? `<div class="note" style="margin-top:12px">ملاحظة الفرع: ${esc(o.orderNote)}</div>` : ""}
+    ${o.status === "rejected" ? `<div class="note" style="margin-top:14px;border-color:#A81E2B33;background:#A81E2B0F">الطلب اترفض${o.rejectReason ? `: ${esc(o.rejectReason)}` : ""}. كلّمنا لو محتاج توضيح.</div>` : ""}
     `;
 
   $("#trackFoot").innerHTML = `
