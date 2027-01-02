@@ -222,6 +222,10 @@ async function init() {
     observeReveal();
   }).catch(() => {});
 
+  /* the app shells hand over their FCM token through a bridge; in a browser
+     this call returns immediately and nothing is requested */
+  try { initNativePush(); } catch (e) {}
+
   mountReviewForm();
   wireReviewAsk();
   /* ask once the page has settled, and again if they come back to the tab */
@@ -1446,6 +1450,100 @@ function flyToCart(fromEl) {
     cart.classList.add("bump");
     setTimeout(() => cart.classList.remove("bump"), 400);
   }, 400);
+}
+
+
+/* ---------------- push for the app shells ----------------
+   In the three Android apps the page is a WebView: it cannot ask for web push,
+   so the native side owns the FCM token and hands it over through a JS bridge.
+   The token is registered through the same /api/push call the site already uses,
+   under the page's own signed-in session, so the device row carries the right
+   uid and the server still decides the role from the staff record.
+   In a normal browser there is no bridge: nothing is read, nothing is sent. */
+const NATIVE_KEY = "vitwar_native_token";
+const nativeHasBridge = () => {
+  try {
+    return !!(window.VitwarNative || window.AndroidBridge || window.VitwarApp ||
+      window.vitwarNative || window.Android ||
+      window.__VITWAR_FCM_TOKEN || window.VITWAR_FCM_TOKEN);
+  } catch (e) { return false; }
+};
+function nativeToken() {
+  try {
+    for (const name of ["VitwarNative", "AndroidBridge", "VitwarApp", "vitwarNative", "Android"]) {
+      const b = window[name];
+      if (!b) continue;
+      for (const fn of ["getFcmToken", "getFCMToken", "getToken", "fcmToken"]) {
+        const v = typeof b[fn] === "function" ? b[fn]() : b[fn];
+        if (typeof v === "string" && v.trim()) return v.trim();
+      }
+    }
+    const direct = window.__VITWAR_FCM_TOKEN || window.VITWAR_FCM_TOKEN;
+    if (typeof direct === "string" && direct.trim()) return direct.trim();
+  } catch (e) {}
+  return "";
+}
+async function nativePushCall(action, body) {
+  const u = FB.auth.currentUser;
+  if (!u) return { ok: false, why: "no-user" };
+  const idToken = await u.getIdToken();
+  const r = await fetch("/api/push", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + idToken },
+    body: JSON.stringify({ action, ...body })
+  });
+  const j = await r.json().catch(() => ({}));
+  return { ok: !!j.ok, ...j };
+}
+let nativeInFlight = "";
+async function registerNativePush(override) {
+  if (!nativeHasBridge() && !override) return { ok: false, why: "no-bridge" };
+  const token = String(override || nativeToken() || "").trim();
+  if (token.length < 20) return { ok: false, why: "no-token" };
+  const u = FB.auth.currentUser;
+  if (!u) return { ok: false, why: "no-user" };
+  const uid = u.uid, key = NATIVE_KEY + ":" + uid;
+  let prev = "";
+  try { prev = localStorage.getItem(key) || ""; } catch (e) {}
+  if (prev === token) return { ok: true, why: "already" };
+  if (nativeInFlight === uid + ":" + token) return { ok: false, why: "in-flight" };
+  nativeInFlight = uid + ":" + token;
+  try {
+    /* a new token means the phone left the old row behind: drop it first, so one
+       phone never keeps two live devices */
+    if (prev && prev !== token) { try { await nativePushCall("unregister", { token: prev }); } catch (e) {} }
+    const res = await nativePushCall("register", { token, platform: "android", branchId: "" });
+    if (res.ok) { try { localStorage.setItem(key, token); } catch (e) {} }
+    return res;
+  } finally { nativeInFlight = ""; }
+}
+let nativeStarted = false;
+function initNativePush() {
+  if (nativeStarted || !nativeHasBridge()) return;
+  nativeStarted = true;
+  const attempt = () => { registerNativePush().catch(() => {}); };
+  FB.onAuthStateChanged(FB.auth, (u) => { if (u) attempt(); });
+  if (FB.auth.currentUser) attempt();
+  ["vitwar:fcm", "vitwar:fcm-token", "vitwar:native-token"].forEach((ev) => {
+    window.addEventListener(ev, (e) => {
+      const t = e && e.detail && (e.detail.token || e.detail);
+      if (t) registerNativePush(String(t)).catch(() => {});
+    });
+  });
+  window.addEventListener("message", (e) => {
+    const d = e && e.data;
+    if (d && typeof d === "object" && d.type === "vitwar-fcm-token" && d.token) {
+      registerNativePush(String(d.token)).catch(() => {});
+    }
+  });
+  /* the native side can finish its own start-up after the page */
+  let tries = 0;
+  const poll = setInterval(() => {
+    tries++;
+    const t = nativeToken();
+    if (t) { registerNativePush(t).catch(() => {}); clearInterval(poll); return; }
+    if (tries >= 20) clearInterval(poll);
+  }, 1500);
 }
 
 /* ---------------- menu search ---------------- */
