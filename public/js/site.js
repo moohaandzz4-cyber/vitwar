@@ -522,11 +522,20 @@ function wireChrome() {
     const a = e.target && e.target.closest ? e.target.closest('a[href="/track"],a[href="/track/"]') : null;
     if (!a) return;
     e.preventDefault();
-    const d = $("#navDrawer");
-    if (d) { d.hidden = true; const nb = $("#navBtn"); if (nb) nb.setAttribute("aria-expanded", "false"); }
+    shutDrawer();
     openTrackLookup();
   });
-  addEventListener("pageshow", () => {
+  /* Escape closes whatever is open, the same way the X does, so the keyboard
+     path can never leave the page behind an overlay that is no longer there */
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const chat = $("#chatPanel");
+    if (($("#ov") && $("#ov").classList.contains("show")) || (chat && chat.classList.contains("show"))) closeAll();
+  });
+  addEventListener("pageshow", (e) => {
+    /* a page restored from the back/forward cache can come back with the
+       overlay still marked open: nothing is on screen, so clear it */
+    if (e && e.persisted) closeAll();
     if (location.pathname.replace(/\/$/, "") === "/track" && !$("#trackSheet").classList.contains("show")) openTrackLookup();
   });
 
@@ -579,8 +588,31 @@ function wireChrome() {
   });
 }
 
+/* The drawer is not a sheet: it has its own scrim, its own blur and its own
+   scroll lock. Entries inside it used to hide the drawer by setting hidden on
+   the element alone, which left the scrim's blur and the lock behind - the page
+   stayed blurred after the sheet that opened on top of it was closed. Every
+   path that opens something from the drawer now goes through here, and
+   closeAll() calls it too, so no close order can leave the blur on. */
+function shutDrawer() {
+  const d = $("#navDrawer");
+  const scrim = $("#navScrim");
+  if (d && !d.hidden) {
+    d.classList.remove("is-open");
+    d.hidden = true;
+  }
+  if (scrim) {
+    scrim.classList.remove("is-open");
+    scrim.hidden = true;
+  }
+  document.body.classList.remove("nav-locked");
+  const nb = $("#navBtn");
+  if (nb) nb.setAttribute("aria-expanded", "false");
+}
+
 function openSheet(id) {
   closeSheets();
+  shutDrawer();
   /* A toast left over from the tap that opened the sheet painted as an empty dark
      pill on top of it: the toast sits at z-index 120 and the sheet at 90. */
   const _t = $("#toast");
@@ -605,6 +637,7 @@ function closeSheets() {
 function closeAll() {
   clearInterval(trackTimer); clearInterval(trackPoll);
   closeSheets();
+  shutDrawer();
   $("#chatPanel").classList.remove("show");
   stopSay();
   // the chat's own close button used to leave #ov.show behind, which kept the
@@ -2826,6 +2859,7 @@ function renderBranches(list) {
 let chatUnsub = null;
 let chatThreadUnsub = null;
 async function openChat() {
+  shutDrawer();
   $("#chatPanel").classList.add("show");
   $("#ov").classList.add("show");
   if (!chatUnsub) {
@@ -4187,8 +4221,7 @@ initAccount({ toast, openSheet, closeAll, showTracking, state });
 ["hdrAcct", "acctDrawer"].forEach((id) => {
   const el = document.getElementById(id);
   if (el) el.onclick = () => {
-    const d = document.getElementById("navDrawer");
-    if (d) d.hidden = true;
+    shutDrawer();
     openAccount();
   };
 });
