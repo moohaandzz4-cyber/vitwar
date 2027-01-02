@@ -2712,3 +2712,11 @@ html[data-style="dark"] .pmsg{box-shadow:0 0 0 1px rgba(255,255,255,.16)}
 .msg__rxbtn:hover{background:rgba(var(--brand-rgb),.10)}
 html[data-style="dark"] .msg__rxbtn{background:#221A1E;border-color:rgba(255,255,255,.10);color:#E9B9C9}
 html[data-style="dark"] .msg__rxbtn:hover{background:#2C2226}
+
+/* v6.373: the chat's wallpaper - the shop's waffle grid. One SVG for both
+   themes (the strokes are the brand maroon at 5.5%, so on the dark ground it
+   reads as a quiet dark-red grid and on white as a soft rose one). The dark
+   block repeats the image because the shorthand above it resets
+   background-image; same selector, later in the file, so this one wins. */
+.chat__msgs{background-image:url(/wall/waffle.svg);background-size:140px 140px;background-repeat:repeat;background-position:0 0}
+html[data-style="dark"] .chat__msgs{background-image:url(/wall/waffle.svg);background-size:140px 140px;background-repeat:repeat;background-position:0 0}
