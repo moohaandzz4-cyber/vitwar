@@ -1758,6 +1758,18 @@ function closeThread() {
   if (t) t.textContent = "اختار محادثة";
 }
 
+/* A reply carries the name of the side it quotes, and the customer's site
+   writes that name in its own language. «الدعم» was showing up in the branch's
+   thread as if it were a person's name; the panel says what the side is, in the
+   language the branch reads, whichever language wrote the message. */
+function quoteName(n) {
+  const s = String(n || "").trim();
+  if (!s) return "";
+  if (s === "الدعم" || s === "Vitwar Support" || s === "Support") return "فيتوار";
+  if (s === "العميل" || s === "Customer") return "العميل";
+  return s;
+}
+
 function openThread(uid) {
   state.chatUid = uid;
   if (state.chatUnsub) { try { state.chatUnsub(); } catch (e) {} state.chatUnsub = null; }
@@ -1806,7 +1818,7 @@ function openThread(uid) {
          have no replyTo, and must render exactly as they did */
       const rq = m.replyTo && (m.replyTo.text || m.replyTo.kind);
       const quote = rq
-        ? `<div class="tmsg__quote"><b>${esc(m.replyTo.name || (m.from === "staff" ? "الفرع" : "العميل"))}</b><span>${esc(m.replyTo.kind === "voice" ? "🎤 رسالة صوتية" : (m.replyTo.text || ""))}</span></div>`
+        ? `<div class="tmsg__quote"><b>${esc(quoteName(m.replyTo.name) || (m.from === "staff" ? "الفرع" : "العميل"))}</b><span>${esc(m.replyTo.kind === "voice" ? "🎤 رسالة صوتية" : (m.replyTo.text || ""))}</span></div>`
         : "";
       const rx = m.reactions || {};
       const counts = new Map();

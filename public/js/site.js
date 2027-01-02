@@ -3267,8 +3267,16 @@ function renderMsgs(msgs) {
       : `<div class="empty"><b>قولنا أي حاجة</b>اسأل عن الأوردر، أو اطلب حاجة مش في المنيو.</div>`;
     return;
   }
+  /* Which messages this screen has already drawn. The list is rebuilt on every
+     change, so without this every bubble replayed its entrance animation on
+     every new message - thirty animations at once on a weak phone is the
+     stutter he felt. Only a message that is genuinely new animates. */
+  const seen = state.drawnIds || (state.drawnIds = new Set());
+  const firstPaint = seen.size === 0;
+  const isNew = (id) => !firstPaint && !seen.has(id);
   box.innerHTML = (since ? `<div class="chat__newbar">محادثة جديدة — اكتب من الأول</div>` : "") + fresh.map(m => {
     const mine = m.from === "customer";
+    const entering = isNew(m.id);
     const voice = m.kind === "voice" && m.audio;
     const photo = m.kind === "image" && m.photo;
     const body = voice
@@ -3287,7 +3295,12 @@ function renderMsgs(msgs) {
     const rq = m.replyTo && (m.replyTo.text || m.replyTo.kind);
     /* the two labels this site writes itself are stored in Arabic and read
        back in the reader's language; a name the customer typed is left alone */
-    const qname = (n) => (n === "الدعم" || n === "العميل") ? t(n) : n;
+    const qname = (n) => {
+      const v = String(n || "").trim();
+      if (v === "الدعم" || v === "Vitwar Support" || v === "Support") return t("الدعم");
+      if (v === "العميل" || v === "Customer") return t("العميل");
+      return n;
+    };
     const quote = rq
       ? `<div class="msg__quote"><b>${esc(qname(m.replyTo.name) || (m.from === "customer" ? t("العميل") : t("الدعم")))}</b><span>${esc(m.replyTo.kind === "voice" ? "🎤 رسالة صوتية" : (m.replyTo.text || ""))}</span></div>`
       : "";
@@ -3296,7 +3309,7 @@ function renderMsgs(msgs) {
     const chips = rxChips(m, myUid);
     return `
     <div class="msgrow ${mine ? "msgrow--me" : "msgrow--them"}">
-      <div class="msg ${mine ? "msg--me" : "msg--them"}${emojiOnly ? " msg--emoji" : ""}" data-rxmsg="${m.id}">
+      <div class="msg ${mine ? "msg--me" : "msg--them"}${emojiOnly ? " msg--emoji" : ""}${entering ? " msg--new" : ""}" data-rxmsg="${m.id}">
         ${quote}
         ${body}
         ${chips}
@@ -3308,6 +3321,7 @@ function renderMsgs(msgs) {
       ${mine ? "" : `<button class="msg__mic" type="button" data-replymic="${m.id}" aria-label="رد بصوت">${MIC}</button>`}
     </div>`;
   }).join("");
+  fresh.forEach((m) => seen.add(m.id));
   wireVoiceBubbles(box);
   wireReactions(box, state.chatUid);
   wireSay(box);
